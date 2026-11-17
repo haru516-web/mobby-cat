@@ -140,12 +140,12 @@ export function useRollDirector(ids: string[]): { active: Map<string, { run: num
         const others = pool.length > 1 ? pool.filter((p) => p !== id) : pool;
         start(others[Math.floor(Math.random() * others.length)]);
       }
-      wait(id, rnd(9000, 28000));
+      wait(id, rnd(4000, 12000));
     };
     if (!still && pool.length > 0) {
       const first = pool[Math.floor(Math.random() * pool.length)];
       start(first);
-      for (const id of pool) if (id !== first) wait(id, Math.random() < 0.2 ? rnd(0, 600) : rnd(3000, 20000));
+      for (const id of pool) if (id !== first) wait(id, Math.random() < 0.2 ? rnd(0, 600) : rnd(1500, 9000));
       if (pool.some((id) => !!CAT_ACT[id]?.cover)) scheduleCover(rnd(...COVER_FIRST_MS));
     }
     return () => {

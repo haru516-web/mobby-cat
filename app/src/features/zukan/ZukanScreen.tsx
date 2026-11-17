@@ -9,10 +9,11 @@ import { Gauge, Header, Icon, ImgButton, RarityBadge, useTabPad, Tap, WORLD_ON }
 import { Backdrop, Pic, Slice, Stretch } from '../../ui/Slice';
 import { ScreenProps } from '../../navigation';
 
-type Filter = 'normal' | 'rare' | 'fav';
+type Filter = 'normal' | 'rare' | 'owned' | 'fav';
 const FILTERS: { key: Filter; label: string; icon?: string }[] = [
   { key: 'normal', label: 'ノーマル' },
   { key: 'rare', label: 'レア', icon: 'icon/sparkle-rare' },
+  { key: 'owned', label: '所持' },
   { key: 'fav', label: 'お気に入り', icon: 'icon/star-fav' },
 ];
 
@@ -51,7 +52,8 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
     const query = searchKey(q);
     return ZUKAN_CATS.filter((cat) => {
       if (filter === 'fav' && !state.favorites.includes(cat.id)) return false;
-      if (!query) return filter === 'fav' || (shownRarity(cat) >= 3) === (filter === 'rare');
+      if (filter === 'owned' && !state.owned[cat.id]) return false; // 所持タブ：レア度に関係なく、迎えた子だけ
+      if (!query) return filter === 'fav' || filter === 'owned' || (shownRarity(cat) >= 3) === (filter === 'rare');
       return !!state.owned[cat.id] && searchKey(cat.name).includes(query); // 未所持の名前は、検索で分からないようにする
     });
   }, [filter, q, state.favorites, state.owned]);
@@ -140,7 +142,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
               >
                 <Slice name={on ? 'button/chip-on' : 'button/chip'} style={s.filterChip}>
                   {f.icon && <Icon name={f.icon} size={14} style={s.chipIcon} />}
-                  <T w="x" size={13} color={on ? '#fff' : C.ink} style={f.icon ? s.chipLabelWithIcon : undefined}>{f.label}</T>
+                  <T w="x" size={13} numberOfLines={1} adjustsFontSizeToFit color={on ? '#fff' : C.ink} style={f.icon ? s.chipLabelWithIcon : undefined}>{f.label}</T>
                 </Slice>
               </Tap>
             );
@@ -199,7 +201,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
           })}
           {list.length === 0 && (
             <T w="b" size={13} color={C.sub} style={s.emptyMessage}>
-              {filter === 'fav' && !q ? 'お気に入りの子がいません' : '見つかりませんでした'}
+              {!q && filter === 'fav' ? 'お気に入りの子がいません' : !q && filter === 'owned' ? 'まだ迎えた子がいません' : '見つかりませんでした'}
             </T>
           )}
         </ScrollView>
@@ -275,7 +277,7 @@ const s = StyleSheet.create({
   gauge: { alignSelf: 'stretch', marginHorizontal: 12, marginTop: 3 },
   progressRight: { width: 90, height: 72, alignItems: 'center', justifyContent: 'center' },
   completeRibbon: { position: 'absolute', bottom: -2, alignItems: 'center', justifyContent: 'center' },
-  completeText: { position: 'absolute', top: 2, color: '#fff', fontSize: 8 },
+  completeText: { position: 'absolute', top: 2, color: '#7A3410', fontSize: 8 }, // リボンの中央は生成り色なので、白ではなく濃い茶
   search: { height: 42, justifyContent: 'center' },
   searchFocus: { position: 'absolute', left: 1, right: 1, top: 1, bottom: 1, borderRadius: 21, borderWidth: 2.5, borderColor: C.accent },
   searchInput: { zIndex: 1, marginLeft: 56, marginRight: 20, fontSize: 15, color: C.ink, height: 38, paddingVertical: 0 } as never,
