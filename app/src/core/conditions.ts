@@ -12,6 +12,7 @@ export type Signals = {
   gapDays: number; // 前回起動から何日空いたか（0=同じ日、1=前日）
   streak: number; // 連続で起動した日数
   openHours: number[]; // その日に起動した時刻（時）
+  launches?: { steps: number; battery: number | null }[]; // 起動時点の当日歩数と電池。対象の数値だけ保存する
   catalogUpdated: boolean; // アプリ更新で新しい猫が増えたか
   birthday: { m: number; d: number } | null;
   weather?: Weather | null; // その日の天気。取れないときは null
@@ -79,6 +80,9 @@ const SANBIKI_SET = ['british-shorthair', 'siamese-seal-point', 'bengal'];
 // 「ひみつ」: お気に入りにこの3匹を入れて部屋に並べると会える
 const HIMITSU_SET = ['rea-mobby', 'uyu-mobby', 'mike-neko'];
 const AMAYADORI_SET = ['egyptian-mau', 'sphynx', 'savannah'];
+// 条件がそろう猫がいない日も、日付で決まる軽い条件を満たすノーマルを1匹用意する。
+// ID順に固定しておくことで、端末やカタログの並びに依存せず同じ日なら同じ猫になる。
+const DAILY_NORMAL_CATS = CATS.filter(isRealCat).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 // 日食（皆既・金環・ハイブリッド）の日付。部分日食は含めない。世界のどこかで起きる日で、日付は UTC。2035年まで
 // 月食の猫は別に追加する予定なので、ここには入れない
 const SOLAR_ECLIPSES = [
@@ -92,16 +96,23 @@ const SEASONS: { id: string; reason: string; from: [number, number]; to: [number
   { id: 'tsuyu', reason: '梅雨の季節', from: [6, 10], to: [7, 10] },
   { id: 'halloween', reason: 'ハロウィン', from: [10, 25], to: [10, 31] },
 ];
-// 歩数は「その日の最高到達ライン」の猫を1匹だけ確定させる（全部出すと候補があふれるため）
+// 歩数ラインは累積。ぞろめモビーだけは、起動時点で当日2,222歩ちょうどを条件にする。
 const STEP_LINES: [number, string, string][] = [
-  [10000, 'tekuteku', '1日10,000歩'],
-  [5000, 'osanpo', '1日5,000歩'],
-  [2222, 'zorome', '1日2,222歩'],
-  [1000, 'hodohodo', '1日1,000歩'],
-  [777, 'lucky', '1日777歩'],
-  [500, 'chokotto', '1日500歩'],
-  [222, 'nyanpo', '1日222歩'],
+  [10000, 'tekuteku', '1日10,000歩以上'],
+  [5000, 'osanpo', '1日5,000歩以上'],
+  [1000, 'hodohodo', '1日1,000歩以上'],
+  [777, 'lucky', '1日777歩以上'],
+  [500, 'chokotto', '1日500歩以上'],
+  [222, 'nyanpo', '1日222歩以上'],
 ];
+
+const LAUNCH_STEP_LINES: [number, string, string][] = [[2222, 'zorome', '起動時に当日2,222歩ちょうど']];
+
+export function reachedStepLines(steps: number | null, launches: Signals['launches'] = []): [number, string, string][] {
+  const reached = steps == null ? [] : STEP_LINES.filter(([line]) => steps >= line);
+  reached.push(...LAUNCH_STEP_LINES.filter(([line]) => launches?.some((launch) => launch.steps === line)));
+  return reached;
+}
 
 // 個性のある猫ごとの条件（そのまま「難しい1個」になる）。簡単な条件は guaranteedCats で重ねる
 function signatureCats(dayKey: string, s: Signals, ctx: Ctx, forecast: boolean): Guaranteed[] {
@@ -128,12 +139,8 @@ function signatureCats(dayKey: string, s: Signals, ctx: Ctx, forecast: boolean):
   add(s.charging, 'juuden', '充電中');
 
   // 歩数
-  if (s.steps != null) {
-    const reached = STEP_LINES.filter(([n]) => s.steps! >= n);
-    const pick = reached.find(([, id]) => !owns(id)) ?? reached[0];
-    if (pick) add(true, pick[1], pick[2]);
-  }
-  add(lv.includes(22) && (s.steps ?? 0) >= 2222, 'kiseki', 'バッテリー22%と2,222歩');
+  for (const [, id, reason] of reachedStepLines(s.steps, s.launches)) add(true, id, reason);
+  add(s.launches?.some((launch) => launch.steps === 2222 && launch.battery === 22) ?? false, 'kiseki', '起動時にバッテリー22%・当日2,222歩');
 
   // アプリの利用
   add(s.gapDays === 2, 'nebosuke', 'ひと晩お休みした翌日');
@@ -251,6 +258,9 @@ export function guaranteedCats(dayKey: string, s: Signals, ctx: Ctx, forecast = 
     newMoon: isNewMoon(dayKey, day),
   };
   const sig = signatureCats(dayKey, s, ctx, forecast);
+  const epochDay = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  const dailyIndex = ((epochDay % DAILY_NORMAL_CATS.length) + DAILY_NORMAL_CATS.length) % DAILY_NORMAL_CATS.length;
+  const dailyNormalId = DAILY_NORMAL_CATS[dailyIndex]?.id;
   const out: Guaranteed[] = [];
   const sigIds = new Set(sig.map((g) => g.id));
   for (const c of CATS) {
@@ -259,9 +269,13 @@ export function guaranteedCats(dayKey: string, s: Signals, ctx: Ctx, forecast = 
     if (c.kind === 'condition') {
       const g = sig.find((x) => x.id === c.id);
       if (g && (forecast || evalAtoms(rec.atoms, env))) out.push(g);
-    } else if (!forecast && !sigIds.has(c.id) && evalAtoms(rec.atoms, env)) {
-      const parts = rec.atoms.map((a) => a.label);
-      out.push({ id: c.id, reason: parts.join('・'), parts });
+    } else if (!forecast && !sigIds.has(c.id)) {
+      const recipeMet = evalAtoms(rec.atoms, env);
+      const dailyMet = c.id === dailyNormalId;
+      if (recipeMet || dailyMet) {
+        const parts = recipeMet ? rec.atoms.map((a) => a.label) : ['今日の日付で決まる毎日の出会い'];
+        out.push({ id: c.id, reason: parts.join('・'), parts });
+      }
     }
   }
   return out;
@@ -302,7 +316,7 @@ export const HINTS: Record<string, string> = {
   chokotto: 'ちょこっと歩いた日に…',
   lucky: '縁起のいい数だけ歩いた日に…',
   hodohodo: 'ほどほどに歩いた日に…',
-  zorome: '2がそろうほど歩いた日に…',
+  zorome: '起動したとき、2がそろっていたら…',
   osanpo: 'お散歩した日に…',
   tekuteku: 'たくさん歩いた日に…',
   kiseki: 'スマホと歩数の「2」がそろったとき…',
