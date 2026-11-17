@@ -76,7 +76,8 @@
       "expo-secure-store",
       "expo-iap",
       "expo-apple-authentication",
-      "expo-asset"
+      "expo-asset",
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {

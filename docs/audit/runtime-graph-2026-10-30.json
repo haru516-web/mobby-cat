@@ -1,6 +1,6 @@
 {
   "scope": "Metro.buildGraph; dev=false; no bundle serialization, native build or service request",
-  "inputHash": "6d8e29b1a90b46ab3d453308c5d4e57e766ca52641ccc4ac76b203cdc6bae2ea",
+  "inputHash": "fbb014524c80564f97095691b8ff7f710016a22cf2f5b8d44f2a55a4e8056e02",
   "platforms": {
     "ios": {
       "moduleCount": 3280,
@@ -57,12 +57,12 @@
         },
         {
           "name": "expo",
-          "version": "58.0.21",
+          "version": "58.0.25",
           "path": "app/node_modules/expo"
         },
         {
           "name": "expo-apple-authentication",
-          "version": "58.0.2",
+          "version": "58.0.3",
           "path": "app/node_modules/expo-apple-authentication"
         },
         {
@@ -72,17 +72,17 @@
         },
         {
           "name": "expo-asset",
-          "version": "58.0.19",
+          "version": "58.0.21",
           "path": "app/node_modules/expo-asset"
         },
         {
           "name": "expo-audio",
-          "version": "58.0.10",
+          "version": "58.0.12",
           "path": "app/node_modules/expo-audio"
         },
         {
           "name": "expo-battery",
-          "version": "58.0.3",
+          "version": "58.0.4",
           "path": "app/node_modules/expo-battery"
         },
         {
@@ -92,17 +92,17 @@
         },
         {
           "name": "expo-constants",
-          "version": "58.0.14",
+          "version": "58.0.16",
           "path": "app/node_modules/expo-constants"
         },
         {
           "name": "expo-font",
-          "version": "58.0.11",
+          "version": "58.0.12",
           "path": "app/node_modules/expo-font"
         },
         {
           "name": "expo-haptics",
-          "version": "58.0.7",
+          "version": "58.0.8",
           "path": "app/node_modules/expo-haptics"
         },
         {
@@ -117,42 +117,42 @@
         },
         {
           "name": "expo-location",
-          "version": "58.0.20",
+          "version": "58.0.22",
           "path": "app/node_modules/expo-location"
         },
         {
           "name": "expo-media-library",
-          "version": "58.0.13",
+          "version": "58.0.14",
           "path": "app/node_modules/expo-media-library"
         },
         {
           "name": "expo-modules-core",
-          "version": "58.0.28",
+          "version": "58.1.0",
           "path": "app/node_modules/expo-modules-core"
         },
         {
           "name": "expo-notifications",
-          "version": "58.1.7",
+          "version": "58.1.9",
           "path": "app/node_modules/expo-notifications"
         },
         {
           "name": "expo-secure-store",
-          "version": "58.0.2",
+          "version": "58.0.3",
           "path": "app/node_modules/expo-secure-store"
         },
         {
           "name": "expo-sensors",
-          "version": "58.0.4",
+          "version": "58.0.5",
           "path": "app/node_modules/expo-sensors"
         },
         {
           "name": "expo-sharing",
-          "version": "58.0.21",
+          "version": "58.0.23",
           "path": "app/node_modules/expo-sharing"
         },
         {
           "name": "expo-status-bar",
-          "version": "58.0.4",
+          "version": "58.0.5",
           "path": "app/node_modules/expo-status-bar"
         },
         {
@@ -207,7 +207,7 @@
         },
         {
           "name": "react-native-safe-area-context",
-          "version": "5.10.1",
+          "version": "5.11.1",
           "path": "app/node_modules/react-native-safe-area-context"
         },
         {
@@ -297,12 +297,12 @@
         },
         {
           "name": "expo",
-          "version": "58.0.21",
+          "version": "58.0.25",
           "path": "app/node_modules/expo"
         },
         {
           "name": "expo-apple-authentication",
-          "version": "58.0.2",
+          "version": "58.0.3",
           "path": "app/node_modules/expo-apple-authentication"
         },
         {
@@ -312,17 +312,17 @@
         },
         {
           "name": "expo-asset",
-          "version": "58.0.19",
+          "version": "58.0.21",
           "path": "app/node_modules/expo-asset"
         },
         {
           "name": "expo-audio",
-          "version": "58.0.10",
+          "version": "58.0.12",
           "path": "app/node_modules/expo-audio"
         },
         {
           "name": "expo-battery",
-          "version": "58.0.3",
+          "version": "58.0.4",
           "path": "app/node_modules/expo-battery"
         },
         {
@@ -332,17 +332,17 @@
         },
         {
           "name": "expo-constants",
-          "version": "58.0.14",
+          "version": "58.0.16",
           "path": "app/node_modules/expo-constants"
         },
         {
           "name": "expo-font",
-          "version": "58.0.11",
+          "version": "58.0.12",
           "path": "app/node_modules/expo-font"
         },
         {
           "name": "expo-haptics",
-          "version": "58.0.7",
+          "version": "58.0.8",
           "path": "app/node_modules/expo-haptics"
         },
         {
@@ -357,42 +357,42 @@
         },
         {
           "name": "expo-location",
-          "version": "58.0.20",
+          "version": "58.0.22",
           "path": "app/node_modules/expo-location"
         },
         {
           "name": "expo-media-library",
-          "version": "58.0.13",
+          "version": "58.0.14",
           "path": "app/node_modules/expo-media-library"
         },
         {
           "name": "expo-modules-core",
-          "version": "58.0.28",
+          "version": "58.1.0",
           "path": "app/node_modules/expo-modules-core"
         },
         {
           "name": "expo-notifications",
-          "version": "58.1.7",
+          "version": "58.1.9",
           "path": "app/node_modules/expo-notifications"
         },
         {
           "name": "expo-secure-store",
-          "version": "58.0.2",
+          "version": "58.0.3",
           "path": "app/node_modules/expo-secure-store"
         },
         {
           "name": "expo-sensors",
-          "version": "58.0.4",
+          "version": "58.0.5",
           "path": "app/node_modules/expo-sensors"
         },
         {
           "name": "expo-sharing",
-          "version": "58.0.21",
+          "version": "58.0.23",
           "path": "app/node_modules/expo-sharing"
         },
         {
           "name": "expo-status-bar",
-          "version": "58.0.4",
+          "version": "58.0.5",
           "path": "app/node_modules/expo-status-bar"
         },
         {
@@ -447,7 +447,7 @@
         },
         {
           "name": "react-native-safe-area-context",
-          "version": "5.10.1",
+          "version": "5.11.1",
           "path": "app/node_modules/react-native-safe-area-context"
         },
         {

@@ -45,7 +45,7 @@
     },
     {
       "name": "@babel/generator",
-      "version": "7.29.8",
+      "version": "7.29.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -87,7 +87,7 @@
     },
     {
       "name": "@babel/helper-create-class-features-plugin",
-      "version": "7.29.7",
+      "version": "7.29.13",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -101,7 +101,7 @@
     },
     {
       "name": "@babel/helper-create-regexp-features-plugin",
-      "version": "7.29.10",
+      "version": "7.29.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -143,7 +143,7 @@
     },
     {
       "name": "@babel/helper-member-expression-to-functions",
-      "version": "7.29.7",
+      "version": "7.29.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -241,7 +241,7 @@
     },
     {
       "name": "@babel/helper-skip-transparent-expression-wrappers",
-      "version": "7.29.7",
+      "version": "7.29.13",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -255,7 +255,7 @@
     },
     {
       "name": "@babel/helper-string-parser",
-      "version": "7.29.11",
+      "version": "7.29.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -297,7 +297,7 @@
     },
     {
       "name": "@babel/helper-wrap-function",
-      "version": "7.29.7",
+      "version": "7.29.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -326,7 +326,7 @@
     },
     {
       "name": "@babel/parser",
-      "version": "7.29.11",
+      "version": "7.29.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (C) 2012-2014 by various contributors (see AUTHORS)"
@@ -508,7 +508,7 @@
     },
     {
       "name": "@babel/plugin-transform-block-scoping",
-      "version": "7.29.11",
+      "version": "7.29.13",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -536,7 +536,7 @@
     },
     {
       "name": "@babel/plugin-transform-class-static-block",
-      "version": "7.29.7",
+      "version": "7.29.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -564,7 +564,7 @@
     },
     {
       "name": "@babel/plugin-transform-destructuring",
-      "version": "7.29.7",
+      "version": "7.29.13",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -606,7 +606,7 @@
     },
     {
       "name": "@babel/plugin-transform-for-of",
-      "version": "7.29.7",
+      "version": "7.29.13",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -900,7 +900,7 @@
     },
     {
       "name": "@babel/traverse",
-      "version": "7.29.10",
+      "version": "7.29.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
@@ -914,10 +914,24 @@
     },
     {
       "name": "@babel/types",
-      "version": "7.29.11",
+      "version": "7.29.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
+      ],
+      "documents": [
+        {
+          "source": "LICENSE",
+          "id": "7c9b48b52decb9837c70f608678129e1ac79e056829c8d1e82e8cdd8aed562f8"
+        }
+      ]
+    },
+    {
+      "name": "@emnapi/wasi-threads",
+      "version": "1.2.3",
+      "license": "MIT",
+      "copyrights": [
+        "Copyright (c) 2021-present Toyobayashi"
       ],
       "documents": [
         {
@@ -947,7 +961,7 @@
     },
     {
       "name": "@expo/cli",
-      "version": "58.1.17",
+      "version": "58.1.20",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)",
@@ -980,7 +994,7 @@
     },
     {
       "name": "@expo/config-plugins",
-      "version": "58.0.11",
+      "version": "58.0.13",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1008,7 +1022,7 @@
     },
     {
       "name": "@expo/config",
-      "version": "58.0.9",
+      "version": "58.0.12",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1065,7 +1079,7 @@
     },
     {
       "name": "@expo/env",
-      "version": "2.5.3",
+      "version": "2.6.0",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2023-present 650 Industries, Inc. (aka Expo)"
@@ -1079,7 +1093,7 @@
     },
     {
       "name": "@expo/fingerprint",
-      "version": "0.21.7",
+      "version": "0.21.10",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1093,7 +1107,7 @@
     },
     {
       "name": "@expo/image-utils",
-      "version": "0.12.6",
+      "version": "0.12.7",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1107,7 +1121,7 @@
     },
     {
       "name": "@expo/inline-modules",
-      "version": "0.2.8",
+      "version": "0.2.10",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1135,7 +1149,7 @@
     },
     {
       "name": "@expo/local-build-cache-provider",
-      "version": "58.0.9",
+      "version": "58.0.12",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1163,7 +1177,7 @@
     },
     {
       "name": "@expo/log-box",
-      "version": "58.0.13",
+      "version": "58.0.15",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1177,7 +1191,7 @@
     },
     {
       "name": "@expo/metro-config",
-      "version": "58.0.19",
+      "version": "58.0.22",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1191,7 +1205,7 @@
     },
     {
       "name": "@expo/metro-file-map",
-      "version": "58.0.5",
+      "version": "58.0.6",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1219,7 +1233,7 @@
     },
     {
       "name": "@expo/modules-macros-win32-x64",
-      "version": "0.27.1",
+      "version": "0.33.0",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1275,7 +1289,7 @@
     },
     {
       "name": "@expo/plist",
-      "version": "0.10.1",
+      "version": "0.10.2",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1289,7 +1303,7 @@
     },
     {
       "name": "@expo/prebuild-config",
-      "version": "58.0.17",
+      "version": "58.0.20",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1303,7 +1317,7 @@
     },
     {
       "name": "@expo/require-utils",
-      "version": "58.0.5",
+      "version": "58.0.6",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2025-present 650 Industries, Inc. (aka Expo)"
@@ -1317,7 +1331,7 @@
     },
     {
       "name": "@expo/router-server",
-      "version": "58.0.19",
+      "version": "58.0.22",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -1331,7 +1345,7 @@
     },
     {
       "name": "@expo/schema-utils",
-      "version": "58.0.2",
+      "version": "58.0.3",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2025-present 650 Industries, Inc. (aka Expo)"
@@ -1538,7 +1552,7 @@
     },
     {
       "name": "@noxcturnal/noxcturnal-win32-x64-msvc",
-      "version": "0.1.11",
+      "version": "0.1.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2026-present VoidZero Inc. & Contributors",
@@ -2249,7 +2263,7 @@
     },
     {
       "name": "babel-preset-expo",
-      "version": "58.0.22",
+      "version": "58.0.25",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -2844,20 +2858,6 @@
       ]
     },
     {
-      "name": "deepmerge",
-      "version": "4.3.1",
-      "license": "MIT",
-      "copyrights": [
-        "Copyright (c) 2012 James Halliday, Josh Duff, and other contributors"
-      ],
-      "documents": [
-        {
-          "source": "license.txt",
-          "id": "dcdd5bec314a2c06621a42d529b6c1e6705301c076bb641fff909129fbca8897"
-        }
-      ]
-    },
-    {
       "name": "defaults",
       "version": "1.0.4",
       "license": "MIT",
@@ -3103,7 +3103,7 @@
     },
     {
       "name": "expo-apple-authentication",
-      "version": "58.0.2",
+      "version": "58.0.3",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3131,7 +3131,7 @@
     },
     {
       "name": "expo-asset",
-      "version": "58.0.19",
+      "version": "58.0.21",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3145,7 +3145,7 @@
     },
     {
       "name": "expo-audio",
-      "version": "58.0.10",
+      "version": "58.0.12",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3159,7 +3159,7 @@
     },
     {
       "name": "expo-battery",
-      "version": "58.0.3",
+      "version": "58.0.4",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3187,7 +3187,7 @@
     },
     {
       "name": "expo-constants",
-      "version": "58.0.14",
+      "version": "58.0.16",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3201,7 +3201,7 @@
     },
     {
       "name": "expo-dev-client",
-      "version": "58.0.17",
+      "version": "58.0.20",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3215,7 +3215,7 @@
     },
     {
       "name": "expo-dev-launcher",
-      "version": "58.0.17",
+      "version": "58.0.20",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3229,7 +3229,7 @@
     },
     {
       "name": "expo-dev-menu-interface",
-      "version": "58.0.1",
+      "version": "58.0.2",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3243,7 +3243,7 @@
     },
     {
       "name": "expo-dev-menu",
-      "version": "58.0.12",
+      "version": "58.0.13",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3271,7 +3271,7 @@
     },
     {
       "name": "expo-font",
-      "version": "58.0.11",
+      "version": "58.0.12",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3285,7 +3285,7 @@
     },
     {
       "name": "expo-haptics",
-      "version": "58.0.7",
+      "version": "58.0.8",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3341,7 +3341,7 @@
     },
     {
       "name": "expo-keep-awake",
-      "version": "58.0.3",
+      "version": "58.0.4",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3355,7 +3355,7 @@
     },
     {
       "name": "expo-location",
-      "version": "58.0.20",
+      "version": "58.0.22",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3383,7 +3383,7 @@
     },
     {
       "name": "expo-media-library",
-      "version": "58.0.13",
+      "version": "58.0.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3397,7 +3397,7 @@
     },
     {
       "name": "expo-modules-autolinking",
-      "version": "58.0.16",
+      "version": "58.1.0",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3411,7 +3411,7 @@
     },
     {
       "name": "expo-modules-cli",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3425,7 +3425,7 @@
     },
     {
       "name": "expo-modules-core",
-      "version": "58.0.28",
+      "version": "58.1.0",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3439,7 +3439,7 @@
     },
     {
       "name": "expo-modules-jsi",
-      "version": "58.0.21",
+      "version": "58.0.23",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3453,7 +3453,7 @@
     },
     {
       "name": "expo-modules-macros",
-      "version": "0.27.1",
+      "version": "0.33.0",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3467,7 +3467,7 @@
     },
     {
       "name": "expo-notifications",
-      "version": "58.1.7",
+      "version": "58.1.9",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3481,7 +3481,7 @@
     },
     {
       "name": "expo-secure-store",
-      "version": "58.0.2",
+      "version": "58.0.3",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3495,7 +3495,7 @@
     },
     {
       "name": "expo-sensors",
-      "version": "58.0.4",
+      "version": "58.0.5",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3509,7 +3509,7 @@
     },
     {
       "name": "expo-server",
-      "version": "58.0.6",
+      "version": "58.1.0",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3523,7 +3523,7 @@
     },
     {
       "name": "expo-sharing",
-      "version": "58.0.21",
+      "version": "58.0.23",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3537,7 +3537,7 @@
     },
     {
       "name": "expo-splash-screen",
-      "version": "58.0.12",
+      "version": "58.0.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3551,7 +3551,7 @@
     },
     {
       "name": "expo-status-bar",
-      "version": "58.0.4",
+      "version": "58.0.5",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3579,7 +3579,7 @@
     },
     {
       "name": "expo",
-      "version": "58.0.21",
+      "version": "58.0.25",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
@@ -3851,32 +3851,6 @@
       ]
     },
     {
-      "name": "getenv",
-      "version": "2.0.0",
-      "license": "MIT",
-      "copyrights": [
-        "Copyright (c) 2012-2019 Christoph Tavan <dev@tavan.de>"
-      ],
-      "documents": [
-        {
-          "source": "LICENSE.md",
-          "id": "dcdd5bec314a2c06621a42d529b6c1e6705301c076bb641fff909129fbca8897"
-        }
-      ]
-    },
-    {
-      "name": "glob",
-      "version": "13.0.6",
-      "license": "BlueOak-1.0.0",
-      "copyrights": [],
-      "documents": [
-        {
-          "source": "LICENSE.md",
-          "id": "1487484f61aa7aa5dab45fab08ddd9748f9c7f4e8a5ff817bd3cb1ca332299bf"
-        }
-      ]
-    },
-    {
       "name": "graceful-fs",
       "version": "4.2.11",
       "license": "ISC",
@@ -4093,7 +4067,7 @@
     },
     {
       "name": "is-core-module",
-      "version": "2.17.0",
+      "version": "2.18.0",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2014 Dave Justice"
@@ -4421,18 +4395,6 @@
         {
           "source": "LICENSE",
           "id": "eda9fe796c53534908bbec1cdb7f037f0200320f8d339cc301c6a40dd5e2337d"
-        }
-      ]
-    },
-    {
-      "name": "lru-cache",
-      "version": "11.5.3",
-      "license": "BlueOak-1.0.0",
-      "copyrights": [],
-      "documents": [
-        {
-          "source": "LICENSE.md",
-          "id": "61c644f13191f65c6ff4e58322c5d92ca44702c37ef0e1bc36f08af1021835a7"
         }
       ]
     },
@@ -4851,18 +4813,6 @@
       ]
     },
     {
-      "name": "minipass",
-      "version": "7.1.3",
-      "license": "BlueOak-1.0.0",
-      "copyrights": [],
-      "documents": [
-        {
-          "source": "LICENSE.md",
-          "id": "61c644f13191f65c6ff4e58322c5d92ca44702c37ef0e1bc36f08af1021835a7"
-        }
-      ]
-    },
-    {
       "name": "ms",
       "version": "2.0.0",
       "license": "MIT",
@@ -4980,7 +4930,7 @@
     },
     {
       "name": "node-forge",
-      "version": "1.4.2",
+      "version": "1.4.3",
       "license": "(BSD-3-Clause OR GPL-2.0)",
       "copyrights": [
         "Copyright (c) 2010, Digital Bazaar, Inc.",
@@ -5023,7 +4973,7 @@
     },
     {
       "name": "noxcturnal",
-      "version": "0.1.11",
+      "version": "0.1.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2026-present VoidZero Inc. & Contributors",
@@ -5225,18 +5175,6 @@
       ]
     },
     {
-      "name": "path-scurry",
-      "version": "2.0.2",
-      "license": "BlueOak-1.0.0",
-      "copyrights": [],
-      "documents": [
-        {
-          "source": "LICENSE.md",
-          "id": "61c644f13191f65c6ff4e58322c5d92ca44702c37ef0e1bc36f08af1021835a7"
-        }
-      ]
-    },
-    {
       "name": "picocolors",
       "version": "1.1.1",
       "license": "ISC",
@@ -5318,7 +5256,7 @@
     },
     {
       "name": "postcss",
-      "version": "8.5.32",
+      "version": "8.5.33",
       "license": "MIT",
       "copyrights": [
         "Copyright 2013 Andrey Sitnik <andrey@sitnik.es>"
@@ -5467,7 +5405,7 @@
     },
     {
       "name": "react-native-safe-area-context",
-      "version": "5.10.1",
+      "version": "5.11.1",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2019 Th3rd Wave"
@@ -5581,7 +5519,7 @@
     },
     {
       "name": "regexpu-core",
-      "version": "6.5.3",
+      "version": "6.5.4",
       "license": "MIT",
       "copyrights": [],
       "documents": [
@@ -5607,7 +5545,7 @@
     },
     {
       "name": "regjsparser",
-      "version": "0.13.4",
+      "version": "0.14.1",
       "license": "BSD-2-Clause",
       "copyrights": [],
       "documents": [
@@ -5659,7 +5597,7 @@
     },
     {
       "name": "resolve",
-      "version": "1.22.13",
+      "version": "1.22.14",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2012 James Halliday"
@@ -5736,6 +5674,18 @@
     {
       "name": "semver",
       "version": "6.3.1",
+      "license": "ISC",
+      "copyrights": [],
+      "documents": [
+        {
+          "source": "LICENSE",
+          "id": "338948ed75348ac8b9aab3e2e2e4b5da7490d654ddbb3abbc6fe73111ee7d4e7"
+        }
+      ]
+    },
+    {
+      "name": "semver",
+      "version": "6.3.2",
       "license": "ISC",
       "copyrights": [],
       "documents": [
@@ -6306,6 +6256,18 @@
       "documents": []
     },
     {
+      "name": "tslib",
+      "version": "2.8.1",
+      "license": "0BSD",
+      "copyrights": [],
+      "documents": [
+        {
+          "source": "LICENSE.txt",
+          "id": "6e38f558fa4f47b4b46ec19ef2a9dcf8b2082fd2fe05d3e00d02738d365d5a21"
+        }
+      ]
+    },
+    {
       "name": "type-fest",
       "version": "0.21.3",
       "license": "(MIT OR CC0-1.0)",
@@ -6637,7 +6599,7 @@
     },
     {
       "name": "ws",
-      "version": "8.22.0",
+      "version": "8.23.0",
       "license": "MIT",
       "copyrights": [
         "Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>",
@@ -6766,20 +6728,6 @@
       ]
     },
     {
-      "name": "zod",
-      "version": "3.25.76",
-      "license": "MIT",
-      "copyrights": [
-        "Copyright (c) 2025 Colin McDonnell"
-      ],
-      "documents": [
-        {
-          "source": "LICENSE",
-          "id": "7c9b48b52decb9837c70f608678129e1ac79e056829c8d1e82e8cdd8aed562f8"
-        }
-      ]
-    },
-    {
       "name": "zxing-wasm",
       "version": "3.1.6",
       "license": "MIT",
@@ -6826,10 +6774,6 @@
     {
       "id": "13f572bdbfa6417c01b4a203cd865fed756bfe6926e4c5b7e01b52a3183a6c3e",
       "text": "BSD License\n\n\nRedistribution and use in source and binary forms, with or without modification,\nare permitted provided that the following conditions are met:\n\n * Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n * Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\n * Neither the name Naitik Shah nor the names of its contributors may be used to\n   endorse or promote products derived from this software without specific\n   prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND\nANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED\nWARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR\nANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON\nANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS\nSOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
-    },
-    {
-      "id": "1487484f61aa7aa5dab45fab08ddd9748f9c7f4e8a5ff817bd3cb1ca332299bf",
-      "text": "All packages under `src/` are licensed according to the terms in\ntheir respective `LICENSE` or `LICENSE.md` files.\n\nThe remainder of this project is licensed under the Blue Oak\nModel License, as follows:\n\n-----\n\n# Blue Oak Model License\n\nVersion 1.0.0\n\n## Purpose\n\nThis license gives everyone as much permission to work with\nthis software as possible, while protecting contributors\nfrom liability.\n\n## Acceptance\n\nIn order to receive this license, you must agree to its\nrules.  The rules of this license are both obligations\nunder that agreement and conditions to your license.\nYou must not do anything with this software that triggers\na rule that you cannot or will not follow.\n\n## Copyright\n\nEach contributor licenses you to do everything with this\nsoftware that would otherwise infringe that contributor's\ncopyright in it.\n\n## Notices\n\nYou must ensure that everyone who gets a copy of\nany part of this software from you, with or without\nchanges, also gets the text of this license or a link to\n<https://blueoakcouncil.org/license/1.0.0>.\n\n## Excuse\n\nIf anyone notifies you in writing that you have not\ncomplied with [Notices](#notices), you can keep your\nlicense by taking all practical steps to comply within 30\ndays after the notice.  If you do not do so, your license\nends immediately.\n\n## Patent\n\nEach contributor licenses you to do everything with this\nsoftware that would otherwise infringe any patent claims\nthey can license or become able to license.\n\n## Reliability\n\nNo contributor can revoke this license.\n\n## No Liability\n\n***As far as the law allows, this software comes as is,\nwithout any warranty or condition, and no contributor\nwill be liable to anyone for any damages related to this\nsoftware or this license, under any kind of legal claim.***"
     },
     {
       "id": "1e1809bc503ca6a68da15fc3c7fdb6cec2977294253b701954187b83a7fbaf18",
@@ -6942,6 +6886,10 @@
     {
       "id": "6dd52dcdc64e116cba56dabf48b441802f02279713e6179eaf9cd1ffd26963dd",
       "text": "The MIT License (MIT)\n\nCopyright (c) Feross Aboukhadijeh\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE."
+    },
+    {
+      "id": "6e38f558fa4f47b4b46ec19ef2a9dcf8b2082fd2fe05d3e00d02738d365d5a21",
+      "text": "Copyright (c) Microsoft Corporation.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH\nREGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY\nAND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,\nINDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM\nLOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR\nOTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR\nPERFORMANCE OF THIS SOFTWARE."
     },
     {
       "id": "76f400a4c0f7aa31d065b0ca33b3171fb9d7473805b98b47ce8a54ba1041a952",
