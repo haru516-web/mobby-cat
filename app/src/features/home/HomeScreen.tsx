@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { shouldAskReview } from '../../core/reviewPrompt';
+import { askReviewOnce } from '../../services/review';
 import { Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useHomeBg } from '../../core/homeBg';
 import { extentOf, fitOf, footAct, footRoll, footStill, Foot } from '../../data/catFeet';
@@ -107,6 +109,13 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
 
   const roomSlots = useMemo(() => homeSlotsOf(state), [state.owned, state.homeSlots]); // eslint-disable-line react-hooks/exhaustive-deps
   const [selecting, setSelecting] = useState(false);
+  // 3日以上たち、3体以上迎えていたら、ホームで一度だけレビューをお願いする（落ち着いてから出すため少し待つ）
+  const reviewDue = shouldAskReview(state, todayKey);
+  useEffect(() => {
+    if (!reviewDue) return;
+    const t = setTimeout(() => { askReviewOnce(); }, 4000);
+    return () => clearTimeout(t);
+  }, [reviewDue]);
   const roll = useRollDirector(roomSlots.filter((id): id is string => !!id));
   // ホームはスクロールしない（もび道と同じ）。見出しと下のカードの残りの高さを、ぜんぶ部屋に回す（flex）。
   // 低い端末では部屋が低く、縦に長い端末では高くなる。猫の位置は、部屋の高さ（roomH）に対する割合で決める
