@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { shouldAskReview } from '../../core/reviewPrompt';
-import { askReviewOnce } from '../../services/review';
+import { askReview } from '../../services/review';
 import { Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useHomeBg } from '../../core/homeBg';
 import { extentOf, fitOf, footAct, footRoll, footStill, Foot } from '../../data/catFeet';
@@ -109,11 +109,11 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
 
   const roomSlots = useMemo(() => homeSlotsOf(state), [state.owned, state.homeSlots]); // eslint-disable-line react-hooks/exhaustive-deps
   const [selecting, setSelecting] = useState(false);
-  // 3日以上たち、3体以上迎えていたら、ホームで一度だけレビューをお願いする（落ち着いてから出すため少し待つ）
+  // 3日以上たち、3体以上迎えていたら、ホームでレビューをお願いする（回数と間隔は services/review.ts が見る）（落ち着いてから出すため少し待つ）
   const reviewDue = shouldAskReview(state, todayKey);
   useEffect(() => {
     if (!reviewDue) return;
-    const t = setTimeout(() => { askReviewOnce(); }, 4000);
+    const t = setTimeout(() => { askReview(); }, 4000);
     return () => clearTimeout(t);
   }, [reviewDue]);
   const roll = useRollDirector(roomSlots.filter((id): id is string => !!id));
