@@ -1,47 +1,39 @@
-import { ComponentRef, useRef } from 'react';
-import { Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ComponentRef, useMemo, useRef } from 'react';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Slots, catsToNextRoom, roomName } from '../../core/rooms';
-import { HomeBg } from '../../data/homeBg';
+import { homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
+import { useRoomBgs } from '../../core/homeBg';
+import { catsToNextRoom, roomName } from '../../core/rooms';
+import { ScreenProps } from '../../navigation';
 import { C, CatImage, T } from '../../ui/base';
-import { Tap } from '../../ui/kit';
-import { Overlay } from '../../ui/Overlay';
+import { Tap, useTabPad } from '../../ui/kit';
 import { Pic, Slice } from '../../ui/Slice';
 
-// 部屋をえらぶ「にゃこマンション」。下の階から 101・102、201・202… と並び、部屋が増えると建物が上に伸びる。
-// 窓を押すと、その部屋がホームに表示される。
+// 下のボタン「マンション」で開く、部屋をえらぶ「にゃこマンション」。下の階から 101・102、201・202… と並び、部屋が増えると建物が上に伸びる。
+// 窓を押すと、その部屋がホームのタブに表示される。
 // 建物は、専用の画像が届くまでの代わりに、色の面で組み立てている（屋根・1階分・入口に分けて、画像に差し替えられる形）
 
 const WINDOW_CATS = 3; // 窓の中に見せる猫の数
 const GAP = 10;
 const PLATE_H = 28;
 
-type Props = {
-  onClose: () => void;
-  rooms: Slots[];
-  current: number;
-  cats: number; // 迎えた猫の数
-  bgOf: (room: number) => HomeBg;
-  onSelect: (room: number) => void;
-};
-
-export default function Mansion({ visible, ...props }: Props & { visible: boolean }) {
-  return (
-    <Overlay visible={visible} onRequestClose={props.onClose}>
-      <Building {...props} />
-    </Overlay>
-  );
-}
-
-// 画面の中身。開くたびに作り直されるので、開いた位置は毎回、表示中の部屋になる
-function Building({ onClose, rooms, current, cats, bgOf, onSelect }: Props) {
-  const screen = useWindowDimensions();
+export default function MansionScreen({ go, width: screenW }: ScreenProps) {
+  const { state, setHomeRoom } = useGame();
+  const rooms = useMemo(() => homeRoomsOf(state), [state.owned, state.homeSlots, state.moreRooms]); // eslint-disable-line react-hooks/exhaustive-deps
+  const current = Math.min(state.homeRoom, rooms.length - 1); // ホームに表示中の部屋
+  const cats = roomCatsOf(state).length;
+  const bgOf = useRoomBgs();
+  const pad = useTabPad(); // 下のボタンに隠れる高さ
+  const onSelect = (room: number) => {
+    setHomeRoom(room);
+    go('home');
+  };
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const shown = useRef(false); // 開いたときに一度だけ、表示中の部屋まで動かす
+  const shown = useRef(false); // このタブを開いたときに一度だけ、表示中の部屋まで動かす
   const viewH = useRef(0);
 
-  const width = Math.min(screen.width - 24, 420);
+  const width = Math.min(screenW - 24, 420);
   const cellW = Math.floor((width - GAP * 3) / 2);
   const winH = Math.round(cellW * 0.68);
   const floorH = winH + PLATE_H + GAP * 2;
@@ -111,10 +103,7 @@ function Building({ onClose, rooms, current, cats, bgOf, onSelect }: Props) {
       <View style={{ paddingTop: insets.top + 8, alignItems: 'center' }}>
         <Slice name="panel/card-cream" style={[s.header, { width }]}>
           <T w="x" size={18} style={{ flex: 1 }}>にゃこマンション</T>
-          <T w="x" size={14} color={C.sub} style={{ marginRight: 10 }}>{rooms.length}部屋</T>
-          <Tap onPress={onClose} accessibilityLabel="閉じる">
-            <Pic name="button/close-round" height={40} />
-          </Tap>
+          <T w="x" size={14} color={C.sub} style={{ marginRight: 6 }}>{rooms.length}部屋</T>
         </Slice>
       </View>
       <ScrollView
@@ -144,7 +133,7 @@ function Building({ onClose, rooms, current, cats, bgOf, onSelect }: Props) {
           <View style={[s.stone, { width }]} />
           <View style={[s.step, { width: width * 0.34 }]} />
         </View>
-        <View style={[s.ground, { height: 40 + insets.bottom }]} />
+        <View style={[s.ground, { height: 24 + pad }]} />
       </ScrollView>
     </View>
   );
@@ -152,7 +141,7 @@ function Building({ onClose, rooms, current, cats, bgOf, onSelect }: Props) {
 
 const s = StyleSheet.create({
   sky: { flex: 1, backgroundColor: '#C99BC4' },
-  header: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingLeft: 18, paddingRight: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', height: 58, paddingHorizontal: 18 },
   content: { flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center', paddingTop: 12 },
   roof: { borderBottomColor: '#4A4252', borderLeftColor: 'transparent', borderRightColor: 'transparent' },
   eave: { height: 18, borderRadius: 6, backgroundColor: '#6E3F22' },

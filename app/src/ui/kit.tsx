@@ -188,11 +188,11 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
   );
 }
 
-export type TabKey = 'home' | 'deai' | 'zukan' | 'world';
+export type TabKey = 'home' | 'mansion' | 'deai' | 'zukan' | 'world';
 // 世界（旅猫・世界ミッション・世界の猫）は、サーバーが整うまで出さない。サンプル表示のまま審査に出すと、未完成の機能とみなされる
 export const WORLD_ON = false;
 const TABS: { key: TabKey; label: string }[] = [
-  { key: 'home', label: 'ホーム' }, { key: 'deai', label: '出会い' }, { key: 'zukan', label: 'コレクション' }, { key: 'world', label: '世界' },
+  { key: 'home', label: 'ホーム' }, { key: 'mansion', label: 'マンション' }, { key: 'deai', label: '出会い' }, { key: 'zukan', label: 'コレクション' }, { key: 'world', label: '世界' },
 ].filter((t) => WORLD_ON || t.key !== 'world') as { key: TabKey; label: string }[];
 export const NAV_KEYS: TabKey[] = TABS.map((t) => t.key);
 
@@ -204,7 +204,7 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: 
   const { state, availableDays } = useGame();
   // 今日か、まだ受け取れるきのうに、候補がいて無料のお迎えがまだなら「出会い」に赤い点
   const waiting = availableDays.some((k) => !!state.days[k]?.candidates.length && !state.days[k].freePick);
-  // 4つの独立ボタンが画面下に浮かぶ。選択中は光を敷いて、少し大きく上に出す
+  // 独立したボタンが画面下に浮かぶ。選択中は光を敷いて、少し大きく上に出す
   return (
     <View pointerEvents="box-none" style={[k.tabbar, { paddingBottom: Math.max(bottomInset, 8) }]}>
       {TABS.map((t) => {
@@ -216,7 +216,8 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: 
             }}>
             <View style={[k.navBox, on && k.navBoxOn]}>
               {on && <Pic name="navbtn/glow" width={NAV_SIZE * 1.3} style={k.navGlow} />}
-              <Pic name={`navbtn/${t.key}-${on ? 'on' : 'off'}`} width={NAV_SIZE} />
+              {/* ボタンの地は全部同じ形。マンション専用の地は無いので、ホームのものを使う */}
+              <Pic name={`navbtn/${t.key === 'mansion' ? 'home' : t.key}-${on ? 'on' : 'off'}`} width={NAV_SIZE} />
               <Pic name={`icon/nav-${t.key}`} height={26} style={k.navIcon} />
               {t.key === 'deai' && waiting && <Pic name="button/bell-badge" height={16} style={k.navDot} />}
             </View>

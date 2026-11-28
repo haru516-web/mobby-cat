@@ -1,14 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRoomBgs } from '../../core/homeBg';
-import { roomName } from '../../core/rooms';
 import { extentOf, fitOf, footAct, footRoll, footStill, shapeOf, Foot } from '../../data/catFeet';
 import { layoutHome } from '../../ui/homeLayout';
 import { upcoming } from '../../core/conditions';
 import { daysBetween } from '../../core/dates';
 import { homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
 import HomeSelect from './HomeSelect';
-import Mansion from './Mansion';
 import { playSfx } from '../../services/audio';
 import { hapticLight } from '../../services/haptics';
 import { Bobbing, C, CAT_BY_ID, CatImage, T } from '../../ui/base';
@@ -102,7 +100,7 @@ function RoomCat({ id, size, delay, act: actIn, covered, onRollDone, onPet }: { 
 }
 
 export default function HomeScreen({ go, openShop, openSettings, openLoginRecord, openNotice, openCamera, width }: ScreenProps) {
-  const { state, todayKey, pet, setHomeRoom } = useGame();
+  const { state, todayKey, pet } = useGame();
   const pad = useTabPad();
   const bgOf = useRoomBgs();
   const bleed = Math.max(0, (useWindowDimensions().width - width) / 2); // 画面が幅の上限より広いとき、背景だけは端まで敷く
@@ -111,7 +109,6 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const room = Math.min(state.homeRoom, rooms.length - 1); // 表示中の部屋
   const roomSlots = rooms[room];
   const bg = bgOf(room);
-  const [mansion, setMansion] = useState(false);
   const [selecting, setSelecting] = useState(false);
   // ホームはスクロールしない（もび道と同じ）。見出しと下のカードの残りの高さを、ぜんぶ部屋に回す（flex）。
   // 低い端末では部屋が低く、縦に長い端末では高くなる。猫の位置は、部屋の高さ（roomH）に対する割合で決める
@@ -182,14 +179,6 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             </View>
           );
         })}
-        {/* 左上の札：いまの部屋番号。押すと、部屋をえらぶマンションの画面が開く */}
-        <Tap style={s.roomBtn} onPress={() => setMansion(true)} accessibilityLabel={`${roomName(room)}号室。部屋をえらぶ`}>
-          <Slice name="panel/pill-currency" style={s.roomPill}>
-            <Pic name="icon/nav-home" height={30} />
-            <T w="x" size={15} style={{ marginLeft: 6 }}>{roomName(room)}</T>
-            <Pic name="icon/chevron-right" height={12} style={{ marginLeft: 6, transform: [{ rotate: '90deg' }] }} />
-          </Slice>
-        </Tap>
         {/* 右上の丸いボタン：ホームに出す子を選ぶ、ログイン記録。見出しのベル・設定と同じく、絵だけで見せる（名前は読み上げで伝える） */}
         <View style={s.sideBtns}>
           <Tap onPress={() => setSelecting(true)} accessibilityLabel="ホームに出す子をえらぶ">
@@ -247,15 +236,6 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
       />
     )}
     <HomeSelect visible={selecting} onClose={() => setSelecting(false)} width={width} room={room} />
-    <Mansion
-      visible={mansion}
-      onClose={() => setMansion(false)}
-      rooms={rooms}
-      current={room}
-      cats={roomCatsOf(state).length}
-      bgOf={bgOf}
-      onSelect={(i) => { setCoverReady(false); setHomeRoom(i); setMansion(false); }}
-    />
     </View>
   );
 }
@@ -270,8 +250,6 @@ const s = StyleSheet.create({
   heart: { position: 'absolute', top: 0 },
   camera: { alignItems: 'center' },
   sideBtns: { position: 'absolute', right: SIDE_RIGHT, top: 8, gap: 12, alignItems: 'center', zIndex: 200 },
-  roomBtn: { position: 'absolute', left: SIDE_RIGHT, top: 8, zIndex: 200 },
-  roomPill: { flexDirection: 'row', alignItems: 'center', height: SIDE_BTN, paddingHorizontal: 14 },
   travel: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12 },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, marginTop: 2 },
   upcomingWell: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

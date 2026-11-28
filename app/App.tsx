@@ -12,6 +12,7 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-
 import CameraScreen from './src/features/camera/CameraScreen';
 import DeaiScreen from './src/features/deai/DeaiScreen';
 import HomeScreen from './src/features/home/HomeScreen';
+import MansionScreen from './src/features/home/MansionScreen';
 import LoginRecordScreen from './src/features/login/LoginRecordScreen';
 import OpeningScreen from './src/features/opening/OpeningScreen';
 import NoticeScreen from './src/features/notice/NoticeScreen';
@@ -33,7 +34,7 @@ import { Popup } from './src/ui/Popup';
 import { TourAnchor } from './src/ui/TourAnchor';
 import { ErrorBoundary } from './src/ui/ErrorBoundary';
 
-const SCREENS = { home: HomeScreen, deai: DeaiScreen, zukan: ZukanScreen, world: WorldScreen };
+const SCREENS = { home: HomeScreen, mansion: MansionScreen, deai: DeaiScreen, zukan: ZukanScreen, world: WorldScreen };
 
 function Root() {
   const { ready, state, finishTutorial } = useGame();
