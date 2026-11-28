@@ -16,6 +16,9 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
 const strList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
 const numList = (v: unknown): v is number[] => Array.isArray(v) && v.every(isNum);
+// 部屋の並び。知らない猫の場所は空ける
+const isSlots = (v: unknown): v is (string | null)[] => Array.isArray(v) && v.every((id) => id === null || isStr(id));
+const knownSlots = (v: (string | null)[]) => v.map((id) => (id && KNOWN.has(id) ? id : null));
 
 function owned(v: unknown): Record<string, Owned> | null {
   if (!isObj(v)) return null;
@@ -78,7 +81,9 @@ const FIELDS: { [K in keyof GameState]?: Checker } = {
   catalogVersion: (v) => (isStr(v) ? v : undefined),
   birthday: (v) => (v === null ? null : isObj(v) && isCount(v.m) && isCount(v.d) && v.m >= 1 && v.m <= 12 && v.d >= 1 && v.d <= 31 ? { m: v.m, d: v.d } : undefined),
   starterChosen: (v) => (isBool(v) ? v : undefined),
-  homeSlots: (v) => (v === null ? null : Array.isArray(v) && v.every((id) => id === null || isStr(id)) ? v.map((id) => (id && KNOWN.has(id) ? id : null)) : undefined),
+  homeSlots: (v) => (v === null ? null : isSlots(v) ? knownSlots(v) : undefined),
+  moreRooms: (v) => (v === null ? null : isObj(v) && isCount(v.known) && Array.isArray(v.slots) && v.slots.every(isSlots) ? { slots: v.slots.map(knownSlots), known: v.known } : undefined),
+  homeRoom: (v) => (isCount(v) ? v : undefined),
   starterOffer: (v) => (strList(v) && v.every((id) => KNOWN.has(id)) ? v : undefined),
   starterRerolls: (v) => (isCount(v) ? v : undefined),
   tutorialDone: (v) => (isBool(v) ? v : undefined),

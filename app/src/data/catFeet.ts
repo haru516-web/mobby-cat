@@ -1,4 +1,5 @@
 import feet from './catFeet.json';
+import type { Area, Shape } from '../ui/homeLayout';
 
 // ホームの猫の影の位置合わせ・大きさ合わせ・重ならない配置のための、絵の位置の表。tools/build-cat-feet.mjs が素材から作る（JSON は編集しない）。
 // [足元の下端の高さ, 足元の中心の横位置, 足元の幅, 頭の上端の高さ, 左端, 右端, 猫の面積]：どれも、画像（または1コマ）に対する割合
@@ -39,6 +40,34 @@ export function fitOf(id: string, kind: string): Fit {
     r = { scale, px: mean(sheet.map((f) => f[1])), py, lift: still[0] - py };
   }
   fits.set(key, r);
+  return r;
+}
+
+// 猫1匹の立ち姿と、動きごとの全コマを合わせた範囲（絵の大きさに対する割合）。
+// 動きは、画面に描くときと同じように、立ち姿に合わせて拡大・縮小してずらしたあとの範囲で測る
+const shapes = new Map<string, Shape>();
+export function shapeOf(id: string): Shape {
+  const hit = shapes.get(id);
+  if (hit) return hit;
+  const s = footStill(id);
+  const acts: Record<string, Area> = {};
+  // 毛色ちがいの別の猫（同じ名前で始まる）の動きは含めない。肉球カバーは画面全体に描くので、ここでは数えない
+  const kinds = ['roll', ...Object.keys(T.act).filter((k) => k.startsWith(`${id}-`)).map((k) => k.slice(id.length + 1)).filter((k) => !k.includes('-') && k !== 'cover')];
+  for (const kind of kinds) {
+    const sheet = sheetOf(id, kind);
+    if (!sheet) continue;
+    const { scale, px, py, lift } = fitOf(id, kind);
+    const x = (v: number) => px + scale * (v - px);
+    const y = (v: number) => py + scale * (v - py) + lift;
+    acts[kind] = [
+      Math.min(...sheet.map((f) => x(f[4]))),
+      Math.min(...sheet.map((f) => y(f[3]))),
+      Math.max(...sheet.map((f) => x(f[5]))),
+      Math.max(...sheet.map((f) => y(f[0]))),
+    ];
+  }
+  const r: Shape = { still: [s[4], s[3], s[5], s[0]], acts };
+  shapes.set(id, r);
   return r;
 }
 

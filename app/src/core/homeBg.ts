@@ -1,24 +1,38 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_HOME_BG, HomeBg, homeBgOf } from '../data/homeBg';
+import { HOME_BGS, HomeBg, homeBgOf } from '../data/homeBg';
 
-// ホームの背景のえらび。端末ごとの見た目の設定なので、ゲームの記録（セーブ）とは別に持つ
+// 部屋の背景のえらび。端末ごとの見た目の設定なので、ゲームの記録（セーブ）とは別に持つ。
+// 101号室は、部屋が1つだったころからの保存先をそのまま使う。選んでいない部屋は、部屋の順に背景を変える
 const KEY = 'mobby-cat/home-bg/v1';
-let current: HomeBg = DEFAULT_HOME_BG;
+const ROOMS_KEY = 'mobby-cat/room-bg/v1'; // 102号室から先
+type Picks = Record<number, string>; // 部屋の番号（0 始まり）→ 背景
+let current: Picks = {};
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-AsyncStorage.getItem(KEY).then((v) => {
-  const next = homeBgOf(v);
-  if (next.id !== current.id) { current = next; emit(); }
+Promise.all([AsyncStorage.getItem(KEY), AsyncStorage.getItem(ROOMS_KEY)]).then(([first, more]) => {
+  const loaded: Picks = {};
+  if (more) {
+    for (const [room, id] of Object.entries(JSON.parse(more) as Record<string, unknown>)) if (typeof id === 'string') loaded[Number(room)] = id;
+  }
+  if (first) loaded[0] = first;
+  current = { ...loaded, ...current }; // 読み込みを待つあいだに選んだものは、そちらを残す
+  emit();
 }).catch(() => {});
 
-export function setHomeBg(id: string) {
-  current = homeBgOf(id);
+export function setRoomBg(room: number, id: string) {
+  current = { ...current, [room]: homeBgOf(id).id };
   emit();
-  AsyncStorage.setItem(KEY, current.id).catch(() => {});
+  if (room === 0) AsyncStorage.setItem(KEY, current[0]).catch(() => {});
+  else {
+    const { 0: _first, ...more } = current;
+    AsyncStorage.setItem(ROOMS_KEY, JSON.stringify(more)).catch(() => {});
+  }
 }
 
-export function useHomeBg(): HomeBg {
-  return useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, () => current, () => current);
+/** 部屋の背景を引く関数を返す */
+export function useRoomBgs(): (room: number) => HomeBg {
+  const picks = useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, () => current, () => current);
+  return (room) => (picks[room] ? homeBgOf(picks[room]) : HOME_BGS[room % HOME_BGS.length]);
 }

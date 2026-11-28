@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useHomeBg } from '../../core/homeBg';
-import { extentOf, fitOf, footAct, footRoll, footStill, Foot } from '../../data/catFeet';
+import { useRoomBgs } from '../../core/homeBg';
+import { roomName } from '../../core/rooms';
+import { extentOf, fitOf, footAct, footRoll, footStill, shapeOf, Foot } from '../../data/catFeet';
 import { layoutHome } from '../../ui/homeLayout';
 import { upcoming } from '../../core/conditions';
 import { daysBetween } from '../../core/dates';
-import { homeSlotsOf, useGame } from '../../core/game';
+import { homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
 import HomeSelect from './HomeSelect';
+import Mansion from './Mansion';
 import { playSfx } from '../../services/audio';
 import { hapticLight } from '../../services/haptics';
 import { Bobbing, C, CAT_BY_ID, CatImage, T } from '../../ui/base';
@@ -18,7 +20,7 @@ import { TourAnchor } from '../../ui/TourAnchor';
 import { UI } from '../../ui/uiAssets';
 import { ScreenProps } from '../../navigation';
 
-// 猫の置き場所は ui/homeLayout.ts が、遠近（手前ほど大きく）と、動きの途中でも重ならないことを考えて決める
+// 猫の置き場所は ui/homeLayout.ts が決める。手前ほど大きく、重ならないように置く（7匹以上は横に3匹ずつ。重なる動きは再生しない）
 const MEOW = ['にゃ！', 'ごろごろ…', 'なでて〜', 'うれしい！', 'にゃーん', 'もっと！'];
 
 // 旅猫の今いる場所（仮）。あとで「全員共通の静的JSON」を1日1回読む形に置き換える
@@ -100,25 +102,29 @@ function RoomCat({ id, size, delay, act: actIn, covered, onRollDone, onPet }: { 
 }
 
 export default function HomeScreen({ go, openShop, openSettings, openLoginRecord, openNotice, openCamera, width }: ScreenProps) {
-  const { state, todayKey, pet } = useGame();
+  const { state, todayKey, pet, setHomeRoom } = useGame();
   const pad = useTabPad();
-  const bg = useHomeBg();
+  const bgOf = useRoomBgs();
   const bleed = Math.max(0, (useWindowDimensions().width - width) / 2); // 画面が幅の上限より広いとき、背景だけは端まで敷く
 
-  const roomSlots = useMemo(() => homeSlotsOf(state), [state.owned, state.homeSlots]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rooms = useMemo(() => homeRoomsOf(state), [state.owned, state.homeSlots, state.moreRooms]); // eslint-disable-line react-hooks/exhaustive-deps
+  const room = Math.min(state.homeRoom, rooms.length - 1); // 表示中の部屋
+  const roomSlots = rooms[room];
+  const bg = bgOf(room);
+  const [mansion, setMansion] = useState(false);
   const [selecting, setSelecting] = useState(false);
-  const roll = useRollDirector(roomSlots.filter((id): id is string => !!id));
   // ホームはスクロールしない（もび道と同じ）。見出しと下のカードの残りの高さを、ぜんぶ部屋に回す（flex）。
   // 低い端末では部屋が低く、縦に長い端末では高くなる。猫の位置は、部屋の高さ（roomH）に対する割合で決める
   const [roomH, setRoomH] = useState(width * 1.25);
   const [roomPos, setRoomPos] = useState({ x: 0, y: 0 });
   const [rootSize, setRootSize] = useState({ w: width, h: 0 });
+  const placed = useMemo(() => layoutHome(roomSlots, width, roomH, Math.max(bg.top, SIDE_BOTTOM / roomH), extentOf, (id) => footStill(id)[0], shapeOf), [roomSlots, width, roomH, bg.top]);
+  const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, acts: placed[i].acts }] : [])));
   // たまに出る「肉球で画面を覆う」：動いている猫のうち cover の子（同時に1匹だけ）を、画面全体に重ねて描く
   const [coverReady, setCoverReady] = useState(false);
   const coverEntry = [...roll.active].find(([, a]) => a.kind === 'cover');
   const cover = coverEntry ? { id: coverEntry[0], run: coverEntry[1].run } : undefined;
   const coverIdx = cover ? roomSlots.indexOf(cover.id) : -1;
-  const placed = useMemo(() => layoutHome(roomSlots, width, roomH, Math.max(bg.top, SIDE_BOTTOM / roomH), extentOf, (id) => footStill(id)[0]), [roomSlots, width, roomH, bg.top]);
   // 通知の「これから」の、いちばん近い予告（暦や月で決まる特別な猫）
   const next = useMemo(() => upcoming(todayKey, 30, state.birthday)[0], [todayKey, state.birthday]);
   const nextCat = next?.cats[0];
@@ -162,7 +168,9 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
       <TourAnchor id="home-room" style={{ width, flex: 1, maxHeight: width * 1.6, marginTop: 4, overflow: 'hidden' }} onLayout={(e) => { setRoomH(e.nativeEvent.layout.height); setRoomPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y }); }}>
         {roomSlots.every((id) => !id) && (
           <View style={s.empty}>
-            <T w="b" size={14} style={{ textAlign: 'center' }}>まだ誰もいません{'\n'}「出会い」からにゃこモビーを迎えましょう</T>
+            <T w="b" size={14} style={{ textAlign: 'center' }}>
+              {roomCatsOf(state).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
+            </T>
           </View>
         )}
         {roomSlots.map((id, i) => {
@@ -174,6 +182,14 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             </View>
           );
         })}
+        {/* 左上の札：いまの部屋番号。押すと、部屋をえらぶマンションの画面が開く */}
+        <Tap style={s.roomBtn} onPress={() => setMansion(true)} accessibilityLabel={`${roomName(room)}号室。部屋をえらぶ`}>
+          <Slice name="panel/pill-currency" style={s.roomPill}>
+            <Pic name="icon/nav-home" height={30} />
+            <T w="x" size={15} style={{ marginLeft: 6 }}>{roomName(room)}</T>
+            <Pic name="icon/chevron-right" height={12} style={{ marginLeft: 6, transform: [{ rotate: '90deg' }] }} />
+          </Slice>
+        </Tap>
         {/* 右上の丸いボタン：ホームに出す子を選ぶ、ログイン記録。見出しのベル・設定と同じく、絵だけで見せる（名前は読み上げで伝える） */}
         <View style={s.sideBtns}>
           <Tap onPress={() => setSelecting(true)} accessibilityLabel="ホームに出す子をえらぶ">
@@ -230,7 +246,16 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         onDone={() => { setCoverReady(false); roll.done(cover.id); }}
       />
     )}
-    <HomeSelect visible={selecting} onClose={() => setSelecting(false)} width={width} />
+    <HomeSelect visible={selecting} onClose={() => setSelecting(false)} width={width} room={room} />
+    <Mansion
+      visible={mansion}
+      onClose={() => setMansion(false)}
+      rooms={rooms}
+      current={room}
+      cats={roomCatsOf(state).length}
+      bgOf={bgOf}
+      onSelect={(i) => { setCoverReady(false); setHomeRoom(i); setMansion(false); }}
+    />
     </View>
   );
 }
@@ -245,6 +270,8 @@ const s = StyleSheet.create({
   heart: { position: 'absolute', top: 0 },
   camera: { alignItems: 'center' },
   sideBtns: { position: 'absolute', right: SIDE_RIGHT, top: 8, gap: 12, alignItems: 'center', zIndex: 200 },
+  roomBtn: { position: 'absolute', left: SIDE_RIGHT, top: 8, zIndex: 200 },
+  roomPill: { flexDirection: 'row', alignItems: 'center', height: SIDE_BTN, paddingHorizontal: 14 },
   travel: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12 },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, marginTop: 2 },
   upcomingWell: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

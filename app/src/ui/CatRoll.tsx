@@ -89,16 +89,22 @@ export function ActSprite({ id, kind, size, onReady, onPose, onDone }: { id: str
 // 猫ごとに「しばらく待つ→1周ごろごろ→また待つ」を別々のランダムな間隔でくり返す。
 // 重なって同時に動くこともあれば、一緒に始まることもある。だれも動かない間ができそうなときは、
 // すぐ別の子が始める（開いている間は常にどれか1匹は動く）
-export function useRollDirector(ids: string[]): { active: Map<string, { run: number; kind: CatAction }>; done: (id: string) => void } {
+// acts を指定した猫は、その動きだけを再生する（まわりの猫に重なる動きを、配置の側で外す）。肉球カバーは画面全体の演出なので、いつでも出す
+export function useRollDirector(cats: { id: string; acts?: string[] }[]): { active: Map<string, { run: number; kind: CatAction }>; done: (id: string) => void } {
   // Webは開発用の確認画面なので、端末の「視差効果を減らす」に関係なく動かす（実機ではこの設定に従う）
   const reduce = useReduceMotion();
   const still = reduce && Platform.OS !== 'web';
   const [active, setActive] = useState<Map<string, { run: number; kind: CatAction }>>(new Map());
   const finish = useRef<(id: string) => void>(() => {});
-  const key = ids.filter(hasRoll).join('|');
+  const key = cats.filter((c) => hasRoll(c.id)).map((c) => `${c.id}:${actionsOf(c.id).filter((k) => k === 'cover' || !c.acts || c.acts.includes(k)).join(',')}`).join('|');
 
   useEffect(() => {
-    const pool = key ? key.split('|') : [];
+    const allowed = new Map((key ? key.split('|') : []).map((part) => {
+      const [id, list] = part.split(':');
+      return [id, (list ? list.split(',') : []) as CatAction[]];
+    }));
+    const pool = [...allowed.keys()];
+    const movers = pool.filter((id) => allowed.get(id)!.some((k) => k !== 'cover')); // ふだんの動きがある猫
     const running = new Map<string, { run: number; kind: CatAction }>(); // 猫id → 何回目の再生か、何をするか（同じ猫がすぐ続けて始まっても、再生をやりなおせるように）
     let seq = 0;
     const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -106,10 +112,12 @@ export function useRollDirector(ids: string[]): { active: Map<string, { run: num
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
     const start = (id: string, forced?: CatAction) => {
       if (dead || running.has(id)) return;
-      const acts = actionsOf(id);
+      const acts = allowed.get(id)!;
       // ごろごろを半分、残りはその猫が持っている動きからランダムに（肉球カバーは別の予定で出すので、ここでは選ばない）
-      const others = acts.slice(1).filter((k) => k !== 'cover');
-      const kind: CatAction = forced ?? (others.length > 0 && Math.random() < 0.5 ? others[Math.floor(Math.random() * others.length)] : 'roll');
+      const others = acts.filter((k) => k !== 'roll' && k !== 'cover');
+      const canRoll = acts.includes('roll');
+      const kind: CatAction | undefined = forced ?? (others.length > 0 && (!canRoll || Math.random() < 0.5) ? others[Math.floor(Math.random() * others.length)] : canRoll ? 'roll' : undefined);
+      if (!kind) return;
       running.set(id, { run: (seq += 1), kind });
       setActive(new Map(running));
     };
@@ -136,16 +144,16 @@ export function useRollDirector(ids: string[]): { active: Map<string, { run: num
     finish.current = (id) => {
       if (dead || !running.delete(id)) return;
       setActive(new Map(running));
-      if (running.size === 0) {
-        const others = pool.length > 1 ? pool.filter((p) => p !== id) : pool;
+      if (running.size === 0 && movers.length > 0) {
+        const others = movers.length > 1 ? movers.filter((p) => p !== id) : movers;
         start(others[Math.floor(Math.random() * others.length)]);
       }
       wait(id, rnd(4000, 12000));
     };
     if (!still && pool.length > 0) {
-      const first = pool[Math.floor(Math.random() * pool.length)];
-      start(first);
-      for (const id of pool) if (id !== first) wait(id, Math.random() < 0.2 ? rnd(0, 600) : rnd(1500, 9000));
+      const first = movers[Math.floor(Math.random() * movers.length)];
+      if (first) start(first);
+      for (const id of movers) if (id !== first) wait(id, Math.random() < 0.2 ? rnd(0, 600) : rnd(1500, 9000));
       if (pool.some((id) => !!CAT_ACT[id]?.cover)) scheduleCover(rnd(...COVER_FIRST_MS));
     }
     return () => {

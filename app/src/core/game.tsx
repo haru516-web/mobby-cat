@@ -16,6 +16,7 @@ import { isRealCat } from './recipes';
 import { worldGifts } from './world';
 import { retainDays } from './history';
 import { canRegisterBirthday } from './birthday';
+import { ROOM_SIZE, placeCat, roomsOf as roomsFrom, Slots } from './rooms';
 import { accountChangeBlocked, applySpend, runSpend, serializedWriter, spendBlocked, exclusiveAccountChange, withPaid } from './spending';
 
 // アプリ更新で猫が増えたかの判定に使う（増えた最初の日に「しんいりモビー」が来る）
@@ -56,7 +57,9 @@ export type GameState = {
   catalogVersion: string;
   birthday: { m: number; d: number } | null;
   starterChosen: boolean; // 初回の相棒選びを終えたか
-  homeSlots: (string | null)[] | null; // ホームに出す猫（1〜6番目。null のときは入手した順に6体まで）
+  homeSlots: (string | null)[] | null; // 101号室に出す猫（1〜8番目。null のときは入手した順に8体まで）
+  moreRooms: { slots: (string | null)[][]; known: number } | null; // 102号室から先を自分で並べたときの記録（core/rooms.ts）
+  homeRoom: number; // ホームに表示している部屋（0 = 101号室）
   starterOffer: string[]; // 相棒選びで見せている3匹（アプリを閉じても同じ子を見せる）
   starterRerolls: number; // 相棒を引き直した回数（最大 STARTER_REROLLS）
   tutorialDone: boolean; // 相棒選びのあとのチュートリアルを見終えた（スキップした）か
@@ -135,6 +138,8 @@ function initial(now: Date): GameState {
     birthday: null,
     starterChosen: false,
     homeSlots: null,
+    moreRooms: null,
+    homeRoom: 0,
     starterOffer: [],
     starterRerolls: 0,
     tutorialDone: false,
@@ -230,7 +235,12 @@ type Ctx = {
   toggleFavorite: (id: string) => void;
   chooseStarter: (id: string) => void;
   rerollStarter: () => void;
-  setHomeSlots: (slots: (string | null)[] | null) => void;
+  /** room 番目の部屋（0 = 101号室）の slot 番目に猫を置く（null なら空ける）。ほかの場所にいる子とは入れ替える */
+  placeHomeCat: (room: number, slot: number, id: string | null) => void;
+  /** 全部の部屋を、入手した順の並びにもどす */
+  resetRooms: () => void;
+  /** ホームに表示する部屋を切り替える */
+  setHomeRoom: (room: number) => void;
   finishTutorial: () => void;
   pet: () => void;
   countPhoto: () => void;
@@ -247,15 +257,17 @@ type Ctx = {
   saveFailed: boolean; // 最後の保存に失敗した（空き容量の不足など。次の変更と30秒ごとに、保存し直す）
 };
 
-// ホームに出せる数。置き場所は HomeScreen の SLOTS と同じ並び（1番目が手前の大きい場所）
-export const HOME_SLOTS = 6;
-// いまホームに出す猫。自分で選んでいなければ、入手した順（owned の追加順）に6体まで。お気に入りは関係しない
-export function homeSlotsOf(s: Pick<GameState, 'owned' | 'homeSlots'>): (string | null)[] {
-  const auto = Object.keys(s.owned).filter((id) => CATS.some((c) => c.id === id)).slice(0, HOME_SLOTS); // 新しい版で迎えた、知らない猫は出さない
-  const picked = s.homeSlots;
-  const base = picked ? picked.map((id) => (id && s.owned[id] ? id : null)) : auto;
-  return Array.from({ length: HOME_SLOTS }, (_, i) => base[i] ?? null);
+// ホームに出せる数。置き場所は ui/homeLayout.ts と同じ並び（1番目が手前の大きい場所）
+export const HOME_SLOTS = ROOM_SIZE;
+// 部屋に出せる、迎えた猫（入手した順 = owned の追加順）。新しい版で迎えた、知らない猫は出さない
+export const roomCatsOf = (s: Pick<GameState, 'owned'>) => Object.keys(s.owned).filter((id) => CATS.some((c) => c.id === id));
+type RoomsSource = Pick<GameState, 'owned' | 'homeSlots'> & Partial<Pick<GameState, 'moreRooms'>>;
+// 全部の部屋の並び。自分で選んでいなければ、入手した順に8体ずつ。お気に入りは関係しない
+export function homeRoomsOf(s: RoomsSource): Slots[] {
+  return roomsFrom(roomCatsOf(s), { homeSlots: s.homeSlots, moreRooms: s.moreRooms ?? null });
 }
+// 101号室の猫（さつえい・コレクション・出会いの画面に出る子は、ここから選ぶ）
+export const homeSlotsOf = (s: RoomsSource): Slots => homeRoomsOf(s)[0];
 
 const GameCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useGame = () => useContext(GameCtx);
@@ -621,7 +633,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
-  const setHomeSlots = useCallback((slots: (string | null)[] | null) => setState((s) => ({ ...s, homeSlots: slots })), []);
+  const placeHomeCat = useCallback(
+    (room: number, slot: number, id: string | null) =>
+      setState((s) => ({ ...s, ...placeCat(roomCatsOf(s), { homeSlots: s.homeSlots, moreRooms: s.moreRooms }, room, slot, id) })),
+    [],
+  );
+  const resetRooms = useCallback(() => setState((s) => ({ ...s, homeSlots: null, moreRooms: null })), []);
+  const setHomeRoom = useCallback((room: number) => setState((s) => (s.homeRoom === room ? s : { ...s, homeRoom: room })), []);
 
   const chooseStarter = useCallback(
     (id: string) =>
@@ -676,7 +694,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const value: Ctx = {
     ready, state, now, todayKey, availableDays,
-    pickFree, pickExtra, openCandidates, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, setHomeSlots, finishTutorial, pet, countPhoto, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
+    pickFree, pickExtra, openCandidates, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, resetRooms, setHomeRoom, finishTutorial, pet, countPhoto, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
     corruptBackup, discardBackup, saveBlocked, saveFailed,
   };
   return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;

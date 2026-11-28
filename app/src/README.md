@@ -17,7 +17,8 @@
 | 設定（通知・誕生日・音とバイブ・使い方・お問い合わせ・規約・クレジット・開発用）。ヘッダーの歯車から開く | `features/settings/SettingsScreen.tsx` | 文面と連絡先 `data/appInfo.ts`、通知 `services/notify.ts`、音と触覚の設定 `services/audio.ts` |
 | 音（BGM・効果音）と触覚 | — （ボタン・タブ・スイッチは `ui/kit.tsx` で自動。場面ごとの音は各画面から `playSfx`、BGM は `App.tsx`） | `services/audio.ts`、`services/haptics.ts`、音源の一覧 `data/audioAssets.ts` |
 | お知らせ・出会い履歴・これから会える猫 | `features/notice/NoticeScreen.tsx` | 予告の計算 `core/conditions.ts`（`upcoming`） |
-| ホームに出す猫を選ぶ（1〜6番の場所ごと） | `features/home/HomeSelect.tsx` | `core/game.tsx`（`homeSlotsOf`、`setHomeSlots`） |
+| ホームに出す猫を選ぶ（部屋ごとに、1〜8番の場所） | `features/home/HomeSelect.tsx` | `core/rooms.ts`、`core/game.tsx`（`homeRoomsOf`、`placeHomeCat`） |
+| 部屋を切り替える（マンションの画面） | `features/home/Mansion.tsx` | `core/rooms.ts`、`core/homeBg.ts`（部屋ごとの背景） |
 | 起動時のタイトル（猫が降ってきて、タップで始まる） | `features/opening/OpeningScreen.tsx` | `App.tsx`（`opened`） |
 | ログイン記録（月のカレンダー。ホーム右上のボタンから） | `features/login/LoginRecordScreen.tsx` | `core/game.tsx`（`loginDays`） |
 | 撮影（カメラ合成） | `features/camera/CameraScreen.tsx` | `services/share.ts` |
