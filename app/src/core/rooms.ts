@@ -12,10 +12,28 @@ export type RoomsState = {
 };
 
 export const roomCountOf = (cats: number) => Math.max(1, Math.ceil(cats / ROOM_SIZE));
-/** 次の部屋が開くまでに、あと何匹迎えるか */
-export const catsToNextRoom = (cats: number) => roomCountOf(cats) * ROOM_SIZE + 1 - cats;
+/** index 番目の部屋（0 始まり）が開くまでに、あと何匹迎えるか */
+export const catsToOpen = (index: number, cats: number) => index * ROOM_SIZE + 1 - cats;
 /** 部屋番号。下の階から 101・102、201・202…（index は 0 始まり） */
 export const roomName = (index: number) => `${Math.floor(index / 2) + 1}0${(index % 2) + 1}`;
+
+export const BUILDING_ROOMS = 10; // マンション1棟の部屋の数（2部屋ずつ、5階）
+
+/**
+ * 横に並ぶ棟。rooms：いまある部屋の数、max：全部の猫を迎えたときの部屋の数。
+ * 次に開く部屋のある棟まで並べる。まだ1棟で足りるうちも、隣の棟を見せる。
+ * start は棟の最初の部屋の番号（0 始まり）、floors は描く階の数
+ */
+export function buildingsOf(rooms: number, max: number): { start: number; floors: number }[] {
+  const next = Math.min(rooms, max - 1); // 次に開く部屋（全部開いていれば、最後の部屋）
+  const count = Math.min(Math.ceil(max / BUILDING_ROOMS), Math.max(2, Math.floor(next / BUILDING_ROOMS) + 1));
+  return Array.from({ length: count }, (_, b) => {
+    const start = b * BUILDING_ROOMS;
+    // 描くのは、開いた部屋と次に開く部屋まで。まだ先の棟は、最初の1部屋
+    const end = Math.max(start + 1, Math.min(rooms + 1, start + BUILDING_ROOMS, max));
+    return { start, floors: Math.ceil((end - start) / 2) };
+  });
+}
 
 /** 全部の部屋の並び。ids は、迎えた猫（入手した順） */
 export function roomsOf(ids: string[], { homeSlots, moreRooms }: RoomsState): Slots[] {

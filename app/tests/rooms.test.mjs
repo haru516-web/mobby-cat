@@ -1,7 +1,7 @@
 import './pure-loader.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const { ROOM_SIZE, roomCountOf, catsToNextRoom, roomName, roomsOf, placeCat } = await import('../src/core/rooms.ts');
+const { ROOM_SIZE, roomCountOf, catsToOpen, roomName, BUILDING_ROOMS, buildingsOf, roomsOf, placeCat } = await import('../src/core/rooms.ts');
 const { checkSaved } = await import('../src/core/saveShape.ts');
 
 const cats = (n) => Array.from({ length: n }, (_, i) => `c${i}`);
@@ -12,8 +12,20 @@ const everyone = (rooms) => rooms.flatMap(filled);
 test('a new room opens every time the cats outgrow the rooms', () => {
   assert.equal(ROOM_SIZE, 8);
   assert.deepEqual([0, 1, 8, 9, 16, 17].map(roomCountOf), [1, 1, 1, 2, 2, 3]);
-  assert.deepEqual([3, 8, 9, 25].map(catsToNextRoom), [6, 1, 8, 8]);
+  assert.deepEqual([3, 8, 9, 25].map((n) => catsToOpen(roomCountOf(n), n)), [6, 1, 8, 8]);
   assert.deepEqual([0, 1, 2, 3, 20, 21].map(roomName), ['101', '102', '201', '202', '1101', '1102']);
+});
+
+test('a neighbouring building always stands beside, and more are added as rooms open', () => {
+  assert.equal(BUILDING_ROOMS, 10);
+  const shape = (rooms, max = 34) => buildingsOf(rooms, max).map((b) => [b.start, b.floors]);
+  assert.deepEqual(shape(1), [[0, 1], [10, 1]]); // 101 と次の 102。隣は最初の1部屋だけ
+  assert.deepEqual(shape(4), [[0, 3], [10, 1]]);
+  assert.deepEqual(shape(10), [[0, 5], [10, 1]]); // 1棟目が埋まると、次に開くのは隣の棟
+  assert.deepEqual(shape(13), [[0, 5], [10, 2]]);
+  assert.deepEqual(shape(20), [[0, 5], [10, 5], [20, 1]]);
+  assert.deepEqual(shape(34), [[0, 5], [10, 5], [20, 5], [30, 2]]); // 全部開いたら、その先の棟は無い
+  assert.deepEqual(shape(2, 8), [[0, 2]]); // 1棟に収まる数しか無ければ、1棟だけ
 });
 
 test('untouched rooms hold the cats in the order they were welcomed', () => {

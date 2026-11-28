@@ -1832,12 +1832,12 @@
       "path": "icon/nav-mansion.png",
       "width": 200,
       "height": 200,
-      "prompt": "下部ボタン「マンション」の仮アイコン。専用の画像が届くまで使う。",
-      "method": "crop",
-      "processing": "docs/ui-reference/rooms の完成イメージ（codex/home-rooms-ui）の札の建物アイコンを切り抜き、地の色を透過にして200x200へ拡大。",
+      "prompt": "下部ボタン「マンション」の和風建物アイコン。",
+      "method": "built-in image_gen",
+      "processing": "app/assets/mansion/home-icon.webp（assets/ui-records/provenance/mansion.md）を透過の余白で切り出し、200x200へ縮小。",
       "slice": null,
-      "sha256": "e4680c41f84880bc59a9091ca0adf8e82db7a9e2c65d0cd881a0f328a0097e97",
-      "bytes": 69058,
+      "sha256": "6bc3227a1d2ae81bf34988e0de28b169596d4bdbb7fa333d0a35bb5b495a1750",
+      "bytes": 77708,
       "alphaMode": "transparent"
     },
     {
