@@ -177,8 +177,9 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
       <Image source={M.sky} resizeMode="cover" style={[StyleSheet.absoluteFill, s.sky]} />
       <View style={{ paddingTop: insets.top + 8, alignItems: 'center' }}>
         <Slice name="panel/card-cream" style={[s.header, { width }]}>
-          <T w="x" size={18} style={{ flex: 1 }}>にゃこマンション</T>
-          <T w="x" size={14} color={C.sub} style={{ marginRight: 6 }}>{rooms.length}部屋</T>
+          <T w="x" size={18} style={s.title}>にゃこマンション</T>
+          {/* 見出しが中央からずれないよう、部屋の数は右端に重ねて置く */}
+          <T w="x" size={14} color={C.sub} style={s.count}>{rooms.length}部屋</T>
         </Slice>
       </View>
       <ScrollView
@@ -226,6 +227,8 @@ const s = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
   sky: { width: '100%', height: '100%' },
   header: { flexDirection: 'row', alignItems: 'center', height: 58, paddingHorizontal: 18 },
+  title: { flex: 1, textAlign: 'center' },
+  count: { position: 'absolute', right: 24 },
   content: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: TOP },
   row: { flexDirection: 'row', alignItems: 'flex-end', overflow: 'hidden' },
   ground: { position: 'absolute', bottom: 0, overflow: 'hidden', pointerEvents: 'none' },
