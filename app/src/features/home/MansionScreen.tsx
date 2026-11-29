@@ -167,7 +167,7 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
       <Image source={M.sky} resizeMode="cover" style={[StyleSheet.absoluteFill, s.sky]} />
       <View style={{ paddingTop: insets.top + 8, alignItems: 'center' }}>
         <Slice name="panel/card-cream" style={[s.header, { width: maxW }]}>
-          <T w="x" size={18} style={s.title}>にゃこマンション</T>
+          <T w="title" size={18} style={s.title}>にゃこマンション</T>
           {/* 見出しが中央からずれないよう、部屋の数は右端に重ねて置く */}
           <T w="x" size={14} color={C.sub} style={s.count}>{rooms.length}部屋</T>
         </Slice>

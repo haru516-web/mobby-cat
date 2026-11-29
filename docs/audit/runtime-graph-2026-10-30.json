@@ -1,9 +1,9 @@
 {
   "scope": "Metro.buildGraph; dev=false; no bundle serialization, native build or service request",
-  "inputHash": "6ca6748573734d5022e50e9563fb3bf5764be1b4ea8d9bfbd8052aea5c06e90a",
+  "inputHash": "0a64325023ac06260025238c591a5b3ac831e835f574e9766d6e7e5178c4e1b2",
   "platforms": {
     "ios": {
-      "moduleCount": 3300,
+      "moduleCount": 3304,
       "packages": [
         {
           "name": "@babel/runtime",
@@ -14,6 +14,11 @@
           "name": "@expo-google-fonts/m-plus-rounded-1c",
           "version": "0.4.4",
           "path": "app/node_modules/@expo-google-fonts/m-plus-rounded-1c"
+        },
+        {
+          "name": "@expo-google-fonts/mochiy-pop-one",
+          "version": "0.4.1",
+          "path": "app/node_modules/@expo-google-fonts/mochiy-pop-one"
         },
         {
           "name": "@react-native-async-storage/async-storage",
@@ -243,7 +248,7 @@
       ]
     },
     "android": {
-      "moduleCount": 3300,
+      "moduleCount": 3304,
       "packages": [
         {
           "name": "@babel/runtime",
@@ -254,6 +259,11 @@
           "name": "@expo-google-fonts/m-plus-rounded-1c",
           "version": "0.4.4",
           "path": "app/node_modules/@expo-google-fonts/m-plus-rounded-1c"
+        },
+        {
+          "name": "@expo-google-fonts/mochiy-pop-one",
+          "version": "0.4.1",
+          "path": "app/node_modules/@expo-google-fonts/mochiy-pop-one"
         },
         {
           "name": "@react-native-async-storage/async-storage",

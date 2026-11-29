@@ -4,6 +4,7 @@ import {
   MPLUSRounded1c_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/m-plus-rounded-1c';
+import { MochiyPopOne_400Regular } from '@expo-google-fonts/mochiy-pop-one';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -38,7 +39,7 @@ const SCREENS = { home: HomeScreen, mansion: MansionScreen, deai: DeaiScreen, zu
 
 function Root() {
   const { ready, state, finishTutorial } = useGame();
-  const [fontsLoaded] = useFonts({ MPLUSRounded1c_500Medium, MPLUSRounded1c_700Bold, MPLUSRounded1c_800ExtraBold });
+  const [fontsLoaded] = useFonts({ MPLUSRounded1c_500Medium, MPLUSRounded1c_700Bold, MPLUSRounded1c_800ExtraBold, MochiyPopOne_400Regular });
   const [tab, setTab] = useState<TabKey>('home');
   const [shop, setShop] = useState(false);
   const [settings, setSettings] = useState(false);

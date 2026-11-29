@@ -51,17 +51,6 @@ export function nextEncounterMisses(previous: Record<string, number>, eligible: 
   return next;
 }
 
-export function encounterComposition(ids: string[]): string {
-  const counts = new Map<string, number>();
-  for (const id of ids) {
-    const c = CATS.find((cat) => cat.id === id);
-    if (!c) continue;
-    const label = c.kind === 'world' || c.kind === 'travel' ? '世界' : shownRarity(c) >= 4 ? 'でんせつ' : shownRarity(c) >= 3 ? 'レア' : 'ノーマル';
-    counts.set(label, (counts.get(label) ?? 0) + 1);
-  }
-  return ['ノーマル', 'レア', 'でんせつ', '世界'].filter((k) => counts.has(k)).map((k) => k + counts.get(k) + '/' + ids.length).join('・') || 'なし';
-}
-
 export function buildDay(dayKey: string, signals: Signals, ctx: Ctx): DayCandidates & { eligible: string[]; encounterMisses: Record<string, number> } {
   const rng = mulberry32(hash('mobby:' + dayKey + ':' + Object.keys(ctx.owned).length));
   const g = guaranteedCats(dayKey, signals, ctx);

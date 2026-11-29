@@ -2,7 +2,7 @@ import './pure-loader.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const { CATS } = await import('../src/data/catalog.ts');
-const { buildDay, selectCandidates, nextEncounterMisses, isRareEncounter, encounterComposition } = await import('../src/core/encounter.ts');
+const { buildDay, selectCandidates, nextEncounterMisses, isRareEncounter } = await import('../src/core/encounter.ts');
 const { guaranteedCats, reachedStepLines } = await import('../src/core/conditions.ts');
 const { checkSaved } = await import('../src/core/saveShape.ts');
 const g = ids => ids.map(id=>({id,reason:'test'}));
@@ -62,10 +62,6 @@ test('old records survive and new fairness metadata round trips',()=>{
  const oldObs=checkSaved({owned:{},obs:{'2026-11-05':{battery:[22],charging:false,hours:[23]}}}).saved.obs;
  assert.deepEqual(oldObs['2026-11-05'].launches,[]);
 });
-test('composition uses counts with existing rarity labels',()=>{
- assert.equal(encounterComposition([]),'なし');assert.equal(encounterComposition([normal[0],normal[1],rare[0]]),'ノーマル2/3・レア1/3');
-});
-
 test('world and travel cats count as rare encounters and are always candidates', () => {
  const world = CATS.filter(c => c.kind === 'world' || c.kind === 'travel').map(c => c.id);
  assert.ok(world.length > 0);

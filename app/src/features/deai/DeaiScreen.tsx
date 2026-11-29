@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { cardReason, conditionTotal } from '../../core/conditions';
-import { REVEAL_HOUR, prevDayKey, encounterComposition } from '../../core/encounter';
+import { REVEAL_HOUR, prevDayKey } from '../../core/encounter';
 import { HASHTAG, saveView, shareView, ViewRef } from '../../services/share';
 import { DiscoveryCard } from './DiscoveryCard';
 import { WelcomeFx } from './WelcomeFx';
@@ -131,18 +131,8 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
   const rest = rec.candidates.filter((id) => !isPicked(id));
   const empty = rec.candidates.length === 0;
   const nextWord = now.getHours() >= REVEAL_HOUR ? 'あす' : '今日';
-  const yKey = prevDayKey(todayKey);
-  const yRec = state.days[yKey];
-  // きのうの子が、まだ迎えられるのに残っている
-  const yWaiting = day === todayKey && availableDays.includes(yKey) && !!yRec?.candidates.length && !yRec.freePick;
-  const cols = Math.max(1, Math.min(3, rec.candidates.length));
-  const colW = (width - 32 - (cols - 1) * 8) / cols;
+  const colW = (width - 32 - 2 * 8) / 3; // 候補が何匹でも、3匹ならぶときの大きさ
   const selCat = sel ? CAT_BY_ID[sel] : null;
-  const hintRows = [
-    { icon: 'icon/record-wood-paw', text: `候補 ${encounterComposition(rec.candidates)}` },
-    ...(!permOk ? [{ icon: 'icon/record-wood-sparkles', text: '歩数と位置情報をオンにしてね' }] : []),
-  ];
-
   // お迎えは取り消せないので、かならず確認してから行う
   const askPick = () => {
     if (!sel) return;
@@ -181,29 +171,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
     {/* 「今日・きのう」はいつも出す。きのうの分が無い日（アプリを入れた日など）は、薄く出して、押すと理由を伝える */}
     {dayTabsEl}
     {permBannerEl}
-    {/* きのうの子が残っているときは、今日の画面の上で知らせる（押すと、きのうに切り替わる） */}
-    {yWaiting && (
-      <Tap onPress={() => { setDay(yKey); setSel(null); }} accessibilityLabel="きのうの子を見る" style={{ marginHorizontal: 16, marginTop: 8 }}>
-        <Card skin="selected" style={s.yBanner}>
-          <Pic name="icon/paw" height={20} />
-          <T w="x" size={12} style={{ flex: 1 }}>きのうの子が、まだ待っています（{nextWord}の20時まで）</T>
-          <Pic name="icon/chevron-right" height={12} />
-        </Card>
-      </Tap>
-    )}
     <ScrollView style={{ flex: 1, marginBottom: pad + (empty ? 0 : barH) }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
-
-      {hintRows.length > 0 && (
-        <Slice name="panel/board-hint" style={s.hintBoard}>
-          <T w="x" size={15} style={s.hintTitle}>今日の出会いの記録</T>
-          {hintRows.map((item) => (
-            <View key={item.text} style={s.hintRow}>
-              <Pic name={item.icon} height={15} />
-              <T w="b" size={13} style={s.hintText}>{item.text}</T>
-            </View>
-          ))}
-        </Slice>
-      )}
 
       {/* いまできることを1行で */}
       <TourAnchor id="deai-hero" style={s.hero}>
@@ -224,7 +192,8 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
         </Card>
       )}
 
-      <TourAnchor id="deai-grid" style={s.grid}>
+      {/* 1匹・2匹のときは、中央に寄せる */}
+      <TourAnchor id="deai-grid" style={[s.grid, rec.candidates.length < 3 && s.gridCenter]}>
         {rec.candidates.map((id, i) => {
           const cat = CAT_BY_ID[id];
           const picked = isPicked(id);
@@ -245,8 +214,8 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
                 <Slice name={own ? 'badge/unlinked' : 'badge/linked'} style={s.ownTag}>
                   <T w="x" size={10} color={own ? C.ink : '#fff'}>{ownLabel}</T>
                 </Slice>
-                {/* 長い名前（「〜モビー」など）は、3列のときに末尾が切れないよう少し小さくする */}
-                <T w="x" size={cols < 3 ? 13 : 11} numberOfLines={2} style={{ textAlign: 'center', minHeight: cols < 3 ? 0 : 28 }}>{cat.name}</T>
+                {/* 長い名前（「〜モビー」など）は、末尾が切れないよう小さめの文字で2行まで */}
+                <T w="x" size={11} numberOfLines={2} style={{ textAlign: 'center', minHeight: 28 }}>{cat.name}</T>
                 {/* 誰をいくらで迎えるかを、押す前に見せる */}
                 <Slice name="badge/owned-count" style={s.cost}>
                   <T w="x" size={11} color={picked ? C.sub : C.accent}>{picked ? 'お迎え済み' : hasFree ? 'お迎え券1枚' : '無料'}</T>
@@ -365,8 +334,8 @@ function EncounterTitle({ width }: { width: number }) {
     <View style={[s.titleWrap, { height: boardWidth / 3 }]}>
       <Pic name="brand/title-deai" width={boardWidth} style={s.titleImage} />
       <View pointerEvents="none" style={s.titleText}>
-        <T w="x" size={25} color="#422511" style={s.titleMain}>出会い</T>
-        <T w="b" size={12} color="#422511" style={s.titleSub}>今日のにゃこモビー</T>
+        <T w="title" size={25} color="#422511" style={s.titleMain}>出会い</T>
+        <T w="title" size={12} color="#422511" style={s.titleSub}>今日のにゃこモビー</T>
       </View>
     </View>
   );
@@ -399,12 +368,8 @@ const s = StyleSheet.create({
   permBanner: { minHeight: 54, marginHorizontal: 16, marginTop: 8, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
   dayTab: { height: 36, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   tabDot: { position: 'absolute', right: 4, top: 2 },
-  yBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 12 },
-  hintBoard: { minHeight: 102, marginHorizontal: 16, marginTop: 8, paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16, gap: 5 },
-  hintTitle: { textAlign: 'center', marginBottom: 1 },
-  hintRow: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 24 },
-  hintText: { flex: 1, lineHeight: 19 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, marginTop: 4 },
+  gridCenter: { justifyContent: 'center' },
   badgeRow: { alignItems: 'center', marginTop: -14, marginBottom: -11, zIndex: 3 },
   candCard: { alignItems: 'center', paddingHorizontal: 6, paddingTop: 14, paddingBottom: 8 },
   chip: { height: 30, alignItems: 'center', justifyContent: 'center' },

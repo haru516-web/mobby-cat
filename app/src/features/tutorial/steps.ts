@@ -33,7 +33,7 @@ const ALL_STEPS: TourStep[] = [
   },
   {
     tab: 'deai', anchor: 'deai-hero', title: '無料のお迎えは1日1匹',
-    detail: '開けなかった日も、次の日の20時まで受け取れます。きのうの子が残っているときは、ここで知らせます。',
+    detail: '開けなかった日も、次の日の20時まで受け取れます。きのうの子は、上の「きのう」から受け取れます。',
   },
   {
     tab: 'deai', anchor: 'deai-grid', title: '気になる子を、選ぶ',

@@ -77,8 +77,8 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
         <View style={{ width: titleWidth, height: titleHeight }}>
           <Pic name="brand/title-collection" width={titleWidth} />
         <View pointerEvents="none" style={[s.titleText, { top: titleHeight * 0.39, bottom: titleHeight * 0.16 }]}>
-          <T w="x" size={21} numberOfLines={1} adjustsFontSizeToFit color="#FFF0CA" style={s.titleMain}>コレクション</T>
-          <T w="b" size={12} numberOfLines={1} adjustsFontSizeToFit color="#FFF0CA" style={s.titleSub}>にゃこモビー図鑑</T>
+          <T w="title" size={21} numberOfLines={1} adjustsFontSizeToFit color="#FFF0CA" style={s.titleMain}>コレクション</T>
+          <T w="title" size={12} numberOfLines={1} adjustsFontSizeToFit color="#FFF0CA" style={s.titleSub}>にゃこモビー図鑑</T>
         </View>
         </View>
         <Pic name="illust/maneki-neko" height={34} style={s.maneki} />

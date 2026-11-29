@@ -18,6 +18,7 @@ export const FONT = {
   m: 'MPLUSRounded1c_500Medium',
   b: 'MPLUSRounded1c_700Bold',
   x: 'MPLUSRounded1c_800ExtraBold',
+  title: 'MochiyPopOne_400Regular', // 画面の表題（マンション・出会い・コレクション）
 };
 
 export const CAT_BY_ID: Record<string, CatDef> = Object.fromEntries(CATS.map((c) => [c.id, c]));
@@ -25,7 +26,7 @@ export const catNo = (id: string) => String(CATS.findIndex((c) => c.id === id) +
 
 type TProps = TextProps & { w?: keyof typeof FONT; size?: number; color?: string; style?: StyleProp<TextStyle> };
 
-// 丸ゴシック（M PLUS Rounded 1c）で描くテキスト
+// 丸ゴシック（M PLUS Rounded 1c）で描くテキスト。画面の表題だけ w="title"（Mochiy Pop One）
 export function T({ w = 'b', size = 14, color = C.ink, style, ...rest }: TProps) {
   return <Text {...rest} style={[{ fontFamily: FONT[w], fontSize: size, color }, style]} />;
 }
