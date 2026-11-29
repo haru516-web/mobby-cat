@@ -1,5 +1,6 @@
 // ホームの背景。ここに足せば、ホームの「ホームに出す子」画面の背景えらびに出る。
-// top：背景の奥にいる人や像の足元の高さ（部屋の高さに対する割合）。猫は、遠近をつけて（奥ほど小さく）これより下に並ぶ
+// top：背景の奥にいる人や像の足元の高さ（部屋の高さに対する割合）。猫は、遠近をつけて（奥ほど小さく）境目より下に並ぶ。
+// いまは猫の大きさをそろえるため、どの背景でも「提灯の座敷」の top を使う（features/home/HomeScreen.tsx の CAT_TOP）
 export type HomeBg = { id: string; name: string; src: number; top: number };
 
 export const HOME_BGS: HomeBg[] = [

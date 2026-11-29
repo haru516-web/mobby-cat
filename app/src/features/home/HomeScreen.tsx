@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRoomBgs } from '../../core/homeBg';
+import { homeBgOf } from '../../data/homeBg';
 import { extentOf, fitOf, footAct, footRoll, footStill, shapeOf, Foot } from '../../data/catFeet';
 import { layoutHome } from '../../ui/homeLayout';
 import { upcoming } from '../../core/conditions';
@@ -20,6 +21,9 @@ import { ScreenProps } from '../../navigation';
 
 // 猫の置き場所は ui/homeLayout.ts が決める。手前ほど大きく、重ならないように置く（7匹以上は横に3匹ずつ。重なる動きは再生しない）
 const MEOW = ['にゃ！', 'ごろごろ…', 'なでて〜', 'うれしい！', 'にゃーん', 'もっと！'];
+
+// 猫の大きさと置き場所は、どの背景でも「提灯の座敷」にそろえる（背景を変えても、猫の大きさは変わらない）
+const CAT_TOP = homeBgOf('lantern').top;
 
 // 旅猫の今いる場所（仮）。あとで「全員共通の静的JSON」を1日1回読む形に置き換える
 const TRAVELER = { flag: '📍', country: 'ポルトガル', city: 'リスボン', day: 12 };
@@ -115,7 +119,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const [roomH, setRoomH] = useState(width * 1.25);
   const [roomPos, setRoomPos] = useState({ x: 0, y: 0 });
   const [rootSize, setRootSize] = useState({ w: width, h: 0 });
-  const placed = useMemo(() => layoutHome(roomSlots, width, roomH, Math.max(bg.top, SIDE_BOTTOM / roomH), extentOf, (id) => footStill(id)[0], shapeOf), [roomSlots, width, roomH, bg.top]);
+  const placed = useMemo(() => layoutHome(roomSlots, width, roomH, Math.max(CAT_TOP, SIDE_BOTTOM / roomH), extentOf, (id) => footStill(id)[0], shapeOf), [roomSlots, width, roomH]);
   const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, acts: placed[i].acts }] : [])));
   // たまに出る「肉球で画面を覆う」：動いている猫のうち cover の子（同時に1匹だけ）を、画面全体に重ねて描く
   const [coverReady, setCoverReady] = useState(false);
