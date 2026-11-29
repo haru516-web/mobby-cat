@@ -245,7 +245,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
             </View>
             <Tap onPress={() => setDetail(selCat.id)}>
               <Slice name="button/chip-detail" style={s.chip}>
-                <T w="b" size={11} style={{ marginLeft: 24 }} numberOfLines={1}>くわしく</T>
+                <T w="b" size={11} numberOfLines={1}>くわしく</T>
               </Slice>
             </Tap>
           </Card>
@@ -365,8 +365,9 @@ const s = StyleSheet.create({
   heroNote: { paddingVertical: 8, paddingHorizontal: 14, gap: 2 },
   cost: { alignSelf: 'center', marginTop: 4, height: 22, minWidth: 74, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   ownTag: { alignSelf: 'center', marginTop: 3, marginBottom: 2, height: 22, minWidth: 64, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  selInfo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 12 },
-  selInfoCompact: { paddingVertical: 3 },
+  // 和紙のカードは、枠と四隅の飾りがあるので、中身はその内側に置く
+  selInfo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 22 },
+  selInfoCompact: { paddingVertical: 9 },
   shopRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bar: { position: 'absolute', left: 0, right: 0, paddingHorizontal: 16, gap: 8 },
   dayTabs: { flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 10 },
@@ -377,7 +378,8 @@ const s = StyleSheet.create({
   gridCenter: { justifyContent: 'center' },
   badgeRow: { alignItems: 'center', marginTop: -14, marginBottom: -11, zIndex: 3 },
   candCard: { alignItems: 'center', paddingHorizontal: 6, paddingTop: 14, paddingBottom: 8 },
-  chip: { height: 30, alignItems: 'center', justifyContent: 'center' },
+  // 左の虫めがね（40pt）と右の花の飾りを避けて、文字を置く。高さは素材の実寸
+  chip: { height: 36, paddingLeft: 40, paddingRight: 20, alignItems: 'center', justifyContent: 'center' },
   overlay: { flex: 1, justifyContent: 'center', padding: 24 },
   preparing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingBottom: 120 },
 });

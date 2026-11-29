@@ -1718,8 +1718,8 @@
       "method": "built-in image_gen",
       "processing": "alpha>8境界で切り出し、縦横比を保って120x120へLanczos縮小。生成アルファ保持。",
       "slice": null,
-      "sha256": "a849b1dfbe90f62b10b129bccebf59cca804244c8a1c972ae717eec112626abd",
-      "bytes": 18563,
+      "sha256": "e7f55dfca5b0904610dd3cd8c618065a8b292b485ceed54e15487ac46f7f33f1",
+      "bytes": 19914,
       "alphaMode": "transparent"
     },
     {
@@ -1727,8 +1727,8 @@
       "width": 120,
       "height": 120,
       "prompt": "選択状態を示す橙色のハート。透過背景。",
-      "sha256": "e7f55dfca5b0904610dd3cd8c618065a8b292b485ceed54e15487ac46f7f33f1",
-      "bytes": 19914,
+      "sha256": "a849b1dfbe90f62b10b129bccebf59cca804244c8a1c972ae717eec112626abd",
+      "bytes": 18563,
       "method": "built-in image_gen",
       "processing": "alpha>8境界で切り出し、縦横比を保って120x120へLanczos縮小。生成アルファ保持。",
       "alphaMode": "transparent",

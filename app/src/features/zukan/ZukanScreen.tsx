@@ -9,8 +9,9 @@ import { Gauge, Header, Icon, ImgButton, RarityBadge, useTabPad, Tap, WORLD_ON }
 import { Backdrop, Pic, Slice, Stretch } from '../../ui/Slice';
 import { ScreenProps } from '../../navigation';
 
-type Filter = 'normal' | 'rare' | 'owned' | 'fav';
+type Filter = 'all' | 'normal' | 'rare' | 'owned' | 'fav';
 const FILTERS: { key: Filter; label: string; icon?: string }[] = [
+  { key: 'all', label: 'すべて' },
   { key: 'normal', label: 'ノーマル' },
   { key: 'rare', label: 'レア', icon: 'icon/sparkle-rare' },
   { key: 'owned', label: '所持' },
@@ -53,7 +54,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
     return ZUKAN_CATS.filter((cat) => {
       if (filter === 'fav' && !state.favorites.includes(cat.id)) return false;
       if (filter === 'owned' && !state.owned[cat.id]) return false; // 所持タブ：レア度に関係なく、迎えた子だけ
-      if (!query) return filter === 'fav' || filter === 'owned' || (shownRarity(cat) >= 3) === (filter === 'rare');
+      if (!query) return filter === 'all' || filter === 'fav' || filter === 'owned' || (shownRarity(cat) >= 3) === (filter === 'rare');
       return !!state.owned[cat.id] && searchKey(cat.name).includes(query); // 未所持の名前は、検索で分からないようにする
     });
   }, [filter, q, state.favorites, state.owned]);
@@ -134,15 +135,15 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
             return (
               <Tap
                 key={f.key}
-                style={s.actionFlex}
+                style={s.filterTab}
                 onPress={() => setFilter(f.key)}
                 accessibilityRole="button"
                 accessibilityLabel={f.label}
                 accessibilityState={{ selected: on }}
               >
                 <Slice name={on ? 'button/chip-on' : 'button/chip'} style={s.filterChip}>
-                  {f.icon && <Icon name={f.icon} size={14} style={s.chipIcon} />}
-                  <T w="x" size={13} numberOfLines={1} adjustsFontSizeToFit color={on ? '#fff' : C.ink} style={f.icon ? s.chipLabelWithIcon : undefined}>{f.label}</T>
+                  {f.icon && <Icon name={f.icon} size={13} />}
+                  <T w="x" size={12} numberOfLines={1} adjustsFontSizeToFit color={on ? '#fff' : C.ink} style={s.chipLabel}>{f.label}</T>
                 </Slice>
               </Tap>
             );
@@ -281,10 +282,12 @@ const s = StyleSheet.create({
   search: { height: 42, justifyContent: 'center' },
   searchFocus: { position: 'absolute', left: 1, right: 1, top: 1, bottom: 1, borderRadius: 21, borderWidth: 2.5, borderColor: C.accent },
   searchInput: { zIndex: 1, marginLeft: 56, marginRight: 20, fontSize: 15, color: C.ink, height: 38, paddingVertical: 0 } as never,
-  filters: { flexDirection: 'row', gap: 5, paddingRight: 2 },
-  filterChip: { height: 34, minWidth: 58, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
-  chipIcon: { position: 'absolute', left: 8 },
-  chipLabelWithIcon: { marginLeft: 12 },
+  filters: { flexDirection: 'row', gap: 4 },
+  // 幅は文字の長さに合わせて分ける（同じ幅にすると「お気に入り」がマークに重なる）。余った幅は均等に足す
+  filterTab: { flexGrow: 1, flexShrink: 1 },
+  // minWidth：「所持」のような短い札も、9スライスの中央がつぶれない幅にする
+  filterChip: { height: 34, minWidth: 56, flexDirection: 'row', gap: 2, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center' },
+  chipLabel: { flexShrink: 1 },
   listWrap: { flex: 1, marginHorizontal: 10, marginTop: 7, overflow: 'hidden' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingVertical: 8, paddingBottom: 12, justifyContent: 'flex-start' },
   catCard: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
