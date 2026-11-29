@@ -1,4 +1,4 @@
-import { ComponentRef, useMemo, useRef } from 'react';
+import { ComponentRef, useMemo, useRef, useState } from 'react';
 import { Image, NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
@@ -13,12 +13,16 @@ import { Slice } from '../../ui/Slice';
 
 // 下のボタン「マンション」で開く、部屋をえらぶ「にゃこマンション」。下の階から 101・102、201・202… と並び、部屋が増えると建物が上に伸びる。
 // 1棟は BUILDING_ROOMS 部屋までで、その先は隣の棟になる。横にスワイプして棟を移る。
+// 縦にはスクロールしない。1棟の全体が下のボタンより上に収まるように、低い画面では建物を縮める。
 // 窓を押すと、その部屋がホームのタブに表示される。
 // 建物は画像部品（data/mansionArt.ts）を、上から屋根・階・土台の順に積んで組み立てる
 
 const WINDOW_CATS = 3; // 窓の中に見せる猫の数
+const FLOORS = BUILDING_ROOMS / 2; // 1棟の階の数
 const TOP = 8; // 屋根の上の余白
-const GARDEN = 56; // いちばん下まで見たときに、建物の下（下のボタンより上）に見せる庭の高さ
+const GARDEN = 56; // 建物の下（下のボタンより上）に見せる庭の高さ
+const GARDEN_MIN = 8; // 画面が低いときは、庭をここまで詰める
+const PLATE_FULL = 323; // 名札の文字を元の大きさで出せる建物の幅
 const SOIL_MORE = 300; // 庭の下に足りないぶんの土（部品の座標）
 const GAP = 4; // 棟と棟の間
 const MAX_ROOMS = roomCountOf(CATS.length); // 全部の猫を迎えたときの部屋の数
@@ -31,50 +35,36 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
   const bgOf = useRoomBgs();
   const pad = useTabPad(); // 下のボタンに隠れる高さ
   const insets = useSafeAreaInsets();
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null); // 上下
   const pager = useRef<ComponentRef<typeof ScrollView>>(null); // 左右
-  const shown = useRef(false); // このタブを開いたときに一度だけ、表示中の部屋まで動かす
-  const paged = useRef(false); // 同じく一度だけ、表示中の部屋の棟まで動かす
-  const viewH = useRef(0);
-  const scrollY = useRef(0);
+  const [viewH, setViewH] = useState(0); // 見出しより下の高さ（測るまでは 0）
   const home = Math.floor(current / BUILDING_ROOMS); // 表示中の部屋がある棟
   const page = useRef(home); // いま正面にある棟
 
-  const width = Math.min(screenW - 52, 420); // 建物の幅。両わきに、隣の棟が少し見える余白を残す
+  const maxW = Math.min(screenW - 52, 420); // 建物の幅の上限。両わきに、隣の棟が少し見える余白を残す
+  const tall = M.roof.eave + FLOORS * M.floor.h + M.base.contact; // 屋根の上から地面まで（部品の座標）
+  const fitW = ((viewH - TOP - GARDEN_MIN - pad) / tall) * M.width; // 1棟の全体が縦に収まる幅
+  const width = viewH ? Math.max(1, Math.min(maxW, fitW)) : maxW;
   const side = (screenW - width) / 2;
   const pitch = width + GAP; // 隣の棟までの距離
   const k = width / M.width; // 部品の座標を画面の大きさにする倍率
+  const plateK = Math.min(1, width / PLATE_FULL); // 建物を縮めたときは、名札の中身も縮める
   const floorH = M.floor.h * k;
   const buildings = buildingsOf(rooms.length, MAX_ROOMS);
-  const baseAreaH = Math.max(M.base.h * k, M.base.contact * k + GARDEN + pad); // 土台と、その下の庭の高さ
+  const gardenH = Math.max(GARDEN_MIN, Math.min(GARDEN, viewH - TOP - pad - tall * k));
+  const baseAreaH = Math.max(M.base.h * k, M.base.contact * k + gardenH + pad); // 土台と、その下の庭の高さ
   const heightOf = (floors: number) => M.roof.eave * k + floors * floorH + baseAreaH;
-  const maxFloors = Math.max(...buildings.map((b) => b.floors));
-  const rowH = heightOf(maxFloors); // 棟は下をそろえて並べる
-  const showCurrent = () => {
-    if (shown.current || !viewH.current) return;
-    shown.current = true;
-    const top = TOP + M.roof.eave * k + (maxFloors - 1 - Math.floor((current % BUILDING_ROOMS) / 2)) * floorH;
-    // 屋根まで見える位置（いちばん上）で部屋が下のボタンに隠れないなら、そのまま。隠れるときは、部屋を中ほどに出す
-    const y = top + floorH <= viewH.current - pad ? 0 : Math.max(0, top - (viewH.current - floorH) / 2);
-    scrollY.current = y;
-    scroll.current?.scrollTo({ y, animated: false });
-  };
-  // 低い棟に移ったとき、空ばかりが見えないように、その棟の屋根の高さまで下げる
+  const rowH = heightOf(Math.max(...buildings.map((b) => b.floors))); // 棟は下をそろえて並べる
   const onPage = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = Math.max(0, Math.min(buildings.length - 1, Math.round(e.nativeEvent.contentOffset.x / pitch)));
-    if (next === page.current) return;
-    page.current = next;
-    const y = Math.min(rowH - heightOf(buildings[next].floors), TOP + rowH - viewH.current);
-    if (y > scrollY.current) scroll.current?.scrollTo({ y, animated: true });
+    page.current = Math.max(0, Math.min(buildings.length - 1, Math.round(e.nativeEvent.contentOffset.x / pitch)));
   };
 
   // 部品の座標で置く場所を指定する
   const at = (x: number, y: number, w: number, h: number) => ({ position: 'absolute' as const, left: x * k, top: y * k, width: w * k, height: h * k });
 
   const plate = (i: number, right: React.ReactNode, count?: number) => (
-    <Slice name="panel/pill-info" style={[at(0, M.room.plateY - M.room.y, M.room.w, M.room.plateH), s.plate]}>
-      <T w="x" size={13}>{roomName(i)}</T>
-      {count !== undefined && <T w="b" size={11} color={C.sub} style={{ marginLeft: 6 }}>{count}匹</T>}
+    <Slice name="panel/pill-info" style={[at(0, M.room.plateY - M.room.y, M.room.w, M.room.plateH), s.plate, { paddingHorizontal: 16 * plateK }]}>
+      <T w="x" size={13 * plateK}>{roomName(i)}</T>
+      {count !== undefined && <T w="b" size={11 * plateK} color={C.sub} style={{ marginLeft: 6 * plateK }}>{count}匹</T>}
       <View style={{ flex: 1 }} />
       {right}
     </Slice>
@@ -89,7 +79,7 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
       return (
         <View key={i} style={slot} accessible accessibilityLabel={`${roomName(i)}号室。あと${left}匹で開きます`}>
           <Image source={M.locked} resizeMode="stretch" style={at(0, 0, M.room.w, M.room.windowH)} />
-          {plate(i, <T w="x" size={12} color={C.accent}>あと{left}匹</T>)}
+          {plate(i, <T w="x" size={12 * plateK} color={C.accent}>あと{left}匹</T>)}
         </View>
       );
     }
@@ -108,7 +98,7 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
           <View style={{ width: 200 * k, height: 60 * k, alignItems: 'center', justifyContent: 'center' }}>
             {/* 画像は大きさを指定しないと、元の寸法で描かれる */}
             <Image source={M.badge} resizeMode="stretch" style={at(0, 0, 200, 60)} />
-            <T w="x" size={10} color="#fff">表示中</T>
+            <T w="x" size={10 * plateK} color="#fff">表示中</T>
           </View>
         ), members.length)}
         {here && (
@@ -176,47 +166,38 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
     <View style={s.screen}>
       <Image source={M.sky} resizeMode="cover" style={[StyleSheet.absoluteFill, s.sky]} />
       <View style={{ paddingTop: insets.top + 8, alignItems: 'center' }}>
-        <Slice name="panel/card-cream" style={[s.header, { width }]}>
+        <Slice name="panel/card-cream" style={[s.header, { width: maxW }]}>
           <T w="x" size={18} style={s.title}>にゃこマンション</T>
           {/* 見出しが中央からずれないよう、部屋の数は右端に重ねて置く */}
           <T w="x" size={14} color={C.sub} style={s.count}>{rooms.length}部屋</T>
         </Slice>
       </View>
-      <ScrollView
-        ref={scroll}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={s.content}
-        onLayout={(e) => { viewH.current = e.nativeEvent.layout.height; showCurrent(); }}
-        onContentSizeChange={showCurrent}
-        onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
-        scrollEventThrottle={32}
-      >
-        <ScrollView
-          ref={pager}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          snapToInterval={pitch}
-          decelerationRate="fast"
-          disableIntervalMomentum
-          bounces={false}
-          overScrollMode="never"
-          style={{ width: screenW, flexGrow: 0 }}
-          onContentSizeChange={() => {
-            if (paged.current) return;
-            paged.current = true;
-            pager.current?.scrollTo({ x: home * pitch, animated: false });
-          }}
-          onScroll={onPage}
-          scrollEventThrottle={32}
-        >
-          {/* 庭は下に長いので、この高さで切る（切らないと、土だけの所までスクロールできてしまう） */}
-          <View style={[s.row, { height: rowH, paddingHorizontal: side }]}>
-            {/* 庭は全部の棟の後ろに敷いて、横につなげる */}
-            {buildings.map((_, b) => ground(b))}
-            {buildings.map(building)}
-          </View>
-        </ScrollView>
-      </ScrollView>
+      <View style={s.content} onLayout={(e) => setViewH(e.nativeEvent.layout.height)}>
+        {viewH > 0 && (
+          <ScrollView
+            ref={pager}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={pitch}
+            decelerationRate="fast"
+            disableIntervalMomentum
+            bounces={false}
+            overScrollMode="never"
+            style={{ width: screenW, flexGrow: 0 }}
+            // 開いたときは表示中の部屋の棟を、建物の幅が変わったときは正面の棟を、まん中に出す
+            onContentSizeChange={() => pager.current?.scrollTo({ x: page.current * pitch, animated: false })}
+            onScroll={onPage}
+            scrollEventThrottle={32}
+          >
+            {/* 庭は下に長いので、この高さで切る */}
+            <View style={[s.row, { height: rowH, paddingHorizontal: side }]}>
+              {/* 庭は全部の棟の後ろに敷いて、横につなげる */}
+              {buildings.map((_, b) => ground(b))}
+              {buildings.map(building)}
+            </View>
+          </ScrollView>
+        )}
+      </View>
       {/* 庭の土は暗いので、下のボタンの名前が読めるように、明るい帯を敷く */}
       <View style={[s.navShade, { height: Math.max(0, pad - 40) }]} />
     </View>
@@ -229,12 +210,12 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', height: 58, paddingHorizontal: 18 },
   title: { flex: 1, textAlign: 'center' },
   count: { position: 'absolute', right: 24 },
-  content: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: TOP },
+  content: { flex: 1, justifyContent: 'flex-end', overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'flex-end', overflow: 'hidden' },
   ground: { position: 'absolute', bottom: 0, overflow: 'hidden', pointerEvents: 'none' },
   flip: { transform: [{ scaleX: -1 }] },
   members: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-end' },
   here: { position: 'absolute', borderWidth: 3, borderColor: C.accent },
   navShade: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: 'rgba(255, 244, 230, 0.78)', pointerEvents: 'none' },
-  plate: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 }, // 左右の端には飾りがある
+  plate: { flexDirection: 'row', alignItems: 'center' }, // 左右の端には飾りがあるので、内側に余白を取る
 });

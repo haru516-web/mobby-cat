@@ -17,7 +17,7 @@ export const catsToOpen = (index: number, cats: number) => index * ROOM_SIZE + 1
 /** 部屋番号。下の階から 101・102、201・202…（index は 0 始まり） */
 export const roomName = (index: number) => `${Math.floor(index / 2) + 1}0${(index % 2) + 1}`;
 
-export const BUILDING_ROOMS = 10; // マンション1棟の部屋の数（2部屋ずつ、5階）
+export const BUILDING_ROOMS = 6; // マンション1棟の部屋の数（2部屋ずつ、3階。画面にスクロールなしで全体が収まる高さ）
 
 /**
  * 横に並ぶ棟。rooms：いまある部屋の数、max：全部の猫を迎えたときの部屋の数。

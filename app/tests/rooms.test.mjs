@@ -17,15 +17,15 @@ test('a new room opens every time the cats outgrow the rooms', () => {
 });
 
 test('a neighbouring building always stands beside, and more are added as rooms open', () => {
-  assert.equal(BUILDING_ROOMS, 10);
+  assert.equal(BUILDING_ROOMS, 6);
   const shape = (rooms, max = 34) => buildingsOf(rooms, max).map((b) => [b.start, b.floors]);
-  assert.deepEqual(shape(1), [[0, 1], [10, 1]]); // 101 と次の 102。隣は最初の1部屋だけ
-  assert.deepEqual(shape(4), [[0, 3], [10, 1]]);
-  assert.deepEqual(shape(10), [[0, 5], [10, 1]]); // 1棟目が埋まると、次に開くのは隣の棟
-  assert.deepEqual(shape(13), [[0, 5], [10, 2]]);
-  assert.deepEqual(shape(20), [[0, 5], [10, 5], [20, 1]]);
-  assert.deepEqual(shape(34), [[0, 5], [10, 5], [20, 5], [30, 2]]); // 全部開いたら、その先の棟は無い
-  assert.deepEqual(shape(2, 8), [[0, 2]]); // 1棟に収まる数しか無ければ、1棟だけ
+  assert.deepEqual(shape(1), [[0, 1], [6, 1]]); // 101 と次の 102。隣は最初の1部屋だけ
+  assert.deepEqual(shape(4), [[0, 3], [6, 1]]);
+  assert.deepEqual(shape(6), [[0, 3], [6, 1]]); // 1棟目が埋まると、次に開くのは隣の棟
+  assert.deepEqual(shape(9), [[0, 3], [6, 2]]);
+  assert.deepEqual(shape(12), [[0, 3], [6, 3], [12, 1]]);
+  assert.deepEqual(shape(34), [[0, 3], [6, 3], [12, 3], [18, 3], [24, 3], [30, 2]]); // 全部開いたら、その先の棟は無い
+  assert.deepEqual(shape(2, 6), [[0, 2]]); // 1棟に収まる数しか無ければ、1棟だけ
 });
 
 test('untouched rooms hold the cats in the order they were welcomed', () => {
