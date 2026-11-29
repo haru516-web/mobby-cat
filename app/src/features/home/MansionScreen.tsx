@@ -61,10 +61,9 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
   // 部品の座標で置く場所を指定する
   const at = (x: number, y: number, w: number, h: number) => ({ position: 'absolute' as const, left: x * k, top: y * k, width: w * k, height: h * k });
 
-  const plate = (i: number, right: React.ReactNode, count?: number) => (
+  const plate = (i: number, right: React.ReactNode) => (
     <Slice name="panel/pill-info" style={[at(0, M.room.plateY - M.room.y, M.room.w, M.room.plateH), s.plate, { paddingHorizontal: 16 * plateK }]}>
       <T w="x" size={13 * plateK}>{roomName(i)}</T>
-      {count !== undefined && <T w="b" size={11 * plateK} color={C.sub} style={{ marginLeft: 6 * plateK }}>{count}匹</T>}
       <View style={{ flex: 1 }} />
       {right}
     </Slice>
@@ -100,7 +99,7 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
             <Image source={M.badge} resizeMode="stretch" style={at(0, 0, 200, 60)} />
             <T w="x" size={10 * plateK} color="#fff">表示中</T>
           </View>
-        ), members.length)}
+        ))}
         {here && (
           <View style={[at(M.current.x, M.current.y - M.room.y, M.current.w, M.current.h), { pointerEvents: 'none' }]}>
             {/* 画像の枠は細くて見分けにくいので、線を足している。太い枠の画像が届いたら、線は外す */}
