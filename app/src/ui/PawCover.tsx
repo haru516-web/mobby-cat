@@ -15,14 +15,15 @@ const FILL_AT = (POSES - 1) / POSES; // 最後のコマ（肉球いっぱい）�
 const HOLD_MS = 900; // 肉球いっぱいのまま、少し止める
 const FADE_MS = 350;
 
-export function PawCover({ id, size, left, top, rootW, rootH, onReady, onDone }: { id: string; size: number; left: number; top: number; rootW: number; rootH: number; onReady?: () => void; onDone: () => void }) {
+// onFade は、肉球が消えはじめるとき（下に次の画面を出しておけるように）
+export function PawCover({ id, size, left, top, rootW, rootH, onReady, onFade, onDone }: { id: string; size: number; left: number; top: number; rootW: number; rootH: number; onReady?: () => void; onFade?: () => void; onDone: () => void }) {
   const src = CAT_ACT[id]?.cover;
   const [pose, setPose] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const prog = useState(() => new Animated.Value(0))[0];
   const fade = useState(() => new Animated.Value(1))[0];
-  const cb = useRef({ onReady, onDone });
-  useEffect(() => { cb.current = { onReady, onDone }; });
+  const cb = useRef({ onReady, onFade, onDone });
+  useEffect(() => { cb.current = { onReady, onFade, onDone }; });
 
   useEffect(() => {
     if (!loaded) return;
@@ -37,8 +38,12 @@ export function PawCover({ id, size, left, top, rootW, rootH, onReady, onDone }:
     Animated.sequence([
       Animated.timing(prog, { toValue: 1, duration: PLAY_MS, easing: Easing.linear, useNativeDriver: true }),
       Animated.delay(HOLD_MS),
-      Animated.timing(fade, { toValue: 0, duration: FADE_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-    ]).start(({ finished }) => { if (finished && !dead) cb.current.onDone(); });
+    ]).start(({ finished }) => {
+      if (!finished || dead) return;
+      cb.current.onFade?.();
+      Animated.timing(fade, { toValue: 0, duration: FADE_MS, easing: Easing.out(Easing.quad), useNativeDriver: true })
+        .start((end) => { if (end.finished && !dead) cb.current.onDone(); });
+    });
     return () => { dead = true; clearInterval(t); prog.stopAnimation(); fade.stopAnimation(); };
   }, [loaded, prog, fade]);
 

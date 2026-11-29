@@ -22,44 +22,10 @@ async function capture(ref: React.RefObject<ViewRef | null>): Promise<string | n
       quality: 1,
       result: isWeb ? 'data-uri' : 'tmpfile',
     });
-    return isWeb ? await webClearCorners(uri) : uri;
+    return uri;
   } catch {
     return null;
   }
-}
-
-// Web の画像化は角の透明部分を白で塗るので、画像の四隅とつながった白を透明に戻す
-async function webClearCorners(dataUri: string): Promise<string> {
-  const img = new Image();
-  img.src = dataUri;
-  await img.decode();
-  const c = document.createElement('canvas');
-  c.width = img.naturalWidth;
-  c.height = img.naturalHeight;
-  const ctx = c.getContext('2d');
-  if (!ctx) return dataUri;
-  ctx.drawImage(img, 0, 0);
-  const { width: w, height: h } = c;
-  const data = ctx.getImageData(0, 0, w, h);
-  const px = data.data;
-  const isWhite = (i: number) => px[i] > 250 && px[i + 1] > 250 && px[i + 2] > 250;
-  const seen = new Uint8Array(w * h);
-  const stack: number[] = [];
-  const push = (x: number, y: number) => {
-    if (x < 0 || y < 0 || x >= w || y >= h || seen[y * w + x]) return;
-    seen[y * w + x] = 1;
-    if (isWhite((y * w + x) * 4)) stack.push(y * w + x);
-  };
-  for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
-  for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
-  while (stack.length) {
-    const p = stack.pop()!;
-    px[p * 4 + 3] = 0;
-    const x = p % w, y = (p - x) / w;
-    push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1);
-  }
-  ctx.putImageData(data, 0, 0);
-  return c.toDataURL('image/png');
 }
 
 function webBlob(dataUri: string): Blob {

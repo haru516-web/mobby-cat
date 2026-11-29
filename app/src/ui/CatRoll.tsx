@@ -17,6 +17,8 @@ export const hasRoll = (id: string) => !!CAT_ROLL[id];
 
 export type CatAction = 'roll' | ActKind;
 
+const ONCE = Array.from({ length: POSES }, (_, i) => i);
+
 // どの動きが使えるか。ごろごろは全員、そのほかは素材のある猫だけ
 // 動きごとの、コマ送りの間隔とコマの並び（寝るは2周ループ、ほかは8コマを1回）
 const ACT_PLAY: Record<ActKind, { stepMs: number; cycle: number[] }> = {
@@ -71,18 +73,19 @@ function SheetSprite({ src, cycle, stepMs, size, onReady, onPose, onDone }: { sr
   );
 }
 
-// 1周ぶんだけ再生して onDone
-export function RollSprite({ id, size, onReady, onPose, onDone }: { id: string; size: number; onReady?: () => void; onPose?: (pose: number) => void; onDone: () => void }) {
+// 1周ぶんだけ再生して onDone。stepMs で、コマ送りの速さを変えられる
+type SpriteProps = { id: string; size: number; stepMs?: number; onReady?: () => void; onPose?: (pose: number) => void; onDone: () => void };
+export function RollSprite({ id, size, stepMs = ROLL_STEP_MS, onReady, onPose, onDone }: SpriteProps) {
   const src = CAT_ROLL[id];
   if (!src) return null;
-  return <SheetSprite src={src} cycle={CYCLE} stepMs={ROLL_STEP_MS} size={size} onReady={onReady} onPose={onPose} onDone={onDone} />;
+  return <SheetSprite src={src} cycle={CYCLE} stepMs={stepMs} size={size} onReady={onReady} onPose={onPose} onDone={onDone} />;
 }
 
-// ごろごろ以外の動き。素材のない猫には何も描かない
-export function ActSprite({ id, kind, size, onReady, onPose, onDone }: { id: string; kind: ActKind; size: number; onReady?: () => void; onPose?: (pose: number) => void; onDone: () => void }) {
+// ごろごろ以外の動き。素材のない猫には何も描かない。once は、くり返す動き（寝る）も8コマを1回だけにする
+export function ActSprite({ id, kind, size, stepMs, once, onReady, onPose, onDone }: SpriteProps & { kind: ActKind; once?: boolean }) {
   const src = CAT_ACT[id]?.[kind];
   if (!src) return null;
-  return <SheetSprite src={src} cycle={ACT_PLAY[kind].cycle} stepMs={ACT_PLAY[kind].stepMs} size={size} onReady={onReady} onPose={onPose} onDone={onDone} />;
+  return <SheetSprite src={src} cycle={once ? ONCE : ACT_PLAY[kind].cycle} stepMs={stepMs ?? ACT_PLAY[kind].stepMs} size={size} onReady={onReady} onPose={onPose} onDone={onDone} />;
 }
 
 // ホームの猫たちのごろごろの出番を決める。

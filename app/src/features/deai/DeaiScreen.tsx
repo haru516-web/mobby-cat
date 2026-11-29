@@ -32,7 +32,10 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
   const [barH, setBarH] = useState(0);
   const [confirm, confirmEl] = useConfirm(); // 迎える・使うは、対象を大きく見せるポップで最終決定する
   // 背の低い端末（iPhone SE など）では、下の操作エリアを小さくする（2段目の猫が隠れすぎないように）
-  const compact = useWindowDimensions().height < 740;
+  const winH = useWindowDimensions().height;
+  const compact = winH < 740;
+  // 発見カード（4:5）の幅。背の低い端末でも、見出しとボタンまで画面に収まる大きさにする
+  const cardW = Math.min(width - 40, 360, (winH - 290) / 1.25);
 
   // 歩数・位置情報（天気）の許可。どちらかが無いと、ほとんど会えないので、出会い画面でいつも知らせる
   const [permOk, setPermOk] = useState(true);
@@ -281,25 +284,27 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
     {confirmEl}
 
       <Overlay visible={!!welcome} onRequestClose={() => setWelcome(null)}>
-        <View style={s.overlay}>
+        {/* 肉球カバーが画面いっぱいに広がるので、余白は付けない */}
+        <View style={{ flex: 1 }}>
           {/* 濃い暗幕（後ろの画面が透けて、光が埋もれないように） */}
           {UI['deai/reveal-dim'] ? <Stretch name="deai/reveal-dim" style={StyleSheet.absoluteFill} /> : <Stretch name="bg/overlay-dim" style={StyleSheet.absoluteFill} />}
           {welcome && (
             <WelcomeFx
               key={welcome}
               id={welcome}
-              width={Math.min(width - 48, 340)}
+              width={cardW}
+              cardHeight={cardW * 1.25}
+              card={<DiscoveryCard ref={card} id={welcome} day={day} reason={rec.reasons[welcome]} width={cardW} />}
               footer={
-                <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
-                  <ImgButton skin="ghost-outline" label="閉じる" height={46} fontSize={13} onPress={() => setWelcome(null)} style={{ flex: 1 }} />
-                  <ImgButton skin="ghost-outline" label="画像を保存" height={46} fontSize={13} onPress={() => saveView(card)} style={{ flex: 1.2 }} />
-                  <ImgButton label="共有する" icon="icon/camera" height={46} fontSize={13} onPress={() => shareCard(welcome)} style={{ flex: 1.2 }} />
+                <View style={{ gap: 8 }}>
+                  <ImgButton label="共有する" icon="icon/camera" height={50} onPress={() => shareCard(welcome)} />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <ImgButton skin="ghost-outline" label="画像を保存" height={42} fontSize={13} onPress={() => saveView(card)} style={{ flex: 1 }} />
+                    <ImgButton skin="ghost-outline" label="閉じる" height={42} fontSize={13} onPress={() => setWelcome(null)} style={{ flex: 1 }} />
+                  </View>
                 </View>
               }
-            >
-              <T w="x" size={20} color="#fff">{CAT_BY_ID[welcome].name}をお迎えしました！</T>
-              <DiscoveryCard ref={card} id={welcome} day={day} reason={rec.reasons[welcome]} width={Math.min(width - 48, 340)} />
-            </WelcomeFx>
+            />
           )}
         </View>
       </Overlay>
