@@ -2,7 +2,7 @@ import './pure-loader.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const { CATS } = await import('../src/data/catalog.ts');
-const { buildDay, selectCandidates, nextEncounterMisses, isRareEncounter, encounterComposition, hasRarePresence } = await import('../src/core/encounter.ts');
+const { buildDay, selectCandidates, nextEncounterMisses, isRareEncounter, encounterComposition } = await import('../src/core/encounter.ts');
 const { guaranteedCats, reachedStepLines } = await import('../src/core/conditions.ts');
 const { checkSaved } = await import('../src/core/saveShape.ts');
 const g = ids => ids.map(id=>({id,reason:'test'}));
@@ -66,10 +66,7 @@ test('composition uses counts with existing rarity labels',()=>{
  assert.equal(encounterComposition([]),'なし');assert.equal(encounterComposition([normal[0],normal[1],rare[0]]),'ノーマル2/3・レア1/3');
 });
 
-test('presence covers excluded or unopened rares and stops once all are opened', () => {
- assert.equal(hasRarePresence([...normal, rare[0]], normal), true);
- assert.equal(hasRarePresence([rare[0]], [rare[0]]), false);
- assert.equal(hasRarePresence(normal, []), false);
+test('world and travel cats count as rare encounters and are always candidates', () => {
  const world = CATS.filter(c => c.kind === 'world' || c.kind === 'travel').map(c => c.id);
  assert.ok(world.length > 0);
  assert.ok(world.every(isRareEncounter));

@@ -2,8 +2,7 @@ import { Animated, StyleSheet } from 'react-native';
 import { Pic } from '../../ui/Slice';
 import { UI } from '../../ui/uiAssets';
 
-// ひらく演出とお迎えの演出で共通の、光と飛び散るきらめき。画像だけで作る（deai/* が無いときは、ある素材で代わりにする）
-export const MYSTERY = 'deai/fukuro';
+// お迎えの演出で使う、光と飛び散るきらめき。画像だけで作る（deai/* が無いときは、ある素材で代わりにする）
 export const RAYS = UI['deai/reveal-rays'] ? 'deai/reveal-rays' : 'navbtn/glow';
 export const BURST = UI['deai/reveal-burst'] ? 'deai/reveal-burst' : 'cat/halo-select';
 

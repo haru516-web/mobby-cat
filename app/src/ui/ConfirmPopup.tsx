@@ -11,8 +11,6 @@ export type ConfirmOpts = {
   catId?: string; // 対象の猫を大きく見せる
   catIds?: string[]; // 複数（まとめて迎えるとき）。先頭の3匹まで並べる
   silhouette?: boolean; // 猫の形だけ見せる
-  pic?: string; // 猫の代わりに見せる画像（まだひらいていない候補の、共通のシルエットなど）
-  picCount?: number; // その画像を並べる数（まとめてひらくとき。先頭の3匹まで）
   skin?: 'primary-orange' | 'primary-green'; // 決定ボタンの色
   cancelLabel?: string;
 };
@@ -31,9 +29,7 @@ export function useConfirm() {
 
   const cats = shown?.catIds?.slice(0, 3) ?? (shown?.catId ? [shown.catId] : []);
   const big = cats.length === 1;
-  const pic = shown?.pic && !cats.length ? shown.pic : undefined;
-  const hasPic = !!pic;
-  const withArt = !!cats.length || hasPic;
+  const withArt = !!cats.length;
   const art = shown && (
     <>
       {!!cats.length && (
@@ -45,25 +41,16 @@ export function useConfirm() {
           ))}
         </View>
       )}
-      {pic && (
-        <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
-          {Array.from({ length: Math.min(3, shown.picCount ?? 1) }, (_, i) => (
-            <Bobbing key={i} delay={i * 200} style={{ marginLeft: i ? -18 : 0 }}>
-              <Pic name={pic} height={(shown.picCount ?? 1) > 1 ? 112 : 170} />
-            </Bobbing>
-          ))}
-        </View>
-      )}
     </>
   );
   const element = (
-    <Popup visible={!!spec} onClose={close} maxWidth={340} heightRatio={cats.length || hasPic ? 0.64 : 0.5}>
+    <Popup visible={!!spec} onClose={close} maxWidth={340} heightRatio={withArt ? 0.64 : 0.5}>
       {shown && (
         <View style={{ flex: 1, padding: 18, alignItems: 'center', justifyContent: withArt ? 'flex-start' : 'center', gap: 8 }}>
           <Tap onPress={close} accessibilityLabel="閉じる" style={{ position: 'absolute', right: 10, top: 10, zIndex: 2 }}>
             <Pic name="button/close-round" height={36} />
           </Tap>
-          {/* 猫（や画像）は、見出しとボタンのあいだの空きの中央に置く。カード全体の中央に見える */}
+          {/* 猫は、見出しとボタンのあいだの空きの中央に置く。カード全体の中央に見える */}
           {withArt && <T w="x" size={18} style={{ textAlign: 'center', marginTop: 22 }}>{shown.title}</T>}
           {withArt && <View style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>{art}</View>}
           {withArt && !!shown.message && (

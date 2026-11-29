@@ -9,7 +9,7 @@ const ids = [...catalog.matchAll(/id: '([^']+)'/g)].slice(0, 6).map(m => m[1]);
 const state = {
   owned: { [ids[0]]: { count: 1, firstDay: day, firstReason: '相棒' } },
   starterChosen: true, tutorialDone: true, installDay: '2026-01-01', installLock: false,
-  days: { [day]: { candidates: ids, reasons: {}, baseCount: 3, extraPicks: [], opened: ids.slice(0, 3) } },
+  days: { [day]: { candidates: ids, reasons: {}, baseCount: 3, extraPicks: [] } },
 };
 const credentials = { userId: 'local-fixture', secret: 'local-test-secret-not-a-real-account-00000000' };
 const script = `<script>if(!localStorage.getItem('prelaunch-fixture-v1')){localStorage.setItem('mobby-cat/state/v1',${JSON.stringify(JSON.stringify(state))});localStorage.setItem('nyakomobby.account',${JSON.stringify(JSON.stringify(credentials))});localStorage.setItem('prelaunch-fixture-v1','1');}</script>`;

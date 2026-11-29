@@ -31,12 +31,9 @@ export type DayRecord = {
   eligible?: string[]; // 新方式の条件達成猫。過去の日は変更しない。
   candidates: string[];
   reasons: Record<string, string>;
-  baseCount: number;
+  baseCount: number; // 候補の数。記録の形を前の版とそろえるために残している
   freePick?: string;
   extraPicks: string[];
-  // ひらいた（中身を見た）候補。ひらく前は、どの子も同じシルエット。ひらける数は openLimit。
-  // 2026-10-30 より前の記録には無い（openedOf を参照）
-  opened?: string[];
 };
 export type Notice = { day: string; text: string };
 export type GameState = {
@@ -200,18 +197,6 @@ function observeStepLaunch(s: GameState, key: string, sample: LaunchSample): Gam
   return { ...s, obs };
 }
 
-// その日にひらける数（候補の数まで）
-export const openLimit = (r: DayRecord) => Math.min(r.candidates.length, r.baseCount);
-/**
- * ひらいた候補（ひらいた順）。2026-10-30 より前の記録には opened が無い。
- * まだ何も迎えていない日は、シルエットから始める（どの子もまだひらいていない）。
- * 迎えた日は、前と同じく、先頭から openLimit 匹をひらいたものとして読む（その状態で選んだため）。
- */
-export const openedOf = (r: DayRecord) =>
-  r.opened ?? (r.freePick || r.extraPicks.length ? r.candidates.slice(0, openLimit(r)) : []);
-/** あと何匹、無料でひらけるか */
-export const openLeft = (r: DayRecord) => Math.max(0, openLimit(r) - openedOf(r).length);
-
 type Ctx = {
   ready: boolean;
   state: GameState;
@@ -220,8 +205,6 @@ type Ctx = {
   availableDays: string[]; // [今日, (救済期間中の)きのう]
   pickFree: (day: string, id: string) => void;
   pickExtra: (day: string, ids: string | string[]) => Promise<boolean>;
-  /** 候補をまとめてひらく（無料。ひらける数の中で。ひらく子は、まだひらいていない候補だけ） */
-  openCandidates: (day: string, ids: string[]) => boolean;
   grant: (what: 'ticket', n: number) => void; // 開発用
   setPaid: (wallet: { tickets: number }) => void;
   registerSpender: (fn: Spender | null) => void;
@@ -468,14 +451,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           };
           const { encounterMisses, ...d } = buildDay(k, signals, { owned: s.owned, appearCounts: s.appearCounts, encounterMisses: s.encounterMisses });
           const appearCounts = { ...s.appearCounts };
-          for (const id of d.candidates.slice(0, d.baseCount)) appearCounts[id] = (appearCounts[id] ?? 0) + 1;
+          for (const id of d.candidates) appearCounts[id] = (appearCounts[id] ?? 0) + 1;
           let next: GameState = {
             ...s,
             totalSteps: (s.totalSteps ?? 0) + (steps ?? 0),
             appearCounts,
             encounterMisses,
             catalogVersion: CATALOG_VERSION,
-            days: { ...s.days, [k]: { ...d, extraPicks: [], opened: d.candidates } },
+            days: { ...s.days, [k]: { ...d, extraPicks: [] } },
           };
           // 実在の猫の簡単な条件は通知しない。個性のある猫（特別な猫）が来た日だけ知らせる
           const special = d.candidates.some(isRareEncounter);
@@ -509,7 +492,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const pickFree = useCallback((day: string, id: string) => {
     setState((s) => {
       const r = s.days[day];
-      if (!r || r.freePick || !openedOf(r).includes(id)) return s;
+      if (!r || r.freePick || !r.candidates.includes(id)) return s;
       const next = addCat(s, id, day, r.reasons[id] ?? '');
       return { ...next, days: { ...next.days, [day]: { ...r, freePick: id } } };
     });
@@ -543,8 +526,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const check = (s: GameState) => {
       const r = s.days[day];
       if (!r || !r.freePick || list.length === 0 || ticketsOf(s) < list.length) return null;
-      const visible = openedOf(r);
-      if (list.some((id) => r.freePick === id || r.extraPicks.includes(id) || !visible.includes(id))) return null;
+      if (list.some((id) => r.freePick === id || r.extraPicks.includes(id) || !r.candidates.includes(id))) return null;
       return r;
     };
     if (saveBlocked || spendBlocked(stateRef.current, spending.current || accountChanging.current) || !check(stateRef.current)) return false;
@@ -561,18 +543,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     }
   }, [commitSpend, saveBlocked]);
 
-  const openCandidates = useCallback((day: string, ids: string[]) => {
-    const r = stateRef.current.days[day];
-    const list = [...new Set(ids)];
-    if (!r || list.length < 1 || list.length > openLeft(r) || list.some((id) => !r.candidates.includes(id) || openedOf(r).includes(id))) return false;
-    const next: GameState = { ...stateRef.current, days: { ...stateRef.current.days, [day]: { ...r, opened: [...openedOf(r), ...list] } } };
-    stateRef.current = next;
-    setState(next);
-    return true;
-  }, []);
-
   // 引く途中で落ちた操作（pendingSpend）を、起動したとき・つながったときに、同じ番号で確かめて確定する。
-  // 引けていれば、猫の追加（またはひらける数）を反映する。残高が足りなければ（引かれていない）、捨てる。つながらなければ、あとでもう一度
+  // 引けていれば、猫の追加を反映する。残高が足りなければ（引かれていない）、捨てる。つながらなければ、あとでもう一度
   useEffect(() => {
     const p = state.pendingSpend;
     if (!ready || saveBlocked || !p || !spender.current || spending.current || accountChanging.current) return;
@@ -665,7 +637,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const day = encounterDayKey(clockNow(s));
         const pool = CATS.filter(isRealCat).map((c) => c.id).sort(() => Math.random() - 0.5).slice(0, MAX_CANDIDATES);
         const reasons = Object.fromEntries(pool.map((id) => [id, '開発用の試験']));
-        const rec: DayRecord = { candidates: pool, reasons, baseCount: 3, extraPicks: [], opened: [] };
+        const rec: DayRecord = { candidates: pool, reasons, baseCount: pool.length, extraPicks: [] };
         return { ...s, days: { ...s.days, [day]: rec } };
       }),
     [],
@@ -694,7 +666,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const value: Ctx = {
     ready, state, now, todayKey, availableDays,
-    pickFree, pickExtra, openCandidates, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, resetRooms, setHomeRoom, finishTutorial, pet, countPhoto, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
+    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, resetRooms, setHomeRoom, finishTutorial, pet, countPhoto, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
     corruptBackup, discardBackup, saveBlocked, saveFailed,
   };
   return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;

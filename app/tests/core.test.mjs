@@ -15,7 +15,7 @@ test('save shape repairs corrupt fields while preserving unknown owned cats', ()
   assert.equal(checkSaved({ owned: { cat: { count: 0 } } }), null);
 });
 test('save shape preserves a pending operation snapshot and applied marker', () => {
-  const record = { candidates: ['british-shorthair'], reasons: {}, baseCount: 3, extraPicks: [], opened: [] };
+  const record = { candidates: ['british-shorthair'], reasons: {}, baseCount: 3, extraPicks: [] };
   const p = { kind: 'extra', day: '2026-10-30', ids: ['british-shorthair'], id: 'unique', currency: 'tickets', fromPaid: 1, fromFree: 0, record, applied: true };
   assert.deepEqual(checkSaved({ owned: {}, pendingSpend: p }).saved.pendingSpend, p);
 });

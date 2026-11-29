@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { cardReason, conditionTotal } from '../../core/conditions';
-import { REVEAL_HOUR, prevDayKey, encounterComposition, hasRarePresence } from '../../core/encounter';
+import { REVEAL_HOUR, prevDayKey, encounterComposition } from '../../core/encounter';
 import { HASHTAG, saveView, shareView, ViewRef } from '../../services/share';
 import { DiscoveryCard } from './DiscoveryCard';
 import { WelcomeFx } from './WelcomeFx';
-import { homeSlotsOf, openLeft, openedOf, ticketsOf, useGame } from '../../core/game';
+import { homeSlotsOf, ticketsOf, useGame } from '../../core/game';
 import { notice } from '../../services/dialog';
 import { Bobbing, C, CAT_BY_ID, CatImage, T, catNo } from '../../ui/base';
 import { Card, Header, ImgButton, RarityBadge, useTabPad, Tap } from '../../ui/kit';
@@ -19,10 +19,6 @@ import { hasStepAccess } from '../../services/signals';
 import { hasLocationAccess } from '../../services/weather';
 import { hapticSuccess } from '../../services/haptics';
 import { UI } from '../../ui/uiAssets';
-import { RevealOverlay } from './RevealOverlay';
-
-// 候補の正体が見える前は、すべて同じ巾着袋で表す。
-const MYSTERY = 'deai/fukuro';
 
 export default function DeaiScreen({ openShop, openSettings, openNotice, width }: ScreenProps) {
   const g = useGame();
@@ -32,8 +28,6 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
   const [sel, setSel] = useState<string | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [welcome, setWelcome] = useState<string | null>(null); // 迎えた直後に出す発見カード
-  const [reveal, setReveal] = useState<{ ids: string[]; newIds: string[] } | null>(null); // ひらく演出の最中の子たち
-  const [openSel, setOpenSel] = useState<string[]>([]); // ひらく子として選んでいる候補（まだひらいていない）
   const card = useRef<ViewRef>(null);
   const [barH, setBarH] = useState(0);
   const [confirm, confirmEl] = useConfirm(); // 迎える・使うは、対象を大きく見せるポップで最終決定する
@@ -53,7 +47,6 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 日が変わったら、選択を今日に戻す
     setDay(todayKey);
     setSel(null);
-    setOpenSel([]);
   }, [todayKey]);
 
   const rec = state.days[day];
@@ -67,7 +60,6 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
             if (none) return notice('きのうの出会いはありません', 'アプリを入れる前の日の出会いは届きません。あしたからは、前の日の子も選べます（次の20時まで）。');
             setDay(k);
             setSel(null);
-            setOpenSel([]);
           }}>
             <Slice name={day === k ? 'button/chip-on' : 'button/chip'} style={s.dayTab}>
               {k !== todayKey && !none && !!state.days[k]?.candidates.length && !state.days[k]?.freePick && <Pic name="button/bell-badge" height={12} style={s.tabDot} />}
@@ -134,19 +126,9 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
     );
   }
 
-  // ひらいた子（中身が見える）と、まだの子。並びは候補の順のまま（ひらいても場所が変わらない）
-  const visible = openedOf(rec);
-  // ひらく演出の最中の子は、一覧ではまだシルエットのまま（後ろで先に正体が見えないように）
-  const isOpened = (id: string) => visible.includes(id) && !reveal?.ids.includes(id);
   const isPicked = (id: string) => rec.freePick === id || rec.extraPicks.includes(id);
   const hasFree = !!rec.freePick;
-  const rest = visible.filter((id) => !isPicked(id));
-  const left = openLeft(rec); // あと何匹、無料でひらけるか
-  // まとめてひらく数：ひらける数（または、まだひらいていない子の数）。この数ぴったりを選んでから、いっしょにひらく
-  const unopened = rec.candidates.filter((id) => !visible.includes(id));
-  const need = Math.min(left, unopened.length);
-  const picking = !hasFree && need > 0; // ひらく子を選んでいる段階
-  const chosen = openSel.filter((id) => unopened.includes(id));
+  const rest = rec.candidates.filter((id) => !isPicked(id));
   const empty = rec.candidates.length === 0;
   const nextWord = now.getHours() >= REVEAL_HOUR ? 'あす' : '今日';
   const yKey = prevDayKey(todayKey);
@@ -157,8 +139,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
   const colW = (width - 32 - (cols - 1) * 8) / cols;
   const selCat = sel ? CAT_BY_ID[sel] : null;
   const hintRows = [
-    { icon: 'icon/record-wood-paw', text: `候補 ${encounterComposition(visible)}　非表示 ${encounterComposition(unopened)}` },
-    ...(hasRarePresence(rec.eligible ?? rec.candidates, visible) ? [{ icon: 'icon/record-wood-maple', text: '珍しい猫の気配がする……' }] : []),
+    { icon: 'icon/record-wood-paw', text: `候補 ${encounterComposition(rec.candidates)}` },
     ...(!permOk ? [{ icon: 'icon/record-wood-sparkles', text: '歩数と位置情報をオンにしてね' }] : []),
   ];
 
@@ -174,35 +155,6 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
   };
   // 買った分の券は、サーバーで引く。つながらない・足りないときは、何も引かれない
   const notEnough = () => notice('お迎えできませんでした', '通信できなかったか、お迎え券が足りません。電波のよいところで、もう一度お試しください。');
-  // ひらく演出を始める（一覧では、ひらく子はまだシルエットのまま）
-  const startReveal = (ids: string[]) => {
-    setSel(null);
-    setOpenSel([]);
-    setReveal({ ids, newIds: ids.filter((id) => !state.owned[id]) });
-  };
-  // ひらく子を選ぶ（押すと選ぶ、もう一度押すと外す。いっぱいのときは、いちばん前に選んだ子を外して入れかえる）
-  const toggleOpen = (id: string) => {
-    setOpenSel((cur) => {
-      const now = cur.filter((x) => unopened.includes(x));
-      if (now.includes(id)) return now.filter((x) => x !== id);
-      return [...now, id].slice(-need);
-    });
-  };
-  // 選んだ子を、いっしょにひらく。ひらく前に、かならず確認する（ひらく数には限りがあり、取り消せないため）
-  const askOpenAll = () => {
-    if (chosen.length !== need || need < 1) return;
-    confirm(
-      need === 1 ? 'この子をひらきますか？' : `この${need}匹をひらきますか？`,
-      `ひらいた子の中から、1匹を無料で迎えられます。ひらいたあとは、選びなおせません。`,
-      'ひらく',
-      () => { if (g.openCandidates(day, chosen)) startReveal(chosen); },
-      { pic: MYSTERY, picCount: need },
-    );
-  };
-  // ひらける数を使い切ったあとに、まだひらいていない子を押したとき
-  const askExtra = () => {
-    notice('もうひらけません', hasFree ? '無料のお迎えのあとは、新しくひらけません。あしたの出会いを待ってね。' : '今日ひらける数を使い切りました。');
-  };
   const pickSelected = async () => {
     if (!sel) return;
     if (!hasFree) g.pickFree(day, sel);
@@ -253,13 +205,12 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
         </Slice>
       )}
 
-      {/* いまできることを1行で。ひらける数が残っていれば、それも出す */}
+      {/* いまできることを1行で */}
       <TourAnchor id="deai-hero" style={s.hero}>
         <Card skin="white" style={s.heroNote}>
           <T w="x" size={16} style={{ textAlign: 'center' }}>
             {empty ? `${day === todayKey ? '今日' : 'きのう'}は出会える子がいません` : hasFree ? '無料のお迎えが完了しました' : '1匹を無料でお迎え'}
           </T>
-          {!empty && picking && <T w="b" size={12} color={C.accent} style={{ textAlign: 'center' }}>{`気になる子を${need}匹えらんでね（${chosen.length}/${need}）`}</T>}
           {/* 迎え終えたら、次にいつ来ればよいかだけ伝える（20時に届くことは、通知と毎日の習慣で分かる） */}
           {hasFree && day === todayKey && <T w="b" size={12} color={C.sub} style={{ textAlign: 'center' }}>次の出会いは、{nextWord}の20時に届きます</T>}
         </Card>
@@ -275,37 +226,12 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
 
       <TourAnchor id="deai-grid" style={s.grid}>
         {rec.candidates.map((id, i) => {
-          if (!isOpened(id)) {
-            const mine = picking && chosen.includes(id); // いま、ひらく子として選んでいる
-            const openable = picking;
-            return (
-              <Tap
-                key={id}
-                style={{ width: colW, opacity: openable ? 1 : 0.55 }}
-                onPress={() => (picking ? toggleOpen(id) : askExtra())}
-                accessibilityLabel={picking ? (mine ? 'ひらく子に選んでいる。タップで外す' : 'まだひらいていない子。タップでひらく子に選ぶ') : 'まだひらけない子'}
-                accessibilityState={{ selected: mine }}
-              >
-                <View style={{ alignItems: 'center', height: colW * 0.95, justifyContent: 'flex-end', zIndex: 2 }}>
-                  {mine && <Pic name="cat/halo-select" width={colW * 1.1} style={{ position: 'absolute', bottom: -colW * 0.08 }} />}
-                  <Bobbing delay={i * 180}>
-                    <Pic name={mine ? 'deai/fukuro-picked' : MYSTERY} width={colW * 0.82} />
-                  </Bobbing>
-                </View>
-                <View style={s.badgeRow}><View style={{ height: 24 }} /></View>
-                <Card skin={mine ? 'selected' : 'white'} style={s.candCard}>
-                  <T w="x" size={13}>？？？</T>
-                  <Slice name="badge/owned-count" style={s.cost}>
-                    <T w="x" size={11} color={openable ? C.accent : C.sub}>{picking ? (mine ? 'ひらく！' : 'えらぶ') : 'ひらけません'}</T>
-                  </Slice>
-                </Card>
-              </Tap>
-            );
-          }
           const cat = CAT_BY_ID[id];
           const picked = isPicked(id);
+          const own = state.owned[id];
+          const ownLabel = own ? `所持×${own.count}` : '未所持';
           return (
-            <Tap key={id} style={{ width: colW }} disabled={picked} onPress={() => setSel(sel === id ? null : id)} accessibilityLabel={cat.name}>
+            <Tap key={id} style={{ width: colW }} disabled={picked} onPress={() => setSel(sel === id ? null : id)} accessibilityLabel={`${cat.name}、${ownLabel}`}>
               <View style={{ alignItems: 'center', height: colW * 0.95, justifyContent: 'flex-end', zIndex: 2 }}>
                 {sel === id && <Pic name="cat/halo-select" width={colW * 1.1} style={{ position: 'absolute', bottom: -colW * 0.08 }} />}
                 <Bobbing delay={i * 180}>
@@ -315,6 +241,10 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
               </View>
               <View style={s.badgeRow}><RarityBadge cat={cat} /></View>
               <Card skin={sel === id ? 'selected' : 'white'} style={s.candCard}>
+                {/* 迎える子を選ぶ前に、持っている子かどうかを見分けられるようにする */}
+                <Slice name={own ? 'badge/unlinked' : 'badge/linked'} style={s.ownTag}>
+                  <T w="x" size={10} color={own ? C.ink : '#fff'}>{ownLabel}</T>
+                </Slice>
                 {/* 長い名前（「〜モビー」など）は、3列のときに末尾が切れないよう少し小さくする */}
                 <T w="x" size={cols < 3 ? 13 : 11} numberOfLines={2} style={{ textAlign: 'center', minHeight: cols < 3 ? 0 : 28 }}>{cat.name}</T>
                 {/* 誰をいくらで迎えるかを、押す前に見せる */}
@@ -349,16 +279,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
           </Card>
         )}
 
-        {picking && (
-          <ImgButton
-            label={chosen.length === need ? (need === 1 ? 'この子をひらく' : `この${need}匹をひらく`) : `ひらく子を${need}匹えらんでね（${chosen.length}/${need}）`}
-            disabled={chosen.length !== need}
-            height={compact ? 44 : 50}
-            icon="icon/paw"
-            onPress={askOpenAll}
-          />
-        )}
-        {!hasFree && !picking && (
+        {!hasFree && (
           <ImgButton
             label={selCat ? '無料でお迎えする' : '迎える子をえらんでね'}
             disabled={!selCat}
@@ -392,7 +313,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
 
       <Overlay visible={!!welcome} onRequestClose={() => setWelcome(null)}>
         <View style={s.overlay}>
-          {/* ひらく演出と同じ暗幕（後ろの画面が透けて、光が埋もれないように） */}
+          {/* 濃い暗幕（後ろの画面が透けて、光が埋もれないように） */}
           {UI['deai/reveal-dim'] ? <Stretch name="deai/reveal-dim" style={StyleSheet.absoluteFill} /> : <Stretch name="bg/overlay-dim" style={StyleSheet.absoluteFill} />}
           {welcome && (
             <WelcomeFx
@@ -413,16 +334,6 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
           )}
         </View>
       </Overlay>
-
-      <RevealOverlay
-        ids={reveal?.ids ?? null}
-        reasons={rec.reasons}
-        newIds={reveal?.newIds ?? []}
-        onClose={() => {
-          if (reveal?.ids.length === 1) setSel(reveal.ids[0]); // 1匹だけひらいたときは、その子を選んだ状態で戻る
-          setReveal(null);
-        }}
-      />
 
       <Overlay visible={!!detail} onRequestClose={() => setDetail(null)}>
         <Tap style={s.overlay} onPress={() => setDetail(null)}>
@@ -479,6 +390,7 @@ const s = StyleSheet.create({
   hero: { alignItems: 'stretch', paddingTop: 6, paddingHorizontal: 16 },
   heroNote: { paddingVertical: 8, paddingHorizontal: 14, gap: 2 },
   cost: { alignSelf: 'center', marginTop: 4, height: 22, minWidth: 74, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  ownTag: { alignSelf: 'center', marginTop: 3, marginBottom: 2, height: 22, minWidth: 64, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   selInfo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 12 },
   selInfoCompact: { paddingVertical: 3 },
   shopRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

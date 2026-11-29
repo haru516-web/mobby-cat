@@ -51,8 +51,6 @@ export function nextEncounterMisses(previous: Record<string, number>, eligible: 
   return next;
 }
 
-export const hasRarePresence = (eligible: string[], opened: string[]) => eligible.some((id) => isRareEncounter(id) && !opened.includes(id));
-
 export function encounterComposition(ids: string[]): string {
   const counts = new Map<string, number>();
   for (const id of ids) {

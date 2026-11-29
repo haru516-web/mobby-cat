@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { HINTS, upcoming } from '../../core/conditions';
-import { openedOf, useGame } from '../../core/game';
+import { useGame } from '../../core/game';
 import { C, CAT_BY_ID, CatImage, T } from '../../ui/base';
 import { Card, Well, Tap } from '../../ui/kit';
 import { Pic, Slice } from '../../ui/Slice';
@@ -64,13 +64,12 @@ export default function NoticeScreen({ onClose, initialTab = 'notice' }: { onClo
           (days.length ? (
             days.map((k) => {
               const r = state.days[k];
-              const seen = openedOf(r);
               const picked = [r.freePick, ...r.extraPicks].filter(Boolean) as string[];
               return (
                 <Card key={k} skin="white" style={{ gap: 6 }}>
                   <T w="x" size={13}>{fmt(k)} の出会い{k === todayKey ? '（今日）' : ''}</T>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    {seen.map((id) => (
+                    {r.candidates.map((id) => (
                       <View key={id} style={{ width: 64, alignItems: 'center' }}>
                         <Well style={{ width: 60, height: 60 }}><CatImage id={id} size={56} /></Well>
                         {picked.includes(id) && <Pic name="badge/picked-stamp" width={24} style={s.stamp} />}

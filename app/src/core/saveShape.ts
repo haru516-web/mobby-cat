@@ -33,20 +33,17 @@ function owned(v: unknown): Record<string, Owned> | null {
 function day(v: unknown): DayRecord | null {
   if (!isObj(v) || !strList(v.candidates) || !isObj(v.reasons) || !isCount(v.baseCount) || !strList(v.extraPicks)) return null;
   if (v.freePick !== undefined && !isStr(v.freePick)) return null;
-  if (v.opened !== undefined && !strList(v.opened)) return null;
   const reasons: Record<string, string> = {};
   for (const [id, r] of Object.entries(v.reasons)) if (isStr(r)) reasons[id] = r;
-  // 知らない猫は候補から外す（見えている数が変わらないよう、外した分だけ baseCount も減らす）
+  // 知らない猫は候補から外す
   const known = v.candidates.filter((id) => KNOWN.has(id));
-  const droppedVisible = v.candidates.slice(0, v.baseCount).filter((id) => !KNOWN.has(id)).length;
   return {
     candidates: known,
     ...(strList(v.eligible) ? { eligible: v.eligible.filter((id) => KNOWN.has(id)) } : {}),
     reasons,
-    baseCount: Math.max(0, v.baseCount - droppedVisible),
+    baseCount: v.baseCount,
     extraPicks: v.extraPicks,
     ...(v.freePick !== undefined ? { freePick: v.freePick } : {}),
-    ...(v.opened !== undefined ? { opened: v.opened.filter((id) => KNOWN.has(id)) } : {}),
   };
 }
 
