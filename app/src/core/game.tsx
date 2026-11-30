@@ -36,6 +36,8 @@ export type DayRecord = {
   extraPicks: string[];
 };
 export type Notice = { day: string; text: string };
+// 買った分。tickets：残っているお迎え券。buildings：買い足したマンションの棟（無料の1棟は数えない）
+export type PaidWallet = { tickets: number; buildings: number };
 export type GameState = {
   owned: Record<string, Owned>;
   tickets: number;
@@ -69,7 +71,7 @@ export type GameState = {
   inboxRead: number; // 既読にした時点のお知らせ件数
   pendingSpend?: PendingSpend; // 買った分を引く途中の操作（終わると消える。クラウドには預けない）
   spendSalt: string; // 買った分を使う操作の番号に混ぜる、この記録だけの値（記録を消すと変わる。クラウドから戻すと同じ）
-  paid: { tickets: number }; // 買った分の残高の写し（正しい値はサーバー。表示と、使う前の確認に使う。クラウドには預けない）
+  paid: PaidWallet; // 買った分の残高の写し（正しい値はサーバー。表示と、使う前の確認に使う。クラウドには預けない）
   clockSkewMs: number; // 端末の時計とサーバーの時計の差（端末の時刻を進めて先の日の猫に会えないよう、サーバーの時刻で日を決める。クラウドには預けない）
 };
 
@@ -148,7 +150,7 @@ function initial(now: Date): GameState {
     inbox: [],
     inboxRead: 0,
     spendSalt: newSalt(),
-    paid: { tickets: 0 },
+    paid: { tickets: 0, buildings: 0 },
     clockSkewMs: 0,
   };
 }
@@ -160,7 +162,7 @@ export function normalizeSaved(saved: Partial<GameState>, now: Date = new Date()
   // チュートリアルの導入前から遊んでいた人には出さない
   const tutorialDone = saved.tutorialDone ?? starterChosen;
   if (saved.days) singleReasons(saved.days);
-  return retainDays({ ...initial(now), ...saved, starterChosen, tutorialDone, paid: saved.paid ?? initial(now).paid });
+  return retainDays({ ...initial(now), ...saved, starterChosen, tutorialDone, paid: { ...initial(now).paid, ...saved.paid } });
 }
 
 const INBOX_MAX = 50;
@@ -206,7 +208,7 @@ type Ctx = {
   pickFree: (day: string, id: string) => void;
   pickExtra: (day: string, ids: string | string[]) => Promise<boolean>;
   grant: (what: 'ticket', n: number) => void; // 開発用
-  setPaid: (wallet: { tickets: number }) => void;
+  setPaid: (wallet: PaidWallet) => void;
   registerSpender: (fn: Spender | null) => void;
   /** クラウドから戻した記録で、いまの記録を置き換える */
   replaceState: (saved: Partial<GameState>) => boolean;
@@ -218,7 +220,7 @@ type Ctx = {
   toggleFavorite: (id: string) => void;
   chooseStarter: (id: string) => void;
   rerollStarter: () => void;
-  /** room 番目の部屋（0 = 101号室）の slot 番目に猫を置く（null なら空ける）。ほかの場所にいる子とは入れ替える */
+  /** room 番目の部屋（0 = 101号室）の slot 番目に猫を置く（null なら空ける）。持っている数を置ききっていれば、ほかの場所の子と入れ替える */
   placeHomeCat: (room: number, slot: number, id: string | null) => void;
   /** 全部の部屋を、入手した順の並びにもどす */
   resetRooms: () => void;
@@ -244,10 +246,13 @@ type Ctx = {
 export const HOME_SLOTS = ROOM_SIZE;
 // 部屋に出せる、迎えた猫（入手した順 = owned の追加順）。新しい版で迎えた、知らない猫は出さない
 export const roomCatsOf = (s: Pick<GameState, 'owned'>) => Object.keys(s.owned).filter((id) => CATS.some((c) => c.id === id));
-type RoomsSource = Pick<GameState, 'owned' | 'homeSlots'> & Partial<Pick<GameState, 'moreRooms'>>;
+type RoomsSource = Pick<GameState, 'owned' | 'homeSlots'> & Partial<Pick<GameState, 'moreRooms' | 'paid'>>;
+const roomStockOf = (s: Pick<GameState, 'owned'>) => roomCatsOf(s).map((id) => ({ id, count: s.owned[id].count }));
+// 使えるマンションの棟の数（無料の1棟 + 買った分）
+export const buildingCountOf = (s: Partial<Pick<GameState, 'paid'>>) => 1 + (s.paid?.buildings ?? 0);
 // 全部の部屋の並び。自分で選んでいなければ、入手した順に8体ずつ。お気に入りは関係しない
 export function homeRoomsOf(s: RoomsSource): Slots[] {
-  return roomsFrom(roomCatsOf(s), { homeSlots: s.homeSlots, moreRooms: s.moreRooms ?? null });
+  return roomsFrom(roomStockOf(s), { homeSlots: s.homeSlots, moreRooms: s.moreRooms ?? null }, buildingCountOf(s));
 }
 // 101号室の猫（さつえい・コレクション・出会いの画面に出る子は、ここから選ぶ）
 export const homeSlotsOf = (s: RoomsSource): Slots => homeRoomsOf(s)[0];
@@ -556,7 +561,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const grant = useCallback((what: 'ticket', n: number) => {
     setState((s) => (what === 'ticket' ? { ...s, tickets: s.tickets + n } : s));
   }, []);
-  const setPaid = useCallback((wallet: { tickets: number }) => {
+  const setPaid = useCallback((wallet: PaidWallet) => {
     // 消費の確定は stateRef から次の状態を作るので、描画を待たずに、ここにも写す（古い残高で上書きしないため）
     stateRef.current = withPaid(stateRef.current, wallet);
     setState((s) => withPaid(s, wallet));
@@ -607,7 +612,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const placeHomeCat = useCallback(
     (room: number, slot: number, id: string | null) =>
-      setState((s) => ({ ...s, ...placeCat(roomCatsOf(s), { homeSlots: s.homeSlots, moreRooms: s.moreRooms }, room, slot, id) })),
+      setState((s) => ({ ...s, ...placeCat(roomStockOf(s), { homeSlots: s.homeSlots, moreRooms: s.moreRooms }, room, slot, id, buildingCountOf(s)) })),
     [],
   );
   const resetRooms = useCallback(() => setState((s) => ({ ...s, homeSlots: null, moreRooms: null })), []);

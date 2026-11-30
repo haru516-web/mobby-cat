@@ -107,18 +107,25 @@ test('a code on a device whose account owns something is reported, not silently 
   assert.equal(result.localBlocked, true); assert.equal(m.recoveries(), 0);
 });
 test('paidHere protects only a live anonymous account that owns something', async () => {
-  const api = ({ existing = true, profile = { status: 200, data: { appleLinked: false } }, tickets = 0 } = {}) => ({
+  const api = ({ existing = true, profile = { status: 200, data: { appleLinked: false } }, tickets = 0, buildings = 0 } = {}) => ({
     existing: async () => existing ? { userId: 'a', secret: 's' } : null,
-    authedIfAny: async path => path === '/profile' ? profile : path === '/wallet' ? { status: 200, data: { tickets } } : null,
+    authedIfAny: async path => path === '/profile' ? profile : path === '/wallet' ? { status: 200, data: { tickets, buildings } } : null,
   });
   assert.equal(await paidHere(api({ existing: false })), null);
   assert.equal(await paidHere(api()), null);
   assert.equal(await paidHere(api({ profile: null })), 'offline');
   assert.equal(await paidHere(api({ profile: { status: 401, data: null }, tickets: 3 })), null);
   assert.equal(await paidHere(api({ profile: { status: 200, data: { appleLinked: true } }, tickets: 3 })), null);
-  assert.deepEqual(await paidHere(api({ tickets: 3 })), { tickets: 3 });
+  assert.deepEqual(await paidHere(api({ tickets: 3 })), { tickets: 3, buildings: 0 });
+  assert.deepEqual(await paidHere(api({ tickets: 0, buildings: 1 })), { tickets: 0, buildings: 1 });
 });
 test('a spend refused for a lost key is told apart from a lost connection', async () => {
   assert.deepEqual(await spendPaid({ authed: async () => ({ status: 401, data: null }) }, 'tickets', 1, 'id'), { kind: 'signed_out' });
   assert.deepEqual(await spendPaid({ authed: async () => null }, 'tickets', 1, 'id'), { kind: 'offline' });
+});
+
+test('one more building is a purchase like the tickets, priced for the monthly cap', async () => {
+  const { PRODUCTS, isKnownSku } = await import('../src/services/account/products.ts');
+  assert.deepEqual(PRODUCTS.building, { key: 'building', sku: 'com.mobbycat.app.building.1', kind: 'in-app', priceYen: 500, buildings: 1 });
+  assert.equal(isKnownSku('com.mobbycat.app.building.1'), true);
 });

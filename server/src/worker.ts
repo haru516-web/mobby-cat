@@ -114,7 +114,7 @@ function configuredProducts(env: Env): Record<string, ProductDefinition> {
   }
   const validAmount = (amount: number | undefined): boolean => amount === undefined || (Number.isSafeInteger(amount) && amount >= 0);
   for (const [id, product] of Object.entries(products)) {
-    if (!id || !product || !validAmount(product.tickets) || !validAmount(product.priceYen)) throw new HttpError(500, "invalid_product_configuration");
+    if (!id || !product || !validAmount(product.tickets) || !validAmount(product.buildings) || !validAmount(product.priceYen)) throw new HttpError(500, "invalid_product_configuration");
   }
   return products;
 }
@@ -189,7 +189,7 @@ async function handle(request: Request, env: Env, store: Store, now = new Date()
   }
 
   // The transfer code is itself the proof: an independent 256-bit one-time secret issued on the old device.
-  // Consumable-only buyers (tickets) have no purchase Apple would hand back, so this path needs no receipt.
+  // Consumable-only buyers (tickets, buildings) have no purchase Apple would hand back, so this path needs no receipt.
   if (method === "POST" && path === "/auth/recover-with-code") {
     const perMinute = await store.hitRateLimit(`recovercode:minute:${ip}`, Math.floor(now.getTime() / 60_000), 60_000);
     const perDay = await store.hitRateLimit(`recovercode:day:${ip}`, Math.floor(now.getTime() / 86_400_000), 86_400_000);
@@ -337,7 +337,7 @@ async function handle(request: Request, env: Env, store: Store, now = new Date()
     return json({ status: granted ? "verified" : "already_processed" });
   }
 
-  if (method === "GET" && path === "/wallet") return json(await store.wallet(userId));
+  if (method === "GET" && path === "/wallet") return json(await store.wallet(userId, configuredProducts(env)));
 
   if (method === "POST" && path === "/wallet/consume") {
     await limit(store, "consume", userId, 3_600_000, 600, now);
@@ -348,7 +348,7 @@ async function handle(request: Request, env: Env, store: Store, now = new Date()
     const ref = requireString(input.requestId, "missing_request_id", 128);
     const result = await store.consume(userId, input.currency, amount, ref);
     if (result === "short") throw new HttpError(409, "insufficient_balance");
-    return json({ consumed: amount, duplicate: result === "duplicate", remaining: await store.wallet(userId) });
+    return json({ consumed: amount, duplicate: result === "duplicate", remaining: await store.wallet(userId, configuredProducts(env)) });
   }
 
   if (method === "POST" && path === "/profile/age-group") {

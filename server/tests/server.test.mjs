@@ -101,7 +101,7 @@ test("anonymous registration stores only the secret's SHA-256 hash and gives an 
   const [stored] = rows(context, "SELECT secret_hash FROM users WHERE id = ?", user);
   assert.equal(stored.secret_hash, await hashSecret(secret));
   assert.notEqual(stored.secret_hash, secret);
-  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 0 });
+  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 0, buildings: 0 });
   assert.equal((await context.call("GET", "/wallet")).status, 401);
 });
 
@@ -118,10 +118,10 @@ test("a purchase credits its tickets once; replaying it, or a tampered or unknow
   const user = await context.register();
   assert.equal((await purchase(context, root, user, TICKET3, "tx-1")).data.status, "verified");
   assert.equal((await purchase(context, root, user, TICKET3, "tx-1")).data.status, "already_processed");
-  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 3 });
+  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 3, buildings: 0 });
 
   assert.equal((await purchase(context, root, user, TICKET6, "tx-2")).data.status, "verified");
-  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 9 });
+  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 9, buildings: 0 });
 
   assert.equal((await purchase(context, root, user, "com.mobbycat.app.unknown", "tx-3")).status, 400);
   const jws = await signedTransaction(root, { productId: TICKET3, transactionId: "tx-4", appAccountToken: user });
@@ -129,7 +129,7 @@ test("a purchase credits its tickets once; replaying it, or a tampered or unknow
   const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(payload, "base64url")), productId: TICKET6 })).toString("base64url");
   const reply = await context.call("POST", "/purchases/verify", { user, body: { signedTransactionInfo: `${header}.${forged}.${signature}` }, envOverride: withRoot(root) });
   assert.equal(reply.status, 400);
-  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 9 });
+  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 9, buildings: 0 });
 });
 
 test("a purchase must carry the signed-in account's own appAccountToken", async () => {
@@ -139,7 +139,7 @@ test("a purchase must carry the signed-in account's own appAccountToken", async 
   const bob = await context.register();
   assert.equal((await purchase(context, root, alice, TICKET3, "tx-a", { appAccountToken: bob })).status, 403);
   assert.equal((await purchase(context, root, alice, TICKET3, "tx-b", { appAccountToken: undefined })).status, 400);
-  assert.deepEqual((await context.call("GET", "/wallet", { user: bob })).data, { tickets: 0 });
+  assert.deepEqual((await context.call("GET", "/wallet", { user: bob })).data, { tickets: 0, buildings: 0 });
 });
 
 test("purchases are credited by environment: Production only unless Sandbox is switched on", async () => {
@@ -150,7 +150,7 @@ test("purchases are credited by environment: Production only unless Sandbox is s
   assert.equal((await purchase(context, root, user, TICKET3, "pr-1", { environment: "Production" })).data.status, "verified");
   assert.equal((await purchase(context, root, user, TICKET3, "sb-2", { environment: "Sandbox" }, { PURCHASE_ENVIRONMENTS: "Production,Sandbox" })).data.status, "verified");
   assert.equal(rows(context, "SELECT environment FROM purchases WHERE apple_transaction_id = 'sb-2'")[0].environment, "Sandbox");
-  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 6 });
+  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 6, buildings: 0 });
 });
 
 test("two spends with one request id that cross count as a duplicate, not a short balance", async () => {
@@ -179,7 +179,7 @@ test("spending takes from the balance once per request id, and never below zero"
   assert.equal((await spend({ currency: "coins", amount: 1, requestId: "r4" })).status, 400);
   assert.equal((await spend({ currency: "tickets", amount: 0, requestId: "r5" })).status, 400);
   assert.equal((await spend({ currency: "tickets", amount: 1, requestId: "r6" })).data.remaining.tickets, 0);
-  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 0 });
+  assert.deepEqual((await context.call("GET", "/wallet", { user })).data, { tickets: 0, buildings: 0 });
 });
 
 test("a refund takes back only what is unspent, and what was spent is only counted", async () => {
@@ -326,7 +326,7 @@ test("deleting an account needs the confirmation word, removes everything of the
     const column = table === "users" ? "id" : "user_id";
     assert.equal(rows(context, `SELECT 1 FROM ${table} WHERE ${column} = ?`, user).length, 0, table);
   }
-  assert.deepEqual((await context.call("GET", "/wallet", { user: other })).data, { tickets: 3 }, "other accounts are untouched");
+  assert.deepEqual((await context.call("GET", "/wallet", { user: other })).data, { tickets: 3, buildings: 0 }, "other accounts are untouched");
 });
 
 test("deleting an Apple-linked account tells Apple first, and keeps the account when that cannot be done", async () => {
@@ -518,4 +518,21 @@ test("a transfer code alone recovers an account that only bought tickets, once, 
   // a lost response can retry with the same new key, but a different key cannot reuse the code
   assert.equal((await recover()).status, 200);
   assert.equal((await recover({ newSecret: 'z'.repeat(43) })).status, 409);
+});
+
+test("each building bought adds one, any number of times, and a refund takes that one back", async () => {
+  const context = createContext();
+  const root = await selfSignedTestRoot();
+  const user = await context.register();
+  const BUILDING = "com.mobbycat.app.building.1";
+  const wallet = async () => (await context.call("GET", "/wallet", { user })).data;
+  assert.equal((await purchase(context, root, user, BUILDING, "b-1")).data.status, "verified");
+  assert.equal((await purchase(context, root, user, BUILDING, "b-1")).data.status, "already_processed");
+  assert.equal((await purchase(context, root, user, BUILDING, "b-2")).data.status, "verified");
+  assert.deepEqual(await wallet(), { tickets: 0, buildings: 2 });
+  await notify(context, root, "REFUND", { transactionId: "b-1", originalTransactionId: "b-1", productId: BUILDING, appAccountToken: user, purchaseDate: Date.now(), revocationDate: Date.now() });
+  assert.deepEqual(await wallet(), { tickets: 0, buildings: 1 });
+  assert.equal(rows(context, "SELECT * FROM refund_events").length, 0, "nothing was spent, so no shortfall is counted");
+  await notify(context, root, "REFUND_REVERSED", { transactionId: "b-1", originalTransactionId: "b-1", productId: BUILDING, appAccountToken: user, purchaseDate: Date.now() });
+  assert.deepEqual(await wallet(), { tickets: 0, buildings: 2 });
 });

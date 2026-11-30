@@ -4,7 +4,7 @@ import { accountChangeBlocked, applySpend, runSpend, serializedWriter, spendBloc
 
 const record = { candidates: ['a', 'b', 'c', 'd'], reasons: { b: '雨' }, baseCount: 3, freePick: 'a', extraPicks: [] };
 const pending = () => ({ kind: 'extra', day: '2026-10-30', ids: ['b'], id: 'unique-1', currency: 'tickets', fromPaid: 1, fromFree: 0, record: structuredClone(record) });
-const state = () => ({ owned: {}, tickets: 0, days: {}, paid: { tickets: 1 } });
+const state = () => ({ owned: {}, tickets: 0, days: {}, paid: { tickets: 1, buildings: 0 } });
 function harness(s = state()) {
   let current = s, disk = structuredClone(s), calls = 0, failAt = 0, writes = 0, offline = false;
   const debited = new Set();
@@ -111,8 +111,8 @@ test('a lost key keeps the journal and lets the account change go ahead, so the 
 test('the balance the server returned survives the spend that returned it', async () => {
   const h = harness();
   const real = h.spend;
-  h.spend = async (...args) => { const result = await real(...args); h.put(withPaid(h.get(), { tickets: 0 })); return result; };
+  h.spend = async (...args) => { const result = await real(...args); h.put(withPaid(h.get(), { tickets: 0, buildings: 0 })); return result; };
   assert.equal(await runSpend(pending(), h), true);
-  assert.deepEqual(h.get().paid, { tickets: 0 });
-  assert.equal(withPaid(h.get(), { tickets: 0 }), h.get(), 'an unchanged balance keeps the same object');
+  assert.deepEqual(h.get().paid, { tickets: 0, buildings: 0 });
+  assert.equal(withPaid(h.get(), { tickets: 0, buildings: 0 }), h.get(), 'an unchanged balance keeps the same object');
 });

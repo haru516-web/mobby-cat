@@ -124,9 +124,13 @@ export class D1Store implements Store {
     return row?.count ?? 1;
   }
 
-  async wallet(userId: string): Promise<Wallet> {
+  async wallet(userId: string, products: Record<string, ProductDefinition> = {}): Promise<Wallet> {
     const row = await this.db.prepare("SELECT tickets FROM wallet WHERE user_id = ?").bind(userId).first<{ tickets: number }>();
-    return { tickets: row?.tickets ?? 0 };
+    // Buildings are not a balance: they are what the purchases that were not refunded add up to.
+    const bought = await this.db.prepare("SELECT product_id, COUNT(*) AS n FROM purchases WHERE user_id = ? AND revoked_at IS NULL GROUP BY product_id")
+      .bind(userId).all<{ product_id: string; n: number }>();
+    const buildings = (bought.results ?? []).reduce((sum, each) => sum + each.n * (products[each.product_id]?.buildings ?? 0), 0);
+    return { tickets: row?.tickets ?? 0, buildings };
   }
 
   private async hasSpent(userId: string, currency: Currency, ref: string): Promise<boolean> {

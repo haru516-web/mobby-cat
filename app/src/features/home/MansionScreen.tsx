@@ -1,18 +1,20 @@
 import { ComponentRef, useMemo, useRef, useState } from 'react';
 import { Image, NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
+import { useAccount } from '../../core/account';
+import { homeRoomsOf, useGame } from '../../core/game';
 import { useRoomBgs } from '../../core/homeBg';
-import { BUILDING_ROOMS, buildingsOf, catsToOpen, roomCountOf, roomName } from '../../core/rooms';
-import { CATS } from '../../data/catalog';
+import { BUILDING_ROOMS, buildingsOf, roomName } from '../../core/rooms';
+import { PRODUCTS } from '../../services/account/products';
 import { MANSION as M, WINDOW_BGS } from '../../data/mansionArt';
 import { ScreenProps } from '../../navigation';
 import { C, CatImage, T } from '../../ui/base';
-import { Tap, useTabPad } from '../../ui/kit';
+import { ImgButton, Tap, useTabPad } from '../../ui/kit';
 import { Slice } from '../../ui/Slice';
 
-// 下のボタン「マンション」で開く、部屋をえらぶ「にゃこマンション」。下の階から 101・102、201・202… と並び、部屋が増えると建物が上に伸びる。
-// 1棟は BUILDING_ROOMS 部屋までで、その先は隣の棟になる。横にスワイプして棟を移る。
+// 下のボタン「マンション」で開く、部屋をえらぶ「にゃこマンション」。下の階から 101・102、201・202… と並ぶ。
+// 1棟は BUILDING_ROOMS 部屋の3階建てで、いつも全部の階を見せる。住む子がいない部屋は「空室」。横にスワイプして棟を移る。
+// 持っている棟の右どなりに、まだ買っていない棟を1つ見せ、そこからショップで1棟ずつ買い足せる（棟の数に上限はない）。
 // 縦にはスクロールしない。1棟の全体が下のボタンより上に収まるように、低い画面では建物を縮める。
 // 窓を押すと、その部屋がホームのタブに表示される。
 // 建物は画像部品（data/mansionArt.ts）を、上から屋根・階・土台の順に積んで組み立てる
@@ -25,13 +27,13 @@ const GARDEN_MIN = 8; // 画面が低いときは、庭をここまで詰める
 const PLATE_FULL = 323; // 名札の文字を元の大きさで出せる建物の幅
 const SOIL_MORE = 300; // 庭の下に足りないぶんの土（部品の座標）
 const GAP = 4; // 棟と棟の間
-const MAX_ROOMS = roomCountOf(CATS.length); // 全部の猫を迎えたときの部屋の数
 
-export default function MansionScreen({ go, width: screenW }: ScreenProps) {
+export default function MansionScreen({ go, openShop, width: screenW }: ScreenProps) {
   const { state, setHomeRoom } = useGame();
-  const rooms = useMemo(() => homeRoomsOf(state), [state.owned, state.homeSlots, state.moreRooms]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { prices } = useAccount();
+  const price = prices[PRODUCTS.building.sku] ?? `¥${PRODUCTS.building.priceYen}`;
+  const rooms = useMemo(() => homeRoomsOf(state), [state.owned, state.homeSlots, state.moreRooms, state.paid?.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = Math.min(state.homeRoom, rooms.length - 1); // ホームに表示中の部屋
-  const cats = roomCatsOf(state).length;
   const bgOf = useRoomBgs();
   const pad = useTabPad(); // 下のボタンに隠れる高さ
   const insets = useSafeAreaInsets();
@@ -49,11 +51,11 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
   const k = width / M.width; // 部品の座標を画面の大きさにする倍率
   const plateK = Math.min(1, width / PLATE_FULL); // 建物を縮めたときは、名札の中身も縮める
   const floorH = M.floor.h * k;
-  const buildings = buildingsOf(rooms.length, MAX_ROOMS);
+  const buildings = buildingsOf(rooms.length / BUILDING_ROOMS);
   const gardenH = Math.max(GARDEN_MIN, Math.min(GARDEN, viewH - TOP - pad - tall * k));
   const baseAreaH = Math.max(M.base.h * k, M.base.contact * k + gardenH + pad); // 土台と、その下の庭の高さ
   const heightOf = (floors: number) => M.roof.eave * k + floors * floorH + baseAreaH;
-  const rowH = heightOf(Math.max(...buildings.map((b) => b.floors))); // 棟は下をそろえて並べる
+  const rowH = heightOf(FLOORS);
   const onPage = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     page.current = Math.max(0, Math.min(buildings.length - 1, Math.round(e.nativeEvent.contentOffset.x / pitch)));
   };
@@ -69,17 +71,15 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
     </Slice>
   );
 
-  const room = (i: number, start: number) => {
+  const room = (i: number) => {
     const slot = at(M.room.x[i % 2], M.room.y, M.room.w, M.room.h);
     if (i >= rooms.length) {
-      // 鍵の窓は、次に開く部屋と、まだ先の棟の最初の部屋。ほかは、階の壁をそのまま見せる
-      if (i >= MAX_ROOMS || (i !== rooms.length && i !== start)) return null;
-      const left = catsToOpen(i, cats);
+      // まだ買っていない棟。どの窓を押してもショップが開く
       return (
-        <View key={i} style={slot} accessible accessibilityLabel={`${roomName(i)}号室。あと${left}匹で開きます`}>
+        <Tap key={i} style={slot} onPress={openShop} accessibilityLabel={`${roomName(i)}号室。棟を買い足すと使えます`}>
           <Image source={M.locked} resizeMode="stretch" style={at(0, 0, M.room.w, M.room.windowH)} />
-          {plate(i, <T w="x" size={12 * plateK} color={C.accent}>あと{left}匹</T>)}
-        </View>
+          {plate(i, <T w="x" size={12 * plateK} color={C.sub}>未開放</T>)}
+        </Tap>
       );
     }
     const members = rooms[i].filter((id): id is string => !!id);
@@ -87,11 +87,18 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
     const inset = M.frame.inset;
     const catSize = Math.min(M.room.windowH * 0.55, (M.room.w - inset * 2) / WINDOW_CATS) * k; // 3匹が窓に収まる大きさ
     return (
-      <Tap key={i} style={slot} onPress={() => { setHomeRoom(i); go('home'); }} accessibilityLabel={`${roomName(i)}号室。${members.length}匹${here ? '。表示中' : ''}`}>
+      <Tap key={i} style={slot} onPress={() => { setHomeRoom(i); go('home'); }} accessibilityLabel={`${roomName(i)}号室。${members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
         <Image source={WINDOW_BGS[bgOf(i).id]} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
         <View style={[at(inset, 0, M.room.w - inset * 2, M.room.windowH - inset - 6), s.members]}>
-          {members.slice(0, WINDOW_CATS).map((id) => <CatImage key={id} id={id} size={catSize} />)}
+          {members.slice(0, WINDOW_CATS).map((id, n) => <CatImage key={`${n}-${id}`} id={id} size={catSize} />)}
         </View>
+        {members.length === 0 && (
+          <View style={[at(0, 0, M.room.w, M.room.windowH), s.center]}>
+            <Slice name="panel/pill-info" style={[s.sign, { width: 260 * k, height: 96 * k }]}>
+              <T w="x" size={14 * plateK} color={C.sub}>空室</T>
+            </Slice>
+          </View>
+        )}
         <Image source={M.frame.src} resizeMode="stretch" style={at(0, 0, M.room.w, M.room.windowH)} />
         {plate(i, here && (
           <View style={{ width: 200 * k, height: 60 * k, alignItems: 'center', justifyContent: 'center' }}>
@@ -137,21 +144,31 @@ export default function MansionScreen({ go, width: screenW }: ScreenProps) {
   };
 
   // 1棟ぶん。上から屋根・階・土台
-  const building = ({ start, floors }: { start: number; floors: number }, b: number) => (
+  const building = ({ start, locked }: { start: number; locked: boolean }, b: number) => (
     <View key={start} style={{ width, marginLeft: b ? GAP : 0 }}>
       {/* 屋根。下の透明な部分は、いちばん上の階に重ねる */}
       <View style={{ width, height: M.roof.eave * k, zIndex: 1, pointerEvents: 'none' }}>
         <Image source={M.roof.src} resizeMode="stretch" style={at(0, 0, M.width, M.roof.h)} />
       </View>
       {/* 上の階から順に積む */}
-      {Array.from({ length: floors }, (_, n) => floors - 1 - n).map((floor) => (
+      {Array.from({ length: FLOORS }, (_, n) => FLOORS - 1 - n).map((floor) => (
         <View key={floor} style={{ width, height: floorH }}>
           {/* 階どうしのすき間に線が出ないよう、1px だけ重ねる */}
           <Image source={M.floor.src} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width, height: floorH + 1 }} />
-          {room(start + floor * 2, start)}
-          {room(start + floor * 2 + 1, start)}
+          {room(start + floor * 2)}
+          {room(start + floor * 2 + 1)}
         </View>
       ))}
+      {/* 買い足せる棟には、まん中の階に値段の看板を重ねる */}
+      {locked && (
+        <View style={[s.offer, { top: M.roof.eave * k + floorH * 0.5, height: floorH * 2, pointerEvents: 'box-none' }]}>
+          <Slice name="panel/card-cream" style={[s.offerCard, { width: width * 0.74 }]}>
+            <T w="x" size={15 * plateK}>{b + 1}棟目</T>
+            <T w="b" size={11 * plateK} color={C.sub} style={s.offerText}>お部屋が{BUILDING_ROOMS}つ増えます</T>
+            <ImgButton label={`${price}で増やす`} height={40 * plateK} fontSize={13 * plateK} onPress={openShop} style={s.offerButton} />
+          </Slice>
+        </View>
+      )}
       {/* 土台。灯籠と植え込みは土台の手前に重ねる。棟の間には、境目に1つ置く */}
       <View style={{ width, height: baseAreaH }}>
         <Image source={M.base.src} resizeMode="stretch" style={at(0, 0, M.width, M.base.h)} />
@@ -215,6 +232,12 @@ const s = StyleSheet.create({
   flip: { transform: [{ scaleX: -1 }] },
   members: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-end' },
   here: { position: 'absolute', borderWidth: 3, borderColor: C.accent },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  sign: { alignItems: 'center', justifyContent: 'center' },
+  offer: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
+  offerCard: { alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, gap: 4 },
+  offerText: { textAlign: 'center' },
+  offerButton: { alignSelf: 'stretch', marginTop: 4 },
   navShade: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: 'rgba(255, 244, 230, 0.78)', pointerEvents: 'none' },
   plate: { flexDirection: 'row', alignItems: 'center' }, // 左右の端には飾りがあるので、内側に余白を取る
 });

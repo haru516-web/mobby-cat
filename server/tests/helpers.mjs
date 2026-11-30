@@ -6,7 +6,8 @@ export const BUNDLE_ID = "com.mobbycat.app";
 
 export const PRODUCTS = {
   "com.mobbycat.app.ticket.3": { tickets: 3, priceYen: 320 },
-  "com.mobbycat.app.ticket.6": { tickets: 6, priceYen: 640 }
+  "com.mobbycat.app.ticket.6": { tickets: 6, priceYen: 640 },
+  "com.mobbycat.app.building.1": { buildings: 1, priceYen: 500 }
 };
 
 export const baseEnv = {

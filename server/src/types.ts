@@ -44,6 +44,8 @@ export type Currency = "tickets";
 export interface ProductDefinition {
   /** お迎え券 credited by a one-time purchase. */
   tickets?: number;
+  /** Mansion buildings (6 rooms each) added by a one-time purchase. They are counted from the purchases, never spent. */
+  buildings?: number;
   /** Price in yen, used for the monthly spending cap of younger players. */
   priceYen?: number;
 }
@@ -78,6 +80,8 @@ export interface CloudSave {
 
 export interface Wallet {
   tickets: number;
+  /** Buildings bought and not refunded (the free first building is not counted). */
+  buildings: number;
 }
 
 /** What an hourly clean-up did: a growing `expiredLeft` (or the limit reached) means it is behind. */
@@ -120,7 +124,7 @@ export interface Store {
   purchasedProducts(userId: string, from: string, to: string): Promise<{ productId: string; priceYen: number | null }[]>;
   /** Count one call in this window (`window` is the number of the `windowMs`-long period); the counter expires two periods after it started. */
   hitRateLimit(key: string, window: number, windowMs: number): Promise<number>;
-  wallet(userId: string): Promise<Wallet>;
+  wallet(userId: string, products?: Record<string, ProductDefinition>): Promise<Wallet>;
   /** Spend `amount` of a currency once for this `ref`. "duplicate" when this `ref` was already spent (a retry after a lost answer), "short" when the balance is not enough. */
   consume(userId: string, currency: Currency, amount: number, ref: string): Promise<"ok" | "duplicate" | "short">;
   /** Record a purchase and credit a one-time product. False when this transaction was already recorded (or already refunded). Safe to repeat. */

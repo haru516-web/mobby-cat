@@ -176,7 +176,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     lastRefresh.current = Date.now();
     const creds = await server.existing();
     // 鍵が無い（バックアップから戻した端末など）。残高の写しは、もう確かめられないので残さない
-    if (!creds) { setLinked(false); gRef.current.setPaid({ tickets: 0 }); return; }
+    if (!creds) { setLinked(false); gRef.current.setPaid({ tickets: 0, buildings: 0 }); return; }
     const profile = await server.raw('/profile', { method: 'GET', auth: creds });
     if (profile === null) return; // つながらない：前回の写しのまま
     if (profile.status === 401) { setSignedOut(true); return; }
@@ -374,7 +374,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       setCloud('off');
       setAgeGroupState(null);
       stopRetry();
-      gRef.current.setPaid({ tickets: 0 });
+      gRef.current.setPaid({ tickets: 0, buildings: 0 });
     }, undefined);
   }, []);
 

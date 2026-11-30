@@ -87,6 +87,7 @@ App Store Connect → マイApp → 新規App。プラットフォーム iOS、�
 |---|---|---|---|
 | お迎え券 1 枚 | 消耗型 | `com.mobbycat.app.ticket.1` | ¥200 |
 | お迎え券 6 枚 | 消耗型 | `com.mobbycat.app.ticket.6` | ¥1,000 |
+| マンション 1棟追加（2026-11-29 追加） | 消耗型 | `com.mobbycat.app.building.1` | ¥500 |
 
 - 価格は、App Store Connect で選べる価格帯にあるか確認する（mobidou では ¥250 が選べなかった）。
 - 各商品に、表示名・説明・審査用のスクリーンショットが要る。

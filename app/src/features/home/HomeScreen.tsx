@@ -109,7 +109,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const bgOf = useRoomBgs();
   const bleed = Math.max(0, (useWindowDimensions().width - width) / 2); // 画面が幅の上限より広いとき、背景だけは端まで敷く
 
-  const rooms = useMemo(() => homeRoomsOf(state), [state.owned, state.homeSlots, state.moreRooms]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rooms = useMemo(() => homeRoomsOf(state), [state.owned, state.homeSlots, state.moreRooms, state.paid?.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
   const room = Math.min(state.homeRoom, rooms.length - 1); // 表示中の部屋
   const roomSlots = rooms[room];
   const bg = bgOf(room);
@@ -120,12 +120,13 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const [roomPos, setRoomPos] = useState({ x: 0, y: 0 });
   const [rootSize, setRootSize] = useState({ w: width, h: 0 });
   const placed = useMemo(() => layoutHome(roomSlots, width, roomH, Math.max(CAT_TOP, SIDE_BOTTOM / roomH), extentOf, (id) => footStill(id)[0], shapeOf), [roomSlots, width, roomH]);
-  const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, acts: placed[i].acts }] : [])));
+  const slotKey = (id: string, i: number) => `${i}-${id}`; // 同じ子が2匹いても、場所ごとに見分ける
+  const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, key: slotKey(id, i), acts: placed[i].acts }] : [])));
   // たまに出る「肉球で画面を覆う」：動いている猫のうち cover の子（同時に1匹だけ）を、画面全体に重ねて描く
   const [coverReady, setCoverReady] = useState(false);
   const coverEntry = [...roll.active].find(([, a]) => a.kind === 'cover');
-  const cover = coverEntry ? { id: coverEntry[0], run: coverEntry[1].run } : undefined;
-  const coverIdx = cover ? roomSlots.indexOf(cover.id) : -1;
+  const coverIdx = coverEntry ? roomSlots.findIndex((id, i) => !!id && slotKey(id, i) === coverEntry[0]) : -1;
+  const cover = coverEntry && coverIdx >= 0 ? { key: coverEntry[0], id: roomSlots[coverIdx]!, run: coverEntry[1].run } : undefined;
   // 通知の「これから」の、いちばん近い予告（暦や月で決まる特別な猫）
   const next = useMemo(() => upcoming(todayKey, 30, state.birthday)[0], [todayKey, state.birthday]);
   const nextCat = next?.cats[0];
@@ -178,8 +179,8 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           if (!id) return null;
           const pl = placed[i];
           return (
-            <View key={id} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: Math.round(pl.foot) }}>
-              <RoomCat id={id} size={pl.size} delay={i * 260} act={roll.active.get(id)} covered={coverReady && cover?.id === id} onRollDone={() => roll.done(id)} onPet={pet} />
+            <View key={slotKey(id, i)} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: Math.round(pl.foot) }}>
+              <RoomCat id={id} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} onPet={pet} />
             </View>
           );
         })}
@@ -236,7 +237,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         rootW={rootSize.w}
         rootH={rootSize.h}
         onReady={() => setCoverReady(true)}
-        onDone={() => { setCoverReady(false); roll.done(cover.id); }}
+        onDone={() => { setCoverReady(false); roll.done(cover.key); }}
       />
     )}
     <HomeSelect visible={selecting} onClose={() => setSelecting(false)} width={width} room={room} />
