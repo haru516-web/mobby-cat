@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useAccount } from '../../core/account';
 import { buildingCountOf, ticketsOf, useGame } from '../../core/game';
+import { BUILDING_ROOMS } from '../../core/rooms';
 import { EULA_URL, PRIVACY_URL } from '../../data/appInfo';
 import { notice } from '../../services/dialog';
 import type { AgeGroup, BuyOutcome } from '../../services/account/purchase';
@@ -11,7 +12,9 @@ import { useConfirm } from '../../ui/ConfirmPopup';
 import { Card, Icon, ImgButton, Tap, withSfx } from '../../ui/kit';
 import { Popup } from '../../ui/Popup';
 import { Pic } from '../../ui/Slice';
+import BuildingArt from '../home/BuildingArt';
 import { AgePopup } from './AgePopup';
+import TicketArt from './TicketArt';
 
 // 売る商品。価格は設計書（docs/game-design.md 4.3）のとおり。実際に請求される金額は、App Store が表示する価格。
 // 売るのは、お迎え券と、マンションの追加の棟。
@@ -153,7 +156,16 @@ export default function ShopScreen({ onClose }: { onClose: () => void }) {
               label={priceOf(it.key, it.yen)}
               height={40}
               disabled={busy}
-              onPress={() => confirm(`${it.name}を購入しますか？`, `${priceOf(it.key, it.yen)}です。`, '購入する', () => void purchase(it.key))}
+              onPress={() => {
+                // 何が増えるのかを、絵と文で見せる
+                const tickets = PRODUCTS[it.key].tickets;
+                const what = tickets ? `今日の候補から好きな猫を、
+券1枚につき1匹、追加で迎えられます。` : `3階建て・${BUILDING_ROOMS}部屋の棟が1つ増えます。`;
+                confirm(`${it.name}を
+購入しますか？`, `${what}
+${priceOf(it.key, it.yen)}です。`, '購入する', () => void purchase(it.key),
+                  tickets ? { picture: <TicketArt count={tickets} /> } : { picture: <BuildingArt start={buildingCountOf(state) * BUILDING_ROOMS} />, heightRatio: 0.72 });
+              }}
               style={{ width: 100 }}
             />
           </Card>

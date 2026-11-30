@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Bobbing, C, CatImage, T } from './base';
 import { ImgButton, Tap } from './kit';
 import { Popup } from './Popup';
@@ -11,6 +11,8 @@ export type ConfirmOpts = {
   catId?: string; // 対象の猫を大きく見せる
   catIds?: string[]; // 複数（まとめて迎えるとき）。先頭の3匹まで並べる
   silhouette?: boolean; // 猫の形だけ見せる
+  picture?: ReactNode; // 猫のほかの対象（買う券やマンション）の絵。空きいっぱいに置く
+  heightRatio?: number; // 絵が大きいときの、ポップの高さ（画面に対する割合）
   skin?: 'primary-orange' | 'primary-green'; // 決定ボタンの色
   cancelLabel?: string;
 };
@@ -29,7 +31,7 @@ export function useConfirm() {
 
   const cats = shown?.catIds?.slice(0, 3) ?? (shown?.catId ? [shown.catId] : []);
   const big = cats.length === 1;
-  const withArt = !!cats.length;
+  const withArt = !!cats.length || !!shown?.picture;
   const art = shown && (
     <>
       {!!cats.length && (
@@ -41,24 +43,26 @@ export function useConfirm() {
           ))}
         </View>
       )}
+      {shown.picture}
     </>
   );
   const element = (
-    <Popup visible={!!spec} onClose={close} maxWidth={340} heightRatio={withArt ? 0.64 : 0.5}>
+    <Popup visible={!!spec} onClose={close} maxWidth={340} heightRatio={shown?.heightRatio ?? (withArt ? 0.64 : 0.5)}>
       {shown && (
         <View style={{ flex: 1, padding: 18, alignItems: 'center', justifyContent: withArt ? 'flex-start' : 'center', gap: 8 }}>
           <Tap onPress={close} accessibilityLabel="閉じる" style={{ position: 'absolute', right: 10, top: 10, zIndex: 2 }}>
             <Pic name="button/close-round" height={36} />
           </Tap>
           {/* 猫は、見出しとボタンのあいだの空きの中央に置く。カード全体の中央に見える */}
-          {withArt && <T w="x" size={18} style={{ textAlign: 'center', marginTop: 22 }}>{shown.title}</T>}
+          {/* 見出しは、右上の閉じるボタンに重ならないよう、左右を空ける */}
+          {withArt && <T w="x" size={18} style={[s.title, { marginTop: 22 }]}>{shown.title}</T>}
           {withArt && <View style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>{art}</View>}
           {withArt && !!shown.message && (
             <ScrollView style={{ flexGrow: 0, flexShrink: 1, maxHeight: 96, alignSelf: 'stretch' }} showsVerticalScrollIndicator={false}>
               <T w="m" size={12} color={C.sub} style={{ textAlign: 'center', lineHeight: 18 }}>{shown.message}</T>
             </ScrollView>
           )}
-          {!withArt && <T w="x" size={18} style={{ textAlign: 'center' }}>{shown.title}</T>}
+          {!withArt && <T w="x" size={18} style={s.title}>{shown.title}</T>}
           {!withArt && !!shown.message && (
             // 長い説明（自動更新の案内など）は、中でスクロールできる。ボタンは、いつも見える
             <ScrollView style={{ flexShrink: 1, alignSelf: 'stretch' }} showsVerticalScrollIndicator={false}>
@@ -85,3 +89,7 @@ export function useConfirm() {
   );
   return [confirm, element] as const;
 }
+
+const s = StyleSheet.create({
+  title: { textAlign: 'center', alignSelf: 'stretch', paddingHorizontal: 32 },
+});
