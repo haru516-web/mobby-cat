@@ -1,9 +1,9 @@
 {
   "scope": "Metro.buildGraph; dev=false; no bundle serialization, native build or service request",
-  "inputHash": "53d2a00b4c0f97f8c0554da3f4f720c8736a535322b292b070e09cc29231d1be",
+  "inputHash": "5f2541b878930a506497473760ce1c5fa7c9696f4b4923a65ee68e3837467dd0",
   "platforms": {
     "ios": {
-      "moduleCount": 3308,
+      "moduleCount": 3312,
       "packages": [
         {
           "name": "@babel/runtime",
@@ -159,6 +159,11 @@
           "name": "expo-status-bar",
           "version": "58.0.5",
           "path": "app/node_modules/expo-status-bar"
+        },
+        {
+          "name": "expo-store-review",
+          "version": "58.0.3",
+          "path": "app/node_modules/expo-store-review"
         },
         {
           "name": "flow-enums-runtime",
@@ -248,7 +253,7 @@
       ]
     },
     "android": {
-      "moduleCount": 3308,
+      "moduleCount": 3312,
       "packages": [
         {
           "name": "@babel/runtime",
@@ -404,6 +409,11 @@
           "name": "expo-status-bar",
           "version": "58.0.5",
           "path": "app/node_modules/expo-status-bar"
+        },
+        {
+          "name": "expo-store-review",
+          "version": "58.0.3",
+          "path": "app/node_modules/expo-store-review"
         },
         {
           "name": "flow-enums-runtime",

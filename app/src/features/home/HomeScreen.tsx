@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { shouldAskReview } from '../../core/reviewPrompt';
+import { askReview } from '../../services/review';
 import { Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRoomBgs } from '../../core/homeBg';
 import { homeBgOf } from '../../data/homeBg';
@@ -114,6 +116,13 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const roomSlots = rooms[room];
   const bg = bgOf(room);
   const [selecting, setSelecting] = useState(false);
+  // 3日以上たち、3体以上迎えていたら、ホームでレビューをお願いする（回数と間隔は services/review.ts が見る）（落ち着いてから出すため少し待つ）
+  const reviewDue = shouldAskReview(state, todayKey);
+  useEffect(() => {
+    if (!reviewDue) return;
+    const t = setTimeout(() => { askReview(); }, 4000);
+    return () => clearTimeout(t);
+  }, [reviewDue]);
   // ホームはスクロールしない（もび道と同じ）。見出しと下のカードの残りの高さを、ぜんぶ部屋に回す（flex）。
   // 低い端末では部屋が低く、縦に長い端末では高くなる。猫の位置は、部屋の高さ（roomH）に対する割合で決める
   const [roomH, setRoomH] = useState(width * 1.25);

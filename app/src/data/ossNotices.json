@@ -3583,6 +3583,20 @@
       ]
     },
     {
+      "name": "expo-store-review",
+      "version": "58.0.3",
+      "license": "MIT",
+      "copyrights": [
+        "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+      ],
+      "documents": [
+        {
+          "source": "LICENSE",
+          "id": "dcdd5bec314a2c06621a42d529b6c1e6705301c076bb641fff909129fbca8897"
+        }
+      ]
+    },
+    {
       "name": "expo-updates-interface",
       "version": "58.0.1",
       "license": "MIT",
