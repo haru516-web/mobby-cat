@@ -16,6 +16,8 @@ dist/
 /tools/
 /.worktrees/
 /.claude/
+# データベースのバックアップ（利用者の情報が入るので送らない）
+/tmp-backup/
 
 # app/.gitignore と同じ（鍵や証明書を送らないため）
 web-build/
