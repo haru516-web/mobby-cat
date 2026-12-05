@@ -94,16 +94,20 @@ export function ActSprite({ id, kind, size, stepMs, once, onReady, onPose, onDon
 // すぐ別の子が始める（開いている間は常にどれか1匹は動く）
 // acts を指定した猫は、その動きだけを再生する（まわりの猫に重なる動きを、配置の側で外す）。肉球カバーは画面全体の演出なので、いつでも出す。
 // key は場所の名前。同じ子が2匹いても、1匹ずつ別に動く（active と done は key でやりとりする。省くと id）
-export function useRollDirector(cats: { id: string; key?: string; acts?: string[] }[]): { active: Map<string, { run: number; kind: CatAction }>; done: (key: string) => void } {
+// loop を付けた猫（タワー・座布団などで寝ている子）は、すき間なく、寝る（鼻ちょうちん）とごろごろをずっとくり返す（立ち姿を見せない）。
+// play(key, kind) は、タップなどで、その場でその動きをさせる（いま動いている間は無視）
+export function useRollDirector(cats: { id: string; key?: string; acts?: string[]; loop?: boolean }[]): { active: Map<string, { run: number; kind: CatAction }>; done: (key: string) => void; play: (key: string, kind: CatAction) => void } {
   // Webは開発用の確認画面なので、端末の「視差効果を減らす」に関係なく動かす（実機ではこの設定に従う）
   const reduce = useReduceMotion();
   const still = reduce && Platform.OS !== 'web';
   const [active, setActive] = useState<Map<string, { run: number; kind: CatAction }>>(new Map());
   const finish = useRef<(id: string) => void>(() => {});
-  const key = cats.filter((c) => hasRoll(c.id)).map((c) => `${c.key ?? c.id}:${c.id}:${actionsOf(c.id).filter((k) => k === 'cover' || !c.acts || c.acts.includes(k)).join(',')}`).join('|');
+  const playRef = useRef<(id: string, kind: CatAction) => void>(() => {});
+  const key = cats.filter((c) => hasRoll(c.id)).map((c) => `${c.key ?? c.id}:${c.id}:${actionsOf(c.id).filter((k) => k === 'cover' || !c.acts || c.acts.includes(k)).join(',')}:${c.loop ? 'L' : ''}`).join('|');
 
   useEffect(() => {
     const parts = (key ? key.split('|') : []).map((part) => part.split(':'));
+    const looping = new Set(parts.filter((p) => p[3] === 'L').map((p) => p[0]));
     const allowed = new Map(parts.map(([k, , list]) => [k, (list ? list.split(',') : []) as CatAction[]]));
     const catOf = new Map(parts.map(([k, id]) => [k, id])); // 場所の名前 → 猫
     const pool = [...allowed.keys()];
@@ -119,7 +123,7 @@ export function useRollDirector(cats: { id: string; key?: string; acts?: string[
       // ごろごろを半分、残りはその猫が持っている動きからランダムに（肉球カバーは別の予定で出すので、ここでは選ばない）
       const others = acts.filter((k) => k !== 'roll' && k !== 'cover');
       const canRoll = acts.includes('roll');
-      const kind: CatAction | undefined = forced ?? (others.length > 0 && (!canRoll || Math.random() < 0.5) ? others[Math.floor(Math.random() * others.length)] : canRoll ? 'roll' : undefined);
+      const kind: CatAction | undefined = forced ?? (looping.has(id) ? (others.includes('sleep') && (!canRoll || Math.random() < 0.7) ? 'sleep' : canRoll ? 'roll' : undefined) : (others.length > 0 && (!canRoll || Math.random() < 0.5) ? others[Math.floor(Math.random() * others.length)] : canRoll ? 'roll' : undefined));
       if (!kind) return;
       running.set(id, { run: (seq += 1), kind });
       setActive(new Map(running));
@@ -151,12 +155,19 @@ export function useRollDirector(cats: { id: string; key?: string; acts?: string[
         const others = movers.length > 1 ? movers.filter((p) => p !== id) : movers;
         start(others[Math.floor(Math.random() * others.length)]);
       }
-      wait(id, rnd(4000, 12000));
+      if (looping.has(id)) start(id);
+      else wait(id, rnd(1000, 3500));
+    };
+    playRef.current = (id, kind) => {
+      if (!allowed.has(id) || running.has(id)) return;
+      if (kind !== 'roll' && !allowed.get(id)!.includes(kind)) kind = 'roll';
+      if (!allowed.get(id)!.includes(kind)) return;
+      start(id, kind);
     };
     if (!still && pool.length > 0) {
       const first = movers[Math.floor(Math.random() * movers.length)];
       if (first) start(first);
-      for (const id of movers) if (id !== first) wait(id, Math.random() < 0.2 ? rnd(0, 600) : rnd(1500, 9000));
+      for (const id of movers) if (id !== first) wait(id, looping.has(id) ? 0 : Math.random() < 0.4 ? rnd(0, 600) : rnd(600, 3000));
       if (pool.some((id) => !!CAT_ACT[catOf.get(id)!]?.cover)) scheduleCover(rnd(...COVER_FIRST_MS));
     }
     return () => {
@@ -166,5 +177,5 @@ export function useRollDirector(cats: { id: string; key?: string; acts?: string[
     };
   }, [key, still]);
 
-  return { active, done: (id) => finish.current(id) };
+  return { active, done: (id) => finish.current(id), play: (id, kind) => playRef.current(id, kind) };
 }

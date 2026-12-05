@@ -17,6 +17,8 @@ import { playSfx } from '../../services/audio';
 import { hapticLight } from '../../services/haptics';
 import { Bobbing, C, CAT_BY_ID, CatImage, T } from '../../ui/base';
 import { Card, Header, useTabPad, Tap, WORLD_ON } from '../../ui/kit';
+import { tapReaction } from '../../data/catPersonality';
+import { CAT_ACT } from '../../data/catAct';
 import { ActSprite, RollSprite, useRollDirector, CatAction } from '../../ui/CatRoll';
 import { PawCover } from '../../ui/PawCover';
 import { Pic, Slice } from '../../ui/Slice';
@@ -33,7 +35,16 @@ const CAT_TOP = homeBgOf('lantern').top;
 // 旅猫の今いる場所（仮）。あとで「全員共通の静的JSON」を1日1回読む形に置き換える
 const TRAVELER = { flag: '📍', country: 'ポルトガル', city: 'リスボン', day: 12 };
 
-function RoomCat({ id, size, delay, act: actIn, covered, onRollDone, onPet }: { id: string; size: number; delay: number; act: { run: number; kind: CatAction } | undefined; covered: boolean; onRollDone: () => void; onPet: () => void }) {
+// 種から決まる並べ替え（同じ種なら同じ並び）
+function shuffled<T>(list: T[], seed: number): T[] {
+  const out = [...list];
+  let a = seed >>> 0;
+  const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+
+function RoomCat({ id, size, delay, act: actIn, covered, onRollDone, onPet, onReact }: { id: string; size: number; delay: number; act: { run: number; kind: CatAction } | undefined; covered: boolean; onRollDone: () => void; onPet: () => void; onReact?: () => void }) {
   // 肉球カバーは画面いっぱいに描くので、ここでは描かない（HomeScreen の PawCover が描く）
   const act = actIn?.kind === 'cover' ? undefined : actIn;
   const rollRun = act?.run;
@@ -58,6 +69,7 @@ function RoomCat({ id, size, delay, act: actIn, covered, onRollDone, onPet }: { 
   const [line, setLine] = useState<string | null>(null);
   const tap = () => {
     onPet();
+    onReact?.();
     playSfx('sfx_pet');
     hapticLight();
      
@@ -116,7 +128,9 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
 
   const rooms = useMemo(() => homeRoomsOf(state), [state.owned, state.homeSlots, state.moreRooms, state.paid?.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
   const room = Math.min(state.homeRoom, rooms.length - 1); // 表示中の部屋
-  const roomSlots = rooms[room];
+  // 画面を開くたびに、猫の並びを入れ替える（ホームを離れて戻ると、場所が変わる）
+  const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
+  const roomSlots = useMemo(() => shuffled(rooms[room], seed), [rooms, room, seed]);
   const bg = bgOf(room);
   const [selecting, setSelecting] = useState(false);
   // 3日以上たち、3体以上迎えていたら、ホームでレビューをお願いする（回数と間隔は services/review.ts が見る）（落ち着いてから出すため少し待つ）
@@ -152,7 +166,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
     return floor.map((p, i) => goodsLay.cats.get(i) ?? p);
   }, [roomSlots, goodsLay, width, roomH, topFrac]);
   const slotKey = (id: string, i: number) => `${i}-${id}`; // 同じ子が2匹いても、場所ごとに見分ける
-  const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, key: slotKey(id, i), acts: placed[i].acts }] : [])));
+  const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, key: slotKey(id, i), acts: placed[i].acts, loop: goodsLay.cats.has(i) }] : [])));
   // たまに出る「肉球で画面を覆う」：動いている猫のうち cover の子（同時に1匹だけ）を、画面全体に重ねて描く
   const [coverReady, setCoverReady] = useState(false);
   const coverEntry = [...roll.active].find(([, a]) => a.kind === 'cover');
@@ -220,7 +234,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           const z = spot ? Math.round(spot.goodFoot) * 10 + (spot.z === 'front' ? 3 : 1) : Math.round(pl.foot) * 10;
           return (
             <View key={slotKey(id, i)} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: z }}>
-              <RoomCat id={id} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} onPet={pet} />
+              <RoomCat id={id} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} onPet={pet} onReact={() => { if (!spot) roll.play(slotKey(id, i), tapReaction(id, (k) => !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
             </View>
           );
         })}

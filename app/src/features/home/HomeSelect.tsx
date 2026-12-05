@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Image as GoodImage } from 'expo-image';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { HOME_SLOTS, homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
@@ -11,9 +11,8 @@ import { ImgButton, Tap } from '../../ui/kit';
 import { Popup } from '../../ui/Popup';
 import { Pic, Slice } from '../../ui/Slice';
 
-// 表示中の部屋（room。0 = 101号室）に出す猫を、1〜8番目の場所ごとに選ぶ。1番目が手前の大きい場所。
-// 選んでいなければ、入手した順に8体ずつ（お気に入りは関係しない）。同じ子は持っている数だけ置ける（同じ部屋にも置ける）。
-// 持っている数を置ききった子を選ぶと、ほかの場所の子と入れ替わる
+// 表示中の部屋（room。0 = 101号室）に出す猫を選ぶ（8体まで）。順番の指定は無く、タップで出す・しまうを切り替える。
+// 並びは、ホームを開くたびに入れ替わる。選んでいなければ、入手した順に8体ずつ。同じ子は持っている数だけ置ける
 export default function HomeSelect({ visible, onClose, width, room }: { visible: boolean; onClose: () => void; width: number; room: number }) {
   const { state, placeHomeCat, resetRooms, placeGood, removeGood } = useGame();
   const placedGoods = state.homeGoods?.[room] ?? [];
@@ -21,19 +20,20 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
   const usedGood = (id: string) => Object.values(state.homeGoods ?? {}).reduce((n, list) => n + list.filter((v) => v === id).length, 0);
   const rooms = homeRoomsOf(state);
   const slots = rooms[room];
-  const [sel, setSel] = useState(0); // 選んでいる場所（0〜7）
   const owned = useMemo(() => roomCatsOf(state), [state.owned]); // eslint-disable-line react-hooks/exhaustive-deps -- 入手した順
   const cell = Math.floor((Math.min(width - 24, 400) - 28 - 3 * 8) / 4);
-  const slotW = Math.floor((Math.min(width - 24, 400) - 28 - 4 * 6) / 5); // 場所の枠は横4つで折り返す
   const auto = state.homeSlots === null && state.moreRooms === null;
   const bg = useRoomBgs()(room);
   const bgW = Math.floor((Math.min(width - 24, 400) - 28 - 4 * 6) / 5);
 
-  const assign = (id: string) => {
-    placeHomeCat(room, sel, id);
-    setSel(Math.min(HOME_SLOTS - 1, sel + 1)); // 次の場所へ進む
+  const shown = slots.filter(Boolean).length;
+  // 出す／しまう：あいている場所があれば出し、いっぱい（または持っている数を置ききった）ときは、この部屋にいる1匹をしまう
+  const toggle = (id: string, used: number, count: number) => {
+    const inRoom = slots.filter((v) => v === id).length;
+    const empty = slots.findIndex((v) => !v);
+    if (empty >= 0 && (inRoom === 0 || used < count)) placeHomeCat(room, empty, id);
+    else if (inRoom > 0) placeHomeCat(room, slots.lastIndexOf(id), null);
   };
-  const clear = () => placeHomeCat(room, sel, null);
 
   return (
     <Popup visible={visible} onClose={onClose} maxWidth={400} heightRatio={0.84}>
@@ -47,7 +47,7 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
         {/* 内容が長いので、見出しより下をまとめてスクロールさせる */}
         <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
         <T w="m" size={11} color={C.sub}>
-          場所の番号を選んで、下の子をタップします。1番は手前の大きい場所です。同じ子は、持っている数だけ置けます。全部置いている子を選ぶと、入れ替わります。{auto ? '（いまは、入手した順に出しています）' : ''}
+          出したい子をタップします（8匹まで）。もう一度タップすると、しまいます。並びは、ホームを開くたびに入れ替わります。同じ子は、持っている数だけ出せます。{auto ? '（いまは、入手した順に出しています）' : ''}
         </T>
 
         {/* ホームの背景 */}
@@ -97,40 +97,26 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
           </View>
         )}
 
-        {/* 1〜8番目の場所 */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, width: 4 * slotW + 3 * 6, alignSelf: 'center' }}>
-          {slots.map((id, i) => (
-            <Tap key={i} style={{ width: slotW, alignItems: 'center' }} onPress={() => setSel(i)} accessibilityLabel={`${i + 1}番目の場所`}>
-              <View style={{ width: slotW, height: slotW }}>
-                <Pic name={sel === i ? 'panel/card-selected' : 'panel/photo-well'} width={slotW} style={StyleSheet.absoluteFill} />
-                <View style={s.center}>{id ? <CatImage id={id} size={slotW - 8} /> : <T w="m" size={11} color={C.sub}>なし</T>}</View>
-              </View>
-              <T w="x" size={12} color={sel === i ? C.accent : C.sub}>{i + 1}</T>
-            </Tap>
-          ))}
-        </View>
-
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <ImgButton skin="ghost-outline" label={`${sel + 1}番を空ける`} height={36} fontSize={12} disabled={!slots[sel]} onPress={clear} style={{ flex: 1 }} />
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <T w="x" size={13} style={{ flex: 1 }}>出している子（{shown}/{HOME_SLOTS}）</T>
           <ImgButton skin="ghost-outline" label="全室を入手順に" height={36} fontSize={12} disabled={auto} onPress={resetRooms} style={{ flex: 1 }} />
         </View>
 
-        {/* 持っている子（入手した順）。いまの場所の番号と、2匹以上いる子は「置いた数/持っている数」が付く */}
-        <T w="x" size={13} style={{ marginTop: 2 }}>{sel + 1}番に置く子をえらんでね</T>
+        {/* 持っている子（入手した順）。2匹以上いる子は「置いた数/持っている数」が付く */}
         <View style={s.grid}>
           {owned.map((id) => {
             const count = state.owned[id].count;
             const used = rooms.reduce((n, r) => n + r.filter((v) => v === id).length, 0);
-            const at = slots[sel] === id ? sel : slots.indexOf(id);
+            const at = slots.indexOf(id);
             const away = at >= 0 ? -1 : rooms.findIndex((r) => r.includes(id)); // ほかの部屋にいるとき、その部屋
             return (
-              <Tap key={id} style={{ width: cell }} onPress={() => assign(id)} accessibilityLabel={count > 1 ? `${CAT_BY_ID[id].name}。${count}匹のうち${used}匹を置いています` : CAT_BY_ID[id].name}>
+              <Tap key={id} style={{ width: cell }} onPress={() => toggle(id, used, count)} accessibilityLabel={count > 1 ? `${CAT_BY_ID[id].name}。${count}匹のうち${used}匹を置いています` : CAT_BY_ID[id].name}>
                 <View style={{ width: cell, height: cell }}>
-                  <Pic name={at === sel ? 'panel/card-selected' : 'panel/photo-well'} width={cell} style={StyleSheet.absoluteFill} />
+                  <Pic name={at >= 0 ? 'panel/card-selected' : 'panel/photo-well'} width={cell} style={StyleSheet.absoluteFill} />
                   <View style={s.center}><CatImage id={id} size={cell - 10} /></View>
                   {(at >= 0 || away >= 0) && (
                     <Slice name="badge/owned-count" style={s.no}>
-                      <T w="x" size={10} color={at >= 0 ? C.accent : C.sub}>{at >= 0 ? `${at + 1}番` : roomName(away)}</T>
+                      <T w="x" size={10} color={at >= 0 ? C.accent : C.sub}>{at >= 0 ? 'ここ' : roomName(away)}</T>
                     </Slice>
                   )}
                   {count > 1 && (
