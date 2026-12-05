@@ -11,6 +11,7 @@ export type SpotCat = Placed & { z: 'front' | 'behind'; goodFoot: number };
 
 const BOTTOM = 6;
 const FRONT_BOOST = 1.3;
+const TOWER_DEPTH = 0.3; // キャットタワーの足元の、最低の高さ（床の奥行きに対する割合。0＝壁の下の線）
 const MID_RAISE = 0.1; // 中の段のグッズを、奥へ上げる幅（床の奥行きに対する割合）
 const CAT_CELL = 512; // 猫の絵の元の大きさ（px）。spots.json の scale は、これに対する倍率（グッズの画像の px で測る）
 
@@ -46,8 +47,8 @@ export function layoutGoods(
     // 手前の段（いちばん手前）のグッズは、乗っている猫ごと、もう少し大きく見せる
     const w = width * scale * g.width * (0.8 + 0.4 * at.depth) * (at.depth > 0.9 ? FRONT_BOOST : 1);
     const h = (w * g.h) / g.w;
-    // キャットタワーの足元（台の下）が、床に着くように：奥の段の床の高さより上（壁の方）にならないようにする。背の高い画面や、小さく置いたときに、浮いて見えるため
-    if (g.row === 'back' && tower) sy = Math.max(sy, limit + at.depth * (floor - limit) - (1 - g.spots[0].y) * h);
+    // キャットタワーの足元（台の下）が、壁にくっついて見えず、床に着くように：壁の下の線から、床の手前へ少し離す。背の高い画面や、小さく置いたときに、浮いて見えるため
+    if (g.row === 'back' && tower) sy = Math.max(sy, limit + TOWER_DEPTH * (floor - limit) - (1 - g.spots[0].y) * h);
     // この場所を使う猫：その置き場所のスロットの猫。いなければ、まだ使っていない、いちばん後ろのスロットの猫
     const free = cats.flatMap((c, i) => (c && !used.has(i) ? [i] : []));
     const slot = cats[seat] && !used.has(seat) ? seat : free[free.length - 1];
