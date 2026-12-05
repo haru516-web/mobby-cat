@@ -39,13 +39,15 @@ export function layoutGoods(
     if (taken[g.row] >= ROW_CAP[g.row]) return;
     const seat = ROW_SEATS[g.row][taken[g.row]++]; // 段の中では、置いた順に左から
     const at = SEATS[seat];
-    const sy = g.row === 'back' && tower ? tower.y : limit + (at.depth - (g.row === 'mid' ? MID_RAISE : 0)) * (floor - limit); // 猫の足元の高さ（中の段のグッズは、手前のベッドの猫にかからないよう、少し奥へ）
+    let sy = g.row === 'back' && tower ? tower.y : limit + (at.depth - (g.row === 'mid' ? MID_RAISE : 0)) * (floor - limit); // 猫の足元の高さ（中の段のグッズは、手前のベッドの猫にかからないよう、少し奥へ）
     const sx = g.row === 'back' && tower ? tower.x : at.x * width;
     const spot = g.spots[0];
     // 遠近：奥ほど小さく、手前ほど大きく
     // 手前の段（いちばん手前）のグッズは、乗っている猫ごと、もう少し大きく見せる
     const w = width * scale * g.width * (0.8 + 0.4 * at.depth) * (at.depth > 0.9 ? FRONT_BOOST : 1);
     const h = (w * g.h) / g.w;
+    // キャットタワーの足元（台の下）が、床に着くように：奥の段の床の高さより上（壁の方）にならないようにする。背の高い画面や、小さく置いたときに、浮いて見えるため
+    if (g.row === 'back' && tower) sy = Math.max(sy, limit + at.depth * (floor - limit) - (1 - g.spots[0].y) * h);
     // この場所を使う猫：その置き場所のスロットの猫。いなければ、まだ使っていない、いちばん後ろのスロットの猫
     const free = cats.flatMap((c, i) => (c && !used.has(i) ? [i] : []));
     const slot = cats[seat] && !used.has(seat) ? seat : free[free.length - 1];
