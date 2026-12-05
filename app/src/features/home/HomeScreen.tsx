@@ -138,7 +138,18 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const placed = useMemo(() => {
     // 床の猫だけを詰めて置く（遊ぶ場所を使う猫の分は、場所をあけない）。グッズのある所には置かない
     const floorAt = roomSlots.flatMap((id, i) => (id && !goodsLay.cats.has(i) ? [i] : []));
+    // 避ける場所：グッズと、グッズに乗った猫が動いても届く範囲（立ち姿と、すべての動き）
     const blocked = goodsLay.goods.map((gd) => ({ l: gd.left, r: gd.left + gd.w, t: gd.top, b: gd.foot }));
+    goodsLay.cats.forEach((c, slot) => {
+      const { still, acts } = shapeOf(roomSlots[slot]!);
+      const areas = [still, ...Object.values(acts)];
+      blocked.push({
+        l: c.left + Math.min(...areas.map((a) => a[0])) * c.size,
+        r: c.left + Math.max(...areas.map((a) => a[2])) * c.size,
+        t: c.top + Math.min(...areas.map((a) => a[1])) * c.size,
+        b: c.top + Math.max(...areas.map((a) => a[3])) * c.size,
+      });
+    });
     const floor = layoutHome(floorAt.map((i) => roomSlots[i]), width, roomH, topFrac, extentOf, (id) => footStill(id)[0], shapeOf, blocked);
     const empty = { left: 0, top: 0, size: 0, foot: 0 };
     return roomSlots.map((_, i) => goodsLay.cats.get(i) ?? floor[floorAt.indexOf(i)] ?? empty);

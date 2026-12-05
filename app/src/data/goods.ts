@@ -29,8 +29,11 @@ export type Good = {
 
 const SPOTS = spotsJson as unknown as Record<string, Spot[]>;
 
+// キャットタワーは1匹だけ。上から2番目の、白いクッションの台に乗せる（spots.json には無い場所なので、ここで決める）
+const TOWER_SPOTS: Spot[] = [{ id: 'white-cushion', x: 0.4, y: 0.355, scale: 0.76, acts: ['roll', 'sleep'], z: 'front', note: '上から2番目の白いクッション' }];
+
 export const GOODS: Good[] = [
-  { id: 'cat-tower', name: 'キャットタワー', category: 'tower', yen: '¥600', desc: '3つの台とハンモック。猫が高い所で遊びます', src: require('../../assets/goods/cat-tower.webp'), w: 900, h: 1400, width: 0.5, spots: SPOTS['cat-tower'], use: ['hammock', 'middle-platform'] },
+  { id: 'cat-tower', name: 'キャットタワー', category: 'tower', yen: '¥600', desc: '3つの台とハンモック。猫が高い所で遊びます', src: require('../../assets/goods/cat-tower.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_SPOTS },
   { id: 'scratcher', name: '爪とぎ', category: 'tower', yen: '¥200', desc: 'ダンボールの爪とぎ。上で猫がごろごろします', src: require('../../assets/goods/scratcher.webp'), w: 480, h: 480, width: 0.26, spots: SPOTS.scratcher },
   { id: 'cardboard-box', name: 'ダンボール', category: 'house', yen: '¥200', desc: '猫が入ってのぞきます', src: require('../../assets/goods/cardboard-box.webp'), front: require('../../assets/goods/cardboard-box-front.webp'), w: 640, h: 520, width: 0.34, spots: SPOTS['cardboard-box'] },
   { id: 'cat-house', name: 'ねこハウス', category: 'house', yen: '¥400', desc: '屋根の上でも、中でも遊べる小さな家', src: require('../../assets/goods/cat-house.webp'), front: require('../../assets/goods/cat-house-front.webp'), w: 720, h: 640, width: 0.38, spots: SPOTS['cat-house'] },
