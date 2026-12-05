@@ -33,7 +33,10 @@ const ROWS = [
   [{ slot: 0, x: 0.2, depth: 0.93 }, { slot: 7, x: 0.8, depth: 1 }],
 ];
 // 奥の段の2匹を、いちばん奥の子（pin）よりどれだけ手前に置くか（左から順。床の奥行きに対する割合）
-const BACK_STEPS = [0.05, 0.09];
+// 3段の置き場所の目安（スロット 0〜7 ごと）。グッズは、この場所に、猫の足元が来るように置く。x：中心の横位置（幅に対する割合）、depth：0＝奥、1＝手前
+export const SEATS: { x: number; depth: number }[] = [];
+ROWS.forEach((row) => row.forEach((s) => { SEATS[s.slot] = { x: s.x, depth: s.depth }; }));
+const BACK_STEPS =[0.05, 0.09];
 const BACK_LEFT_DROP = 0.08; // 奥の左の子は高く見えるので下げる幅（床の奥行きに対する割合。手前の子にかかるときは、その手前まで）
 const NEAR = 0.41; // いちばん手前の猫の大きさ（幅に対する割合）
 const FAR = 0.18; // 地平（top）の高さにいる猫の大きさ
@@ -60,16 +63,18 @@ export function layoutHome(ids: (string | null)[], width: number, roomH: number,
   const e = extentOf(id);
   return { still: [0.5 - e.wide / 2, footOf(id) - e.up, 0.5 + e.wide / 2, footOf(id)], acts: {} };
 }, blocked: Obstacle[] = []): Placed[] {
-  if (!ids.slice(ANCHORS.length).some(Boolean)) {
-    // グッズの場所を避けて置く。避けると置ききれないときだけ、避けずに置く（猫が消えないように）
-    const r = scatter(ids, width, roomH, top, extentOf, footOf, blocked).out;
-    return blocked.length > 0 && r.some((p, i) => ids[i] && !p.size) ? scatter(ids, width, roomH, top, extentOf, footOf).out : r;
+  // グッズのある部屋：猫の3段の置き場所（SEATS）を目安に、グッズと、グッズに乗った猫の動きの範囲を避けて、重ならないように置く。
+  // 避けると置ききれないときだけ、ふだんの置き方に戻す（猫が消えないように）
+  if (blocked.length > 0) {
+    const r = scatter(ids, width, roomH, top, extentOf, footOf, blocked, SEATS).out;
+    if (!r.some((p, i) => ids[i] && !p.size)) return r;
   }
+  if (!ids.slice(ANCHORS.length).some(Boolean)) return scatter(ids, width, roomH, top, extentOf, footOf).out;
   return rows(ids, width, roomH, top, extentOf, footOf, shapeOf);
 }
 
 type ShapeOf = (id: string) => Shape;
-// 猫を置いてはいけない場所（グッズ）。左・右・上・下の座標（部屋の中の px）
+// 猫を置いてはいけない場所（グッズなど）。左・右・上・下の座標（部屋の中の px）
 export type Obstacle = { l: number; r: number; t: number; b: number };
 
 // 7匹以上：3匹・3匹・2匹の3段に置く
@@ -208,13 +213,13 @@ function allowActs(ids: (string | null)[], out: Placed[], width: number, shapeOf
 }
 
 // 6匹まで：ちらばって置く。k は、全員を置くために縮めた倍率
-function scatter(ids: (string | null)[], width: number, roomH: number, top: number, extentOf: (id: string) => Extent, footOf: (id: string) => number, blocked: Obstacle[] = []): { out: Placed[]; k: number } {
+function scatter(ids: (string | null)[], width: number, roomH: number, top: number, extentOf: (id: string) => Extent, footOf: (id: string) => number, blocked: Obstacle[] = [], anchors: { x: number; depth: number }[] = ANCHORS): { out: Placed[]; k: number } {
   const limit = roomH * top;
   const floor = roomH - BOTTOM; // 足元がいちばん手前にこられる高さ
   const out: Placed[] = ids.map(() => ({ left: 0, top: 0, size: 0, foot: 0 }));
 
   // 手前の猫から順に置く（手前の猫が先に場所をとる）
-  const order = ids.map((_, i) => i).filter((i) => ids[i]).sort((a, b) => ANCHORS[b].depth - ANCHORS[a].depth);
+  const order = ids.map((_, i) => i).filter((i) => ids[i]).sort((a, b) => anchors[b].depth - anchors[a].depth);
   let k = 1; // 全体の縮み具合。置けない猫がいたら小さくして、やり直す
   for (let attempt = 0; attempt < 16; attempt++) {
     const placed: Box[] = [...blocked];
@@ -222,7 +227,7 @@ function scatter(ids: (string | null)[], width: number, roomH: number, top: numb
     for (const i of order) {
       const id = ids[i]!;
       const ext = extentOf(id);
-      const a = ANCHORS[i];
+      const a = anchors[i];
       const wantX = width * Math.max(0.08, Math.min(0.92, a.x + (hash(id) - 0.5) * 0.14));
       const wantDepth = Math.max(0.04, Math.min(1, a.depth + (hash(id + '#') - 0.5) * 0.1));
       const wantFoot = limit + wantDepth * (floor - limit);

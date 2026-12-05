@@ -136,9 +136,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const homeGoods = state.homeGoods?.[room];
   const goodsLay = useMemo(() => layoutGoods(homeGoods ?? [], roomSlots, width, roomH, topFrac, (id) => ({ x: footStill(id)[1], y: footStill(id)[0] })), [homeGoods, roomSlots, width, roomH, topFrac]);
   const placed = useMemo(() => {
-    // 床の猫だけを詰めて置く（遊ぶ場所を使う猫の分は、場所をあけない）。グッズのある所には置かない
-    const floorAt = roomSlots.flatMap((id, i) => (id && !goodsLay.cats.has(i) ? [i] : []));
-    // 避ける場所：グッズと、グッズに乗った猫が動いても届く範囲（立ち姿と、すべての動き）
+    // 床の猫：遊ぶ場所を使う猫の分は空ける（スロットの番号は、そのまま）。グッズと、グッズに乗った猫が動いても届く範囲には置かない
     const blocked = goodsLay.goods.map((gd) => ({ l: gd.left, r: gd.left + gd.w, t: gd.top, b: gd.foot }));
     goodsLay.cats.forEach((c, slot) => {
       const { still, acts } = shapeOf(roomSlots[slot]!);
@@ -150,9 +148,8 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         b: c.top + Math.max(...areas.map((a) => a[3])) * c.size,
       });
     });
-    const floor = layoutHome(floorAt.map((i) => roomSlots[i]), width, roomH, topFrac, extentOf, (id) => footStill(id)[0], shapeOf, blocked);
-    const empty = { left: 0, top: 0, size: 0, foot: 0 };
-    return roomSlots.map((_, i) => goodsLay.cats.get(i) ?? floor[floorAt.indexOf(i)] ?? empty);
+    const floor = layoutHome(roomSlots.map((id, i) => (goodsLay.cats.has(i) ? null : id)), width, roomH, topFrac, extentOf, (id) => footStill(id)[0], shapeOf, blocked);
+    return floor.map((p, i) => goodsLay.cats.get(i) ?? p);
   }, [roomSlots, goodsLay, width, roomH, topFrac]);
   const slotKey = (id: string, i: number) => `${i}-${id}`; // 同じ子が2匹いても、場所ごとに見分ける
   const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, key: slotKey(id, i), acts: placed[i].acts }] : [])));
