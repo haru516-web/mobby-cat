@@ -66,15 +66,26 @@ const sizeOf = (width: number, limit: number, floor: number, foot: number, k: nu
 export function layoutHome(ids: (string | null)[], width: number, roomH: number, top: number, extentOf: (id: string) => Extent, footOf: (id: string) => number, shapeOf: ShapeOf = (id) => {
   const e = extentOf(id);
   return { still: [0.5 - e.wide / 2, footOf(id) - e.up, 0.5 + e.wide / 2, footOf(id)], acts: {} };
-}, blocked: Obstacle[] = []): Placed[] {
+}, blocked: Obstacle[] = [], scale = 1): Placed[] { // scale：猫の大きさにかける倍率（重ならない範囲で、いちばん大きい倍率を homeFit.ts が探す）
+  // 画面の左右の端で測る広がり：動きの全コマが届く範囲を、猫の中心から左右に測り、広い方（絵は左右対称ではない）
+  const edgeOf = (id: string): Extent => {
+    const sh = shapeOf(id);
+    const a = [sh.still, ...Object.values(sh.acts)];
+    return { up: 0, wide: 2 * Math.max(0.5 - Math.min(...a.map((r) => r[0])), Math.max(...a.map((r) => r[2])) - 0.5) };
+  };
   // グッズのある部屋：猫の3段の置き場所（SEATS）を目安に、グッズと、グッズに乗った猫の動きの範囲を避けて、重ならないように置く。
   // 避けると置ききれないときだけ、ふだんの置き方に戻す（猫が消えないように）
   if (blocked.length > 0) {
-    const r = scatter(ids, width, roomH, top, (id) => { const e = extentOf(id); return { up: e.up * GOODS_ROOM_EASE, wide: e.wide * GOODS_ROOM_EASE }; }, footOf, blocked, SEATS, GOODS_ROOM_SCALE).out;
+    const r = scatter(ids, width, roomH, top, (id) => {
+      // 動いたときの範囲は縮めて見るが、立ち姿の大きさより小さくはしない（立ち姿どうしは、必ず重ならない）
+      const e = extentOf(id);
+      const [l, t, r, b] = shapeOf(id).still;
+      return { up: Math.max(e.up * GOODS_ROOM_EASE, b - t), wide: Math.max(e.wide * GOODS_ROOM_EASE, 2 * Math.max(0.5 - l, r - 0.5)) };
+    }, footOf, blocked, SEATS, GOODS_ROOM_SCALE * scale, edgeOf).out;
     if (!r.some((p, i) => ids[i] && !p.size)) return r;
   }
-  if (!ids.slice(ANCHORS.length).some(Boolean)) return scatter(ids, width, roomH, top, extentOf, footOf).out;
-  return rows(ids, width, roomH, top, extentOf, footOf, shapeOf);
+  if (!ids.slice(ANCHORS.length).some(Boolean)) return scatter(ids, width, roomH, top, extentOf, footOf, [], ANCHORS, scale, edgeOf).out;
+  return rows(ids, width, roomH, top, extentOf, footOf, shapeOf, scale);
 }
 
 type ShapeOf = (id: string) => Shape;
@@ -82,12 +93,12 @@ type ShapeOf = (id: string) => Shape;
 export type Obstacle = { l: number; r: number; t: number; b: number };
 
 // 7匹以上：3匹・3匹・2匹の3段に置く
-function rows(ids: (string | null)[], width: number, roomH: number, top: number, extentOf: (id: string) => Extent, footOf: (id: string) => number, shapeOf: ShapeOf): Placed[] {
+function rows(ids: (string | null)[], width: number, roomH: number, top: number, extentOf: (id: string) => Extent, footOf: (id: string) => number, shapeOf: ShapeOf, scale = 1): Placed[] {
   const limit = roomH * top;
   const floor = roomH - BOTTOM;
   const out: Placed[] = ids.map(() => ({ left: 0, top: 0, size: 0, foot: 0 }));
   // 猫の大きさは、1〜6番目の子だけを置いたときと同じ。そのときいちばん奥（上）にいる子（pin）は、同じ場所のまま
-  const six = scatter(ids.slice(0, ANCHORS.length), width, roomH, top, extentOf, footOf);
+  const six = scatter(ids.slice(0, ANCHORS.length), width, roomH, top, extentOf, footOf, [], ANCHORS, scale);
   let pin = -1;
   six.out.forEach((p, i) => { if (p.size && (pin < 0 || p.foot < six.out[pin].foot)) pin = i; });
 
@@ -136,6 +147,7 @@ function rows(ids: (string | null)[], width: number, roomH: number, top: number,
   }
   const front = seats[seats.length - 1].filter((i) => ids[i]).map((i) => ({ at: out[i], id: ids[i]! }));
   spreadFront(front, width, footOf, shapeOf);
+  apart(ids, out, width, shapeOf);
   allowActs(ids, out, width, shapeOf);
   return out;
 }
@@ -189,6 +201,33 @@ function spreadFront(row: { at: Placed; id: string }[], width: number, footOf: (
   for (const b of boxes) b.a.c.at.left = b.x - b.a.l * b.a.c.at.size;
 }
 
+// 立ち姿の絵が重なっている猫がいたら、奥の猫を横にずらして離す（段の位置は変えない）。ずらす先は、画面の中で、どの猫にもかからない、いちばん近い所。
+// そんな所がなければ、動かさない（猫の大きさは変えない。それでも重なるときは、homeFit.ts が全体を小さくして置き直す）
+function apart(ids: (string | null)[], out: Placed[], width: number, shapeOf: ShapeOf) {
+  const box = (i: number, dx = 0): Box => { const a = shapeOf(ids[i]!).still; const p = out[i]; return { l: p.left + dx + a[0] * p.size, r: p.left + dx + a[2] * p.size, t: p.top + a[1] * p.size, b: p.top + a[3] * p.size }; };
+  const live = ids.flatMap((id, i) => (id && out[i].size ? [i] : []));
+  const clash = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  for (let pass = 0; pass < 24; pass++) {
+    let moved = false;
+    for (const i of live) for (const j of live) {
+      if (i >= j) continue;
+      const [far, near] = out[i].foot <= out[j].foot ? [i, j] : [j, i];
+      if (!clash(box(far), box(near))) continue;
+      const a = box(far);
+      const b = box(near);
+      // ずらす先の候補：手前の猫の右側・左側（ほかにかかる猫の端もふくめる）
+      const edges = live.filter((k) => k !== far && clash({ ...a, l: -width, r: width * 2 }, box(k))).flatMap((k) => [box(k).r + 1 - a.l, -(a.r - (box(k).l - 1))]);
+      const ok = [...new Set([b.r + 1 - a.l, -(a.r - (b.l - 1)), ...edges])]
+        .filter((dx) => a.l + dx >= 0 && a.r + dx <= width && live.every((k) => k === far || !clash(box(far, dx), box(k))))
+        .sort((x, y) => Math.abs(x) - Math.abs(y))[0];
+      if (ok === undefined) continue; // 逃げ場がなければ、そのまま（全体を小さくして置き直すのは homeFit.ts）
+      out[far].left += ok;
+      moved = true;
+    }
+    if (!moved) break;
+  }
+}
+
 // 猫ごとに、再生してよい動きを決める。その動きの範囲が、画面の左右からはみ出さず、ほかの猫が使う範囲に
 // （立ち姿どうしがもともと重なっているぶんより多くは）かからないものを許す。許した動きの範囲は、その猫が使う範囲に加える
 function allowActs(ids: (string | null)[], out: Placed[], width: number, shapeOf: ShapeOf) {
@@ -217,7 +256,7 @@ function allowActs(ids: (string | null)[], out: Placed[], width: number, shapeOf
 }
 
 // 6匹まで：ちらばって置く。k は、全員を置くために縮めた倍率
-function scatter(ids: (string | null)[], width: number, roomH: number, top: number, extentOf: (id: string) => Extent, footOf: (id: string) => number, blocked: Obstacle[] = [], anchors: { x: number; depth: number }[] = ANCHORS, k0 = 1): { out: Placed[]; k: number } {
+function scatter(ids: (string | null)[], width: number, roomH: number, top: number, extentOf: (id: string) => Extent, footOf: (id: string) => number, blocked: Obstacle[] = [], anchors: { x: number; depth: number }[] = ANCHORS, k0 = 1, edgeOf: (id: string) => Extent = extentOf): { out: Placed[]; k: number } {
   const limit = roomH * top;
   const floor = roomH - BOTTOM; // 足元がいちばん手前にこられる高さ
   const out: Placed[] = ids.map(() => ({ left: 0, top: 0, size: 0, foot: 0 }));
@@ -244,9 +283,10 @@ function scatter(ids: (string | null)[], width: number, roomH: number, top: numb
         const size = sizeOf(width, limit, floor, foot, k);
         if (foot - ext.up * size < limit) continue; // 頭が奥の物に入る
         const half = (ext.wide * size) / 2;
+        const edge = (edgeOf(id).wide * size) / 2; // 画面の左右の端は、動いたときの範囲の全部で測る（重なりの判定のように縮めない）
         for (let dx = -width; dx <= width; dx += STEP) {
           const cx = wantX + dx;
-          if (cx - half < 0 || cx + half > width) continue;
+          if (cx - edge < 0 || cx + edge > width) continue;
           const cost = dx * dx + dy * dy * 1.4;
           if (cost >= bestCost) continue;
           const box = { l: cx - half, r: cx + half, t: foot - ext.up * size, b: foot };

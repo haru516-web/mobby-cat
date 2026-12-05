@@ -7,8 +7,7 @@ import { homeBgOf } from '../../data/homeBg';
 import { extentOf, fitOf, footAct, footRoll, footStill, shapeOf, Foot } from '../../data/catFeet';
 import { Image as GoodImage } from 'expo-image';
 import { GOODS_BY_ID } from '../../data/goods';
-import { layoutGoods } from '../../ui/goodsLayout';
-import { layoutHome } from '../../ui/homeLayout';
+import { fitHome } from '../../ui/homeFit';
 import { upcoming } from '../../core/conditions';
 import { daysBetween } from '../../core/dates';
 import { homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
@@ -148,23 +147,15 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   // グッズ：床に置き、猫は遊ぶ場所に乗る。遊ぶ場所を使わない猫は、ふだんどおり床に置く
   const topFrac = Math.max(CAT_TOP, SIDE_BOTTOM / roomH);
   const homeGoods = state.homeGoods?.[room];
-  const goodsLay = useMemo(() => layoutGoods(homeGoods ?? [], roomSlots, width, roomH, topFrac, (id) => ({ x: footStill(id)[1], y: footStill(id)[0] }), { x: width - SIDE_RIGHT - SIDE_BTN - 56, y: 8 + SIDE_BTN * 2 + 12 + 6 }), [homeGoods, roomSlots, width, roomH, topFrac]);
-  const placed = useMemo(() => {
-    // 床の猫：遊ぶ場所を使う猫の分は空ける（スロットの番号は、そのまま）。グッズと、グッズに乗った猫が動いても届く範囲には置かない
-    const blocked = goodsLay.goods.map((gd) => ({ l: gd.left, r: gd.left + gd.w, t: gd.top, b: gd.foot }));
-    goodsLay.cats.forEach((c, slot) => {
-      const { still } = shapeOf(roomSlots[slot]!);
-      const areas = [still]; // グッズに乗った猫は、立ち姿の範囲だけ避ける（動いている最中は、少しかかることがある）
-      blocked.push({
-        l: c.left + Math.min(...areas.map((a) => a[0])) * c.size,
-        r: c.left + Math.max(...areas.map((a) => a[2])) * c.size,
-        t: c.top + Math.min(...areas.map((a) => a[1])) * c.size,
-        b: c.top + Math.max(...areas.map((a) => a[3])) * c.size,
-      });
-    });
-    const floor = layoutHome(roomSlots.map((id, i) => (goodsLay.cats.has(i) ? null : id)), width, roomH, topFrac, extentOf, (id) => footStill(id)[0], shapeOf, blocked);
-    return floor.map((p, i) => goodsLay.cats.get(i) ?? p);
-  }, [roomSlots, goodsLay, width, roomH, topFrac]);
+  // 猫とグッズは、重ならない範囲でいちばん大きく置く（homeFit.ts が、大きさの倍率を探す）
+  const fit = useMemo(() => fitHome({
+    roomSlots, goodsIds: homeGoods ?? [], width, roomH, top: topFrac,
+    footStill: (id) => [footStill(id)[0], footStill(id)[1]], extentOf, shapeOf,
+    tower: { x: width - SIDE_RIGHT - SIDE_BTN - 56, y: 8 + SIDE_BTN * 2 + 12 + 6 },
+    isTower: (gid) => GOODS_BY_ID[gid]?.row === 'back',
+  }), [homeGoods, roomSlots, width, roomH, topFrac]);
+  const goodsLay = useMemo(() => ({ goods: fit.goods, cats: fit.spot }), [fit]);
+  const placed = fit.cats;
   const slotKey = (id: string, i: number) => `${i}-${id}`; // 同じ子が2匹いても、場所ごとに見分ける
   const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, key: slotKey(id, i), acts: placed[i].acts, loop: goodsLay.cats.has(i) }] : [])));
   // たまに出る「肉球で画面を覆う」：動いている猫のうち cover の子（同時に1匹だけ）を、画面全体に重ねて描く

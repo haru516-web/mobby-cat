@@ -42,7 +42,7 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
   const home = Math.floor(current / BUILDING_ROOMS); // 表示中の部屋がある棟
   const page = useRef(home); // いま正面にある棟
 
-  const maxW = Math.min(screenW - 52, 420); // 建物の幅の上限。両わきに、隣の棟が少し見える余白を残す
+  const maxW = Math.min(screenW - 52, Math.max(420, screenW * 0.62)); // 建物の幅の上限（スマホは420。iPadなど広い画面では、画面に合わせて広げる）。両わきに、隣の棟が少し見える余白を残す
   const tall = M.roof.eave + FLOORS * M.floor.h + M.base.contact; // 屋根の上から地面まで（部品の座標）
   const fitW = ((viewH - TOP - GARDEN_MIN - pad) / tall) * M.width; // 1棟の全体が縦に収まる幅
   const width = viewH ? Math.max(1, Math.min(maxW, fitW)) : maxW;

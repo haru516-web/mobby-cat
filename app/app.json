@@ -7,7 +7,8 @@
     "icon": "./assets/ui/brand/app-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
+      "requireFullScreen": true,
       "bundleIdentifier": "com.mobbycat.app",
       "infoPlist": {
         "NSMotionUsageDescription": "その日の歩数に合わせて、出会えるにゃこモビーが変わります。",

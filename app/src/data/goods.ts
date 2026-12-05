@@ -33,11 +33,36 @@ const SPOTS = spotsJson as unknown as Record<string, Spot[]>;
 // キャットタワーは1匹だけ。上から2番目の、白いクッションの台に乗せる（spots.json には無い場所なので、ここで決める）
 const TOWER_SPOTS: Spot[] = [{ id: 'white-cushion', x: 0.4, y: 0.355, scale: 0.76, acts: ['roll', 'sleep'], z: 'front', note: '上から2番目の白いクッション' }];
 
+// デザイン違いのタワーは、台の形・位置が少しずつ違うので、猫の足元をそれぞれ台の上面に合わせる（spots.json の座標を使わない）
+const towerSpot = (x: number, y: number): Spot[] => [{ id: 'upper-middle-platform', x, y, scale: 0.76, acts: ['roll', 'sleep'], z: 'front' }];
+const TOWER_VARIANT_SPOTS: Record<string, Spot[]> = {
+  'cat-tower-02': towerSpot(0.43, 0.365),
+  'cat-tower-03': towerSpot(0.45, 0.385),
+  'cat-tower-04': towerSpot(0.45, 0.39),
+  'cat-tower-05': towerSpot(0.39, 0.405),
+  'cat-tower-06': towerSpot(0.45, 0.40),
+};
+
 export const GOODS: Good[] = [
-  { id: 'cat-tower', name: 'キャットタワー', category: 'tower', yen: '¥600', desc: '3つの台とハンモック。猫が高い所で遊びます', src: require('../../assets/goods/cat-tower.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_SPOTS, row: 'back' },
-  { id: 'scratcher', name: '爪とぎ', category: 'tower', yen: '¥200', desc: 'ダンボールの爪とぎ。上で猫がごろごろします', src: require('../../assets/goods/scratcher.webp'), w: 480, h: 480, width: 0.26, spots: SPOTS.scratcher, row: 'mid' },
-  { id: 'cat-bed', name: 'ねこベッド', category: 'bed', yen: '¥300', desc: 'ふかふかのベッドで、猫が丸くなります', src: require('../../assets/goods/cat-bed.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed'], row: 'front' },
-  { id: 'cushion', name: '座布団', category: 'bed', yen: '¥200', desc: '和風の座布団。上でくつろぎます', src: require('../../assets/goods/cushion.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS.cushion, row: 'front' },
+  { id: 'cat-tower', name: 'キャットタワー', category: 'tower', yen: '¥480', desc: '3つの台とハンモック。猫が高い所で遊びます', src: require('../../assets/goods/cat-tower.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_SPOTS, row: 'back' },
+  { id: 'scratcher', name: '爪とぎ', category: 'tower', yen: '¥120', desc: 'ダンボールの爪とぎ。上で猫がごろごろします', src: require('../../assets/goods/scratcher.webp'), w: 480, h: 480, width: 0.26, spots: SPOTS.scratcher, row: 'mid' },
+  { id: 'cat-bed', name: 'ねこベッド', category: 'bed', yen: '¥160', desc: 'ふかふかのベッドで、猫が丸くなります', src: require('../../assets/goods/cat-bed.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed'], row: 'front' },
+  { id: 'cushion', name: '座布団', category: 'bed', yen: '¥120', desc: '和風の座布団。上でくつろぎます', src: require('../../assets/goods/cushion.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS.cushion, row: 'front' },
+  { id: 'cat-tower-02', name: 'キャットタワー（白木）', category: 'tower', yen: '¥480', desc: '白木と麻縄の、やさしい色のタワー', src: require('../../assets/goods/cat-tower-02.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_VARIANT_SPOTS['cat-tower-02'], row: 'back' },
+  { id: 'cat-tower-03', name: 'キャットタワー（桜）', category: 'tower', yen: '¥480', desc: '桜色の台と花びらのタワー', src: require('../../assets/goods/cat-tower-03.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_VARIANT_SPOTS['cat-tower-03'], row: 'back' },
+  { id: 'cat-tower-04', name: 'キャットタワー（星空）', category: 'tower', yen: '¥480', desc: '紺のベルベットに金の星のタワー', src: require('../../assets/goods/cat-tower-04.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_VARIANT_SPOTS['cat-tower-04'], row: 'back' },
+  { id: 'cat-tower-05', name: 'キャットタワー（和風）', category: 'tower', yen: '¥480', desc: '朱と金の、提灯つきの和風タワー', src: require('../../assets/goods/cat-tower-05.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_VARIANT_SPOTS['cat-tower-05'], row: 'back' },
+  { id: 'cat-tower-06', name: 'キャットタワー（森）', category: 'tower', yen: '¥480', desc: '木の枝と緑のクッションのタワー', src: require('../../assets/goods/cat-tower-06.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_VARIANT_SPOTS['cat-tower-06'], row: 'back' },
+  { id: 'cushion-02', name: '座布団（藍）', category: 'bed', yen: '¥120', desc: '麻の葉模様の藍色の座布団', src: require('../../assets/goods/cushion-02.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS['cushion-02'], row: 'front' },
+  { id: 'cushion-03', name: '座布団（市松）', category: 'bed', yen: '¥120', desc: 'こげ茶とクリームの市松模様', src: require('../../assets/goods/cushion-03.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS['cushion-03'], row: 'front' },
+  { id: 'cushion-04', name: '座布団（紅白）', category: 'bed', yen: '¥120', desc: '金の房のついた、お祝いの紅白', src: require('../../assets/goods/cushion-04.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS['cushion-04'], row: 'front' },
+  { id: 'cushion-05', name: '座布団（青海波）', category: 'bed', yen: '¥120', desc: '水色の青海波模様の座布団', src: require('../../assets/goods/cushion-05.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS['cushion-05'], row: 'front' },
+  { id: 'cushion-06', name: '座布団（梅）', category: 'bed', yen: '¥120', desc: '梅の刺繍の入った薄紫の座布団', src: require('../../assets/goods/cushion-06.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS['cushion-06'], row: 'front' },
+  { id: 'cat-bed-02', name: 'ねこベッド（まる）', category: 'bed', yen: '¥160', desc: 'ふかふかの丸い大きなクッション', src: require('../../assets/goods/cat-bed-02.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed-02'], row: 'front' },
+  { id: 'cat-bed-03', name: 'ねこベッド（ミルクティー）', category: 'bed', yen: '¥160', desc: '毛足の長い、ミルクティー色のベッド', src: require('../../assets/goods/cat-bed-03.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed-03'], row: 'front' },
+  { id: 'cat-bed-04', name: 'ねこベッド（いちご）', category: 'bed', yen: '¥160', desc: '小さな苺飾りのついたピンクのベッド', src: require('../../assets/goods/cat-bed-04.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed-04'], row: 'front' },
+  { id: 'cat-bed-05', name: 'ねこベッド（かご）', category: 'bed', yen: '¥160', desc: '編みかごに、クリーム色のクッション', src: require('../../assets/goods/cat-bed-05.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed-05'], row: 'front' },
+  { id: 'cat-bed-06', name: 'ねこベッド（星）', category: 'bed', yen: '¥160', desc: '金の星と三日月の、紺色のベッド', src: require('../../assets/goods/cat-bed-06.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed-06'], row: 'front' },
 ];
 
 export const GOODS_BY_ID: Record<string, Good> = Object.fromEntries(GOODS.map((g) => [g.id, g]));
@@ -51,7 +76,7 @@ export const GOODS_PER_ROOM = 4;
 export const GOODS_FREE_LOCAL = __DEV__;
 
 // 段ごとの置き場所（猫の3段の置き場所。ui/homeLayout.ts の SEATS のスロット 0〜7）と、置ける数。
-// 手前の段：座布団・ベッドなど。左から順に（スロット0、7）。中の段：いちばん左（スロット2）まで。奥の段：キャットタワー（いちばん右）。
+// 手前の段：座布団・ベッドなど。左から順に（スロット0、7）。中の段：まん中（スロット3。手前の2つの間に置いて、手前のベッドの猫と重ならないようにする）。奥の段：キャットタワー（いちばん右）。
 // 段は固定。グッズの遊ぶ場所に猫の足元が来るように置く。
-export const ROW_SEATS: Record<GoodsRow, number[]> = { front: [0, 7], mid: [2], back: [4] };
+export const ROW_SEATS: Record<GoodsRow, number[]> = { front: [0, 7], mid: [3], back: [4] };
 export const ROW_CAP: Record<GoodsRow, number> = { front: 2, mid: 1, back: 1 };
