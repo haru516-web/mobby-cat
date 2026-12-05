@@ -17,7 +17,7 @@ import { worldGifts } from './world';
 import { retainDays } from './history';
 import { canRegisterBirthday } from './birthday';
 import { ROOM_SIZE, placeCat, roomsOf as roomsFrom, Slots } from './rooms';
-import { GOODS_BY_ID, GOODS_PER_ROOM, isGoodsId } from '../data/goods';
+import { GOODS_BY_ID, GOODS_PER_ROOM, ROW_CAP, isGoodsId } from '../data/goods';
 import { accountChangeBlocked, applySpend, runSpend, serializedWriter, spendBlocked, exclusiveAccountChange, withPaid } from './spending';
 
 // アプリ更新で猫が増えたかの判定に使う（増えた最初の日に「しんいりモビー」が来る）
@@ -630,7 +630,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const placeGood = useCallback((room: number, id: string) => setState((s) => {
     const here = s.homeGoods?.[room] ?? [];
     const used = Object.values(s.homeGoods ?? {}).reduce((n, list) => n + list.filter((g) => g === id).length, 0);
-    if (!isGoodsId(id) || here.length >= GOODS_PER_ROOM || used >= (s.goods?.[id] ?? 0) || (GOODS_BY_ID[id].unique && here.includes(id))) return s;
+    if (!isGoodsId(id) || here.length >= GOODS_PER_ROOM || used >= (s.goods?.[id] ?? 0) || here.filter((g) => GOODS_BY_ID[g]?.row === GOODS_BY_ID[id].row).length >= ROW_CAP[GOODS_BY_ID[id].row]) return s;
     return { ...s, homeGoods: { ...s.homeGoods, [room]: [...here, id] } };
   }), []);
   const removeGood = useCallback((room: number, index: number) => setState((s) => {

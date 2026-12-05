@@ -1,4 +1,4 @@
-import { GOODS_BY_ID, GOODS_SEATS, TOWER_SEAT } from '../data/goods';
+import { GOODS_BY_ID, ROW_CAP, ROW_SEATS, type GoodsRow } from '../data/goods';
 import { SEATS } from './homeLayout';
 import type { Placed } from './homeLayout';
 
@@ -30,15 +30,14 @@ export function layoutGoods(
 
   // 置く順：キャットタワー（1つ）、そのあと、ほかのグッズを置いた順
   const known = ids.filter((id) => GOODS_BY_ID[id]);
-  const order = [...known.filter((id) => GOODS_BY_ID[id].unique).slice(0, 1), ...known.filter((id) => !GOODS_BY_ID[id].unique)];
-  let next = 0;
-  order.forEach((id, n) => {
+  const taken: Record<GoodsRow, number> = { front: 0, mid: 0, back: 0 };
+  known.forEach((id, n) => {
     const g = GOODS_BY_ID[id];
-    const seat = g.unique ? TOWER_SEAT : GOODS_SEATS[next++];
-    if (seat === undefined) return;
+    if (taken[g.row] >= ROW_CAP[g.row]) return;
+    const seat = ROW_SEATS[g.row][taken[g.row]++]; // 段の中では、置いた順に左から
     const at = SEATS[seat];
-    const sy = g.unique && tower ? tower.y : limit + at.depth * (floor - limit); // 猫の足元の高さ
-    const sx = g.unique && tower ? tower.x : at.x * width;
+    const sy = g.row === 'back' && tower ? tower.y : limit + at.depth * (floor - limit); // 猫の足元の高さ
+    const sx = g.row === 'back' && tower ? tower.x : at.x * width;
     const spot = g.spots[0];
     // 遠近：奥ほど小さく、手前ほど大きく
     // 手前の段（いちばん手前）のグッズは、乗っている猫ごと、もう少し大きく見せる

@@ -3,6 +3,8 @@ import spotsJson from '../../assets/goods/spots.json';
 // ホームの部屋に置くグッズ。猫は「遊ぶ場所（spot）」に乗り、そこで、ごろごろなどの動きを見せる。
 // 画像と、遊ぶ場所の座標（画像に対する割合）は、assets/goods/ にある（spots.json は Codex の作った素材。編集しない）。
 
+// 猫の3段の置き場所のうち、どの段に置くか（段ごとに置ける数が決まっている）
+export type GoodsRow = 'front' | 'mid' | 'back';
 export type GoodsCategory = 'tower' | 'bed' | 'box';
 export const GOODS_CATEGORIES: { id: GoodsCategory; name: string }[] = [
   { id: 'tower', name: 'タワー・爪とぎ' },
@@ -23,7 +25,7 @@ export type Good = {
   h: number;
   width: number; // 部屋の幅に対する、置いたときの横幅の割合（いちばん手前に置いたとき）
   spots: Spot[]; // 遊ぶ場所（assets/goods/spots.json）
-  unique?: boolean; // 1つの部屋に1つだけ置ける
+  row: GoodsRow; // 置く段。手前の段は座布団・ベッド、奥の段はキャットタワー、中の段は爪とぎ・ダンボール（今後増やすグッズも、どれかの段に決める）
   use?: string[]; // 使う遊ぶ場所の id（無ければ全部）。キャットタワーは、2匹までしか乗せない
 };
 
@@ -33,11 +35,11 @@ const SPOTS = spotsJson as unknown as Record<string, Spot[]>;
 const TOWER_SPOTS: Spot[] = [{ id: 'white-cushion', x: 0.4, y: 0.355, scale: 0.76, acts: ['roll', 'sleep'], z: 'front', note: '上から2番目の白いクッション' }];
 
 export const GOODS: Good[] = [
-  { id: 'cat-tower', name: 'キャットタワー', category: 'tower', yen: '¥600', desc: '3つの台とハンモック。猫が高い所で遊びます', src: require('../../assets/goods/cat-tower.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_SPOTS, unique: true },
-  { id: 'scratcher', name: '爪とぎ', category: 'tower', yen: '¥200', desc: 'ダンボールの爪とぎ。上で猫がごろごろします', src: require('../../assets/goods/scratcher.webp'), w: 480, h: 480, width: 0.26, spots: SPOTS.scratcher },
-  { id: 'cardboard-box', name: 'ダンボール', category: 'box', yen: '¥200', desc: '猫が入ってのぞきます', src: require('../../assets/goods/cardboard-box.webp'), front: require('../../assets/goods/cardboard-box-front.webp'), w: 640, h: 520, width: 0.34, spots: SPOTS['cardboard-box'] },
-  { id: 'cat-bed', name: 'ねこベッド', category: 'bed', yen: '¥300', desc: 'ふかふかのベッドで、猫が丸くなります', src: require('../../assets/goods/cat-bed.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed'] },
-  { id: 'cushion', name: '座布団', category: 'bed', yen: '¥200', desc: '和風の座布団。上でくつろぎます', src: require('../../assets/goods/cushion.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS.cushion },
+  { id: 'cat-tower', name: 'キャットタワー', category: 'tower', yen: '¥600', desc: '3つの台とハンモック。猫が高い所で遊びます', src: require('../../assets/goods/cat-tower.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_SPOTS, row: 'back' },
+  { id: 'scratcher', name: '爪とぎ', category: 'tower', yen: '¥200', desc: 'ダンボールの爪とぎ。上で猫がごろごろします', src: require('../../assets/goods/scratcher.webp'), w: 480, h: 480, width: 0.26, spots: SPOTS.scratcher, row: 'mid' },
+  { id: 'cardboard-box', name: 'ダンボール', category: 'box', yen: '¥200', desc: '猫が入ってのぞきます', src: require('../../assets/goods/cardboard-box.webp'), front: require('../../assets/goods/cardboard-box-front.webp'), w: 640, h: 520, width: 0.34, spots: SPOTS['cardboard-box'], row: 'mid' },
+  { id: 'cat-bed', name: 'ねこベッド', category: 'bed', yen: '¥300', desc: 'ふかふかのベッドで、猫が丸くなります', src: require('../../assets/goods/cat-bed.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed'], row: 'front' },
+  { id: 'cushion', name: '座布団', category: 'bed', yen: '¥200', desc: '和風の座布団。上でくつろぎます', src: require('../../assets/goods/cushion.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS.cushion, row: 'front' },
 ];
 
 export const GOODS_BY_ID: Record<string, Good> = Object.fromEntries(GOODS.map((g) => [g.id, g]));
@@ -50,9 +52,8 @@ export const GOODS_PER_ROOM = 4;
 // 製品の版では、サーバーが検証してから足す形（お迎え券・マンションと同じ）に置き換える
 export const GOODS_FREE_LOCAL = __DEV__;
 
-// 置く場所は、猫の3段の置き場所（ui/homeLayout.ts の SEATS。スロット 0〜7）に合わせる。
-// キャットタワー：奥の段のいちばん右（ログイン記録ボタンの横）に固定。
-// ほかのグッズ：手前の段の左から順に（スロット0、7）。中の段は、いちばん左（スロット2）までしか使えない。
-// グッズの遊ぶ場所に猫の足元が来るように置く（その場所の猫は、そのスロットの猫）
-export const TOWER_SEAT = 4;
-export const GOODS_SEATS = [0, 7, 2];
+// 段ごとの置き場所（猫の3段の置き場所。ui/homeLayout.ts の SEATS のスロット 0〜7）と、置ける数。
+// 手前の段：座布団・ベッドなど。左から順に（スロット0、7）。中の段：いちばん左（スロット2）まで。奥の段：キャットタワー（いちばん右）。
+// 段は固定。グッズの遊ぶ場所に猫の足元が来るように置く。
+export const ROW_SEATS: Record<GoodsRow, number[]> = { front: [0, 7], mid: [2], back: [4] };
+export const ROW_CAP: Record<GoodsRow, number> = { front: 2, mid: 1, back: 1 };
