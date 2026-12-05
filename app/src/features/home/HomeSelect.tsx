@@ -22,7 +22,7 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
   const slotW = Math.floor((Math.min(width - 24, 400) - 28 - 4 * 6) / 5); // 場所の枠は横4つで折り返す
   const auto = state.homeSlots === null && state.moreRooms === null;
   const bg = useRoomBgs()(room);
-  const bgW = Math.floor((Math.min(width - 24, 400) - 28 - (HOME_BGS.length - 1) * 6) / HOME_BGS.length);
+  const bgW = Math.floor((Math.min(width - 24, 400) - 28 - 4 * 6) / 5);
 
   const assign = (id: string) => {
     placeHomeCat(room, sel, id);
@@ -45,7 +45,7 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
 
         {/* ホームの背景 */}
         <T w="x" size={13}>背景</T>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {HOME_BGS.map((b) => (
             <Tap key={b.id} style={{ width: bgW, alignItems: 'center' }} onPress={() => setRoomBg(room, b.id)} accessibilityLabel={`背景：${b.name}`}>
               <View style={{ width: bgW, height: bgW * 1.3, borderRadius: 8, overflow: 'hidden', borderWidth: 2, borderColor: bg.id === b.id ? C.accent : 'transparent' }}>

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { BUILDING_ROOMS } from '../../core/rooms';
-import { HOME_BGS } from '../../data/homeBg';
-import { MANSION as M, WINDOW_BGS } from '../../data/mansionArt';
+import { AUTO_HOME_BGS } from '../../data/homeBg';
+import { MANSION as M, windowBgOf } from '../../data/mansionArt';
 
 // マンション1棟の絵（屋根・3階・土台と、6つの窓）。置いた場所いっぱいに、形を崩さず収める。
 // start は棟の最初の部屋の番号（0 始まり）で、窓には、その部屋にはじめに使う背景を出す
@@ -28,7 +28,7 @@ export default function BuildingArt({ start }: { start: number }) {
                 <Image source={M.floor.src} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width, height: M.floor.h * k + 1 }} />
                 {[0, 1].map((side) => (
                   <View key={side} style={at(M.room.x[side], M.room.y, M.room.w, M.room.windowH)}>
-                    <Image source={WINDOW_BGS[HOME_BGS[(start + floor * 2 + side) % HOME_BGS.length].id]} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
+                    <Image source={windowBgOf(AUTO_HOME_BGS[(start + floor * 2 + side) % AUTO_HOME_BGS.length])} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
                     <Image source={M.frame.src} resizeMode="stretch" style={at(0, 0, M.room.w, M.room.windowH)} />
                   </View>
                 ))}

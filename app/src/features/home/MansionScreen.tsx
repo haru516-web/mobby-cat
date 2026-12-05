@@ -6,7 +6,7 @@ import { homeRoomsOf, useGame } from '../../core/game';
 import { useRoomBgs } from '../../core/homeBg';
 import { BUILDING_ROOMS, buildingsOf, roomName } from '../../core/rooms';
 import { PRODUCTS } from '../../services/account/products';
-import { MANSION as M, WINDOW_BGS } from '../../data/mansionArt';
+import { MANSION as M, windowBgOf } from '../../data/mansionArt';
 import { ScreenProps } from '../../navigation';
 import { C, CatImage, T } from '../../ui/base';
 import { ImgButton, Tap, useTabPad } from '../../ui/kit';
@@ -88,7 +88,7 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
     const catSize = Math.min(M.room.windowH * 0.55, (M.room.w - inset * 2) / WINDOW_CATS) * k; // 3匹が窓に収まる大きさ
     return (
       <Tap key={i} style={slot} onPress={() => { setHomeRoom(i); go('home'); }} accessibilityLabel={`${roomName(i)}号室。${members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
-        <Image source={WINDOW_BGS[bgOf(i).id]} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
+        <Image source={windowBgOf(bgOf(i))} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
         <View style={[at(inset, 0, M.room.w - inset * 2, M.room.windowH - inset - 6), s.members]}>
           {members.slice(0, WINDOW_CATS).map((id, n) => <CatImage key={`${n}-${id}`} id={id} size={catSize} />)}
         </View>

@@ -11,6 +11,11 @@ export const HOME_BGS: HomeBg[] = [
   { id: 'monk', name: 'おつとめ', src: require('../../assets/ui/bg/room-home-monk.webp'), top: 0.42 },
   { id: 'engawa', name: '秋の縁側', src: require('../../assets/ui/bg/room-home-engawa.webp'), top: 0.4 },
   { id: 'shrine', name: '桜の神社', src: require('../../assets/ui/bg/room-home-shrine.webp'), top: 0.44 },
+  { id: 'morning', name: '朝の座敷', src: require('../../assets/ui/bg/room-home-morning.webp'), top: 0.41 },
+  { id: 'moon', name: '月夜の縁側', src: require('../../assets/ui/bg/room-home-moon.webp'), top: 0.41 },
+  { id: 'snow', name: '雪見の座敷', src: require('../../assets/ui/bg/room-home-snow.webp'), top: 0.41 },
 ];
+// 部屋ごとの初期の背景は、この7枚を順にめぐる（あとから足した背景は、えらんだときだけ使う）
+export const AUTO_HOME_BGS = HOME_BGS.slice(0, 7);
 export const DEFAULT_HOME_BG = HOME_BGS[0];
 export const homeBgOf = (id: string | null | undefined): HomeBg => HOME_BGS.find((b) => b.id === id) ?? DEFAULT_HOME_BG;

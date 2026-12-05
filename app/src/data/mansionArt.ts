@@ -30,3 +30,5 @@ export const WINDOW_BGS: Record<string, number> = {
   engawa: require('../../assets/mansion/window-bg-engawa.webp'),
   shrine: require('../../assets/mansion/window-bg-shrine.webp'),
 };
+// 窓の絵が専用に無い背景は、背景そのものを窓に使う（cover で中央が見える）
+export const windowBgOf = (b: { id: string; src: number }): number => WINDOW_BGS[b.id] ?? b.src;
