@@ -188,11 +188,11 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
   );
 }
 
-export type TabKey = 'home' | 'mansion' | 'deai' | 'zukan' | 'world';
+export type TabKey = 'home' | 'mansion' | 'deai' | 'zukan' | 'shop' | 'world';
 // 世界（旅猫・世界ミッション・世界の猫）は、サーバーが整うまで出さない。サンプル表示のまま審査に出すと、未完成の機能とみなされる
 export const WORLD_ON = false;
 const TABS: { key: TabKey; label: string }[] = [
-  { key: 'home', label: 'ホーム' }, { key: 'mansion', label: 'マンション' }, { key: 'deai', label: '出会い' }, { key: 'zukan', label: 'コレクション' }, { key: 'world', label: '世界' },
+  { key: 'home', label: 'ホーム' }, { key: 'mansion', label: 'マンション' }, { key: 'deai', label: '出会い' }, { key: 'zukan', label: 'コレクション' }, { key: 'shop', label: 'ショップ' }, { key: 'world', label: '世界' },
 ].filter((t) => WORLD_ON || t.key !== 'world') as { key: TabKey; label: string }[];
 export const NAV_KEYS: TabKey[] = TABS.map((t) => t.key);
 
@@ -216,8 +216,8 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: 
             }}>
             <View style={[k.navBox, on && k.navBoxOn]}>
               {on && <Pic name="navbtn/glow" width={NAV_SIZE * 1.3} style={k.navGlow} />}
-              {/* ボタンの地は全部同じ形。マンション専用の地は無いので、ホームのものを使う */}
-              <Pic name={`navbtn/${t.key === 'mansion' ? 'home' : t.key}-${on ? 'on' : 'off'}`} width={NAV_SIZE} />
+              {/* ボタンの地は全部同じ形。マンションとショップ専用の地は無いので、ホームのものを使う */}
+              <Pic name={`navbtn/${t.key === 'mansion' || t.key === 'shop' ? 'home' : t.key}-${on ? 'on' : 'off'}`} width={NAV_SIZE} />
               <Pic name={`icon/nav-${t.key}`} height={26} style={k.navIcon} />
               {t.key === 'deai' && waiting && <Pic name="button/bell-badge" height={16} style={k.navDot} />}
             </View>

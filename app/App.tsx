@@ -19,7 +19,7 @@ import OpeningScreen from './src/features/opening/OpeningScreen';
 import NoticeScreen from './src/features/notice/NoticeScreen';
 import OnboardingScreen from './src/features/onboarding/OnboardingScreen';
 import SettingsScreen from './src/features/settings/SettingsScreen';
-import ShopScreen from './src/features/shop/ShopScreen';
+import ShopScreen, { ShopTab } from './src/features/shop/ShopScreen';
 import { NoticeTab } from './src/navigation';
 import WorldScreen from './src/features/world/WorldScreen';
 import TutorialTour, { TourCoach } from './src/features/tutorial/TutorialTour';
@@ -35,7 +35,7 @@ import { Popup } from './src/ui/Popup';
 import { TourAnchor } from './src/ui/TourAnchor';
 import { ErrorBoundary } from './src/ui/ErrorBoundary';
 
-const SCREENS = { home: HomeScreen, mansion: MansionScreen, deai: DeaiScreen, zukan: ZukanScreen, world: WorldScreen };
+const SCREENS = { home: HomeScreen, mansion: MansionScreen, deai: DeaiScreen, zukan: ZukanScreen, shop: ShopTab, world: WorldScreen };
 
 function Root() {
   const { ready, state, finishTutorial } = useGame();
@@ -116,7 +116,7 @@ function Root() {
           <TabPadCtx.Provider value={tabH}>
             <Active
               go={go}
-              openShop={() => setShop(true)}
+              openShop={() => setTab('shop')}
               openSettings={() => setSettings(true)}
               openLoginRecord={() => setLoginRecord(true)}
               openNotice={(t = 'notice') => setNotice(t)}
