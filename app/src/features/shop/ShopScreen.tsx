@@ -1,9 +1,11 @@
+import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useAccount } from '../../core/account';
 import { buildingCountOf, ticketsOf, useGame } from '../../core/game';
 import { BUILDING_ROOMS } from '../../core/rooms';
 import { EULA_URL, PRIVACY_URL } from '../../data/appInfo';
+import { GOODS, GOODS_CATEGORIES, GOODS_FREE_LOCAL, type GoodsCategory } from '../../data/goods';
 import { notice } from '../../services/dialog';
 import type { AgeGroup, BuyOutcome } from '../../services/account/purchase';
 import { PRODUCTS, type ProductKey } from '../../services/account/products';
@@ -22,6 +24,15 @@ const ITEMS: { key: ProductKey; icon: string; name: string; yen: string; desc: s
   { key: 'ticket1', icon: 'icon/ticket-paw', name: 'お迎え券 1枚', yen: '¥200', desc: '今日の候補から好きな猫を1匹、確実に追加で迎えます' },
   { key: 'ticket6', icon: 'icon/ticket-paw', name: 'お迎え券 6枚', yen: '¥1,000', desc: 'まとめ買い（5枚＋おまけ1枚）' },
   { key: 'building', icon: 'icon/nav-mansion', name: 'マンション 1棟追加', yen: '¥500', desc: '3階建て・6部屋が増えます。何棟でも増やせます' },
+];
+
+// ショップの分け方（カテゴリ）。すべて／お迎え券／マンション／グッズの種類
+type ShopTab = 'all' | 'ticket' | 'building' | GoodsCategory;
+const TABS: { id: ShopTab; name: string }[] = [
+  { id: 'all', name: 'すべて' },
+  { id: 'ticket', name: 'お迎え券' },
+  { id: 'building', name: 'マンション' },
+  ...GOODS_CATEGORIES,
 ];
 
 const openLink = (url: string) => Linking.openURL(url).catch(() => notice('ページを開けませんでした', url));
@@ -53,6 +64,7 @@ export default function ShopScreen({ onClose }: { onClose: () => void }) {
   const acc = useAccount();
   const { state } = g;
   const [odds, setOdds] = useState(false);
+  const [tab, setTab] = useState<ShopTab>('all');
   const [busy, setBusy] = useState(false);
   const [askAge, setAskAge] = useState<ProductKey | null>(null);
   const [confirm, confirmEl] = useConfirm();
@@ -145,7 +157,17 @@ export default function ShopScreen({ onClose }: { onClose: () => void }) {
         </View>
         <T w="b" size={13} color={C.sub} style={{ marginTop: 4, marginBottom: 12 }}>お迎え券 {ticketsOf(state)}枚　マンション {buildingCountOf(state)}棟</T>
 
-        {ITEMS.map((it) => (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 10 }} contentContainerStyle={{ gap: 6 }}>
+          {TABS.map((t) => (
+            <Tap key={t.id} onPress={() => setTab(t.id)} accessibilityLabel={`カテゴリ：${t.name}`}>
+              <View style={[s.chip, tab === t.id && s.chipOn]}>
+                <T w="x" size={12} color={tab === t.id ? '#fff' : C.sub}>{t.name}</T>
+              </View>
+            </Tap>
+          ))}
+        </ScrollView>
+
+        {ITEMS.filter((it) => tab === 'all' || (tab === 'ticket' ? !!PRODUCTS[it.key].tickets : tab === 'building' ? !!PRODUCTS[it.key].buildings : false)).map((it) => (
           <Card key={it.key} style={s.item}>
             <Icon name={it.icon} size={40} />
             <View style={{ flex: 1 }}>
@@ -165,6 +187,29 @@ export default function ShopScreen({ onClose }: { onClose: () => void }) {
 購入しますか？`, `${what}
 ${priceOf(it.key, it.yen)}です。`, '購入する', () => void purchase(it.key),
                   tickets ? { picture: <TicketArt count={tickets} /> } : { picture: <BuildingArt start={buildingCountOf(state) * BUILDING_ROOMS} />, heightRatio: 0.72 });
+              }}
+              style={{ width: 100 }}
+            />
+          </Card>
+        ))}
+        {GOODS.filter((good) => tab === 'all' || tab === good.category).map((good) => (
+          <Card key={good.id} style={s.item}>
+            <View style={s.goodsPic}>
+              <Image source={good.src} contentFit="contain" style={{ width: 56, height: 56 }} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T w="x" size={14}>{good.name}</T>
+              <T w="m" size={11} color={C.sub} style={{ marginTop: 2 }}>{good.desc}</T>
+              {(state.goods?.[good.id] ?? 0) > 0 && <T w="b" size={11} color={C.accent} style={{ marginTop: 2 }}>持っている：{state.goods[good.id]}個</T>}
+            </View>
+            <ImgButton
+              label={GOODS_FREE_LOCAL ? '手に入れる' : good.yen}
+              height={40}
+              fontSize={12}
+              onPress={() => {
+                if (!GOODS_FREE_LOCAL) return notice('じゅんびちゅう', 'グッズの購入は、もうすぐ始まります。');
+                confirm(`${good.name}を
+手に入れますか？`, `ホームの「ホームに出す子」から、部屋に置けます。（開発用：無料）`, '手に入れる', () => { g.buyGood(good.id); notice('手に入れました', `${good.name}を手に入れました。ホームに出す子の画面から、部屋に置けます。`); });
               }}
               style={{ width: 100 }}
             />
@@ -214,6 +259,9 @@ ${priceOf(it.key, it.yen)}です。`, '購入する', () => void purchase(it.key
 
 const s = StyleSheet.create({
   wrap: { padding: 16, paddingBottom: 40 },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.7)', borderWidth: 1, borderColor: 'rgba(0,0,0,0.08)' },
+  chipOn: { backgroundColor: C.accent, borderColor: C.accent },
+  goodsPic: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
   legal: { flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: 12 },
   link: { textDecorationLine: 'underline' },

@@ -1,4 +1,5 @@
 import { CATS } from '../data/catalog';
+import { GOODS_PER_ROOM, isGoodsId } from '../data/goods';
 import type { DayRecord, GameState, Notice, Owned } from './game';
 
 /*
@@ -81,6 +82,8 @@ const FIELDS: { [K in keyof GameState]?: Checker } = {
   homeSlots: (v) => (v === null ? null : isSlots(v) ? knownSlots(v) : undefined),
   moreRooms: (v) => (v === null ? null : isObj(v) && isCount(v.known) && Array.isArray(v.slots) && v.slots.every(isSlots) ? { slots: v.slots.map(knownSlots), known: v.known } : undefined),
   homeRoom: (v) => (isCount(v) ? v : undefined),
+  goods: (v) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([id, n]) => isGoodsId(id) && isCount(n) && n > 0)) : undefined),
+  homeGoods: (v) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([room, list]) => isCount(Number(room)) && strList(list)).map(([room, list]) => [room, (list as string[]).filter(isGoodsId).slice(0, GOODS_PER_ROOM)])) : undefined),
   starterOffer: (v) => (strList(v) && v.every((id) => KNOWN.has(id)) ? v : undefined),
   starterRerolls: (v) => (isCount(v) ? v : undefined),
   tutorialDone: (v) => (isBool(v) ? v : undefined),

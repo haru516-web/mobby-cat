@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { shouldAskReview } from '../../core/reviewPrompt';
 import { askReview } from '../../services/review';
 import { Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRoomBgs } from '../../core/homeBg';
 import { homeBgOf } from '../../data/homeBg';
 import { extentOf, fitOf, footAct, footRoll, footStill, shapeOf, Foot } from '../../data/catFeet';
+import { Image as GoodImage } from 'expo-image';
+import { GOODS_BY_ID } from '../../data/goods';
+import { layoutGoods } from '../../ui/goodsLayout';
 import { layoutHome } from '../../ui/homeLayout';
 import { upcoming } from '../../core/conditions';
 import { daysBetween } from '../../core/dates';
@@ -128,7 +131,14 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const [roomH, setRoomH] = useState(width * 1.25);
   const [roomPos, setRoomPos] = useState({ x: 0, y: 0 });
   const [rootSize, setRootSize] = useState({ w: width, h: 0 });
-  const placed = useMemo(() => layoutHome(roomSlots, width, roomH, Math.max(CAT_TOP, SIDE_BOTTOM / roomH), extentOf, (id) => footStill(id)[0], shapeOf), [roomSlots, width, roomH]);
+  // グッズ：床に置き、猫は遊ぶ場所に乗る。遊ぶ場所を使わない猫は、ふだんどおり床に置く
+  const topFrac = Math.max(CAT_TOP, SIDE_BOTTOM / roomH);
+  const homeGoods = state.homeGoods?.[room];
+  const goodsLay = useMemo(() => layoutGoods(homeGoods ?? [], roomSlots, width, roomH, topFrac, (id) => ({ x: footStill(id)[1], y: footStill(id)[0] })), [homeGoods, roomSlots, width, roomH, topFrac]);
+  const placed = useMemo(() => {
+    const floorCats = layoutHome(roomSlots.map((id, i) => (goodsLay.cats.has(i) ? null : id)), width, roomH, topFrac, extentOf, (id) => footStill(id)[0], shapeOf);
+    return floorCats.map((p, i) => goodsLay.cats.get(i) ?? p);
+  }, [roomSlots, goodsLay, width, roomH, topFrac]);
   const slotKey = (id: string, i: number) => `${i}-${id}`; // 同じ子が2匹いても、場所ごとに見分ける
   const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, key: slotKey(id, i), acts: placed[i].acts }] : [])));
   // たまに出る「肉球で画面を覆う」：動いている猫のうち cover の子（同時に1匹だけ）を、画面全体に重ねて描く
@@ -184,11 +194,20 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             </T>
           </View>
         )}
+        {goodsLay.goods.map((gd) => (
+          // 猫と重なりの順をそろえるため、絵はどちらも、部屋の直下に置く（RN の zIndex は、同じ親の中でだけ効く）
+          <Fragment key={gd.key}>
+            <GoodImage pointerEvents="none" source={GOODS_BY_ID[gd.id].src} contentFit="fill" style={{ position: 'absolute', left: gd.left, top: gd.top, width: gd.w, height: gd.h, zIndex: Math.round(gd.foot) * 10 }} />
+            {GOODS_BY_ID[gd.id].front && <GoodImage pointerEvents="none" source={GOODS_BY_ID[gd.id].front} contentFit="fill" style={{ position: 'absolute', left: gd.left, top: gd.top, width: gd.w, height: gd.h, zIndex: Math.round(gd.foot) * 10 + 2 }} />}
+          </Fragment>
+        ))}
         {roomSlots.map((id, i) => {
           if (!id) return null;
           const pl = placed[i];
+          const spot = goodsLay.cats.get(i);
+          const z = spot ? Math.round(spot.goodFoot) * 10 + (spot.z === 'front' ? 3 : 1) : Math.round(pl.foot) * 10;
           return (
-            <View key={slotKey(id, i)} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: Math.round(pl.foot) }}>
+            <View key={slotKey(id, i)} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: z }}>
               <RoomCat id={id} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} onPet={pet} />
             </View>
           );

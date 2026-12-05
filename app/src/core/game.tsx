@@ -17,6 +17,7 @@ import { worldGifts } from './world';
 import { retainDays } from './history';
 import { canRegisterBirthday } from './birthday';
 import { ROOM_SIZE, placeCat, roomsOf as roomsFrom, Slots } from './rooms';
+import { GOODS_PER_ROOM, isGoodsId } from '../data/goods';
 import { accountChangeBlocked, applySpend, runSpend, serializedWriter, spendBlocked, exclusiveAccountChange, withPaid } from './spending';
 
 // アプリ更新で猫が増えたかの判定に使う（増えた最初の日に「しんいりモビー」が来る）
@@ -59,6 +60,8 @@ export type GameState = {
   homeSlots: (string | null)[] | null; // 101号室に出す猫（1〜8番目。null のときは入手した順に8体まで）
   moreRooms: { slots: (string | null)[][]; known: number } | null; // 102号室から先を自分で並べたときの記録（core/rooms.ts）
   homeRoom: number; // ホームに表示している部屋（0 = 101号室）
+  goods: Record<string, number>; // 持っているグッズ（id → 個数。data/goods.ts）
+  homeGoods: Record<string, string[]>; // 部屋ごとに置いているグッズ（部屋の番号 → グッズの id。置く場所は並び順で決まる）
   starterOffer: string[]; // 相棒選びで見せている3匹（アプリを閉じても同じ子を見せる）
   starterRerolls: number; // 相棒を引き直した回数（最大 STARTER_REROLLS）
   tutorialDone: boolean; // 相棒選びのあとのチュートリアルを見終えた（スキップした）か
@@ -139,6 +142,8 @@ function initial(now: Date): GameState {
     homeSlots: null,
     moreRooms: null,
     homeRoom: 0,
+    goods: {},
+    homeGoods: {},
     starterOffer: [],
     starterRerolls: 0,
     tutorialDone: false,
@@ -222,6 +227,12 @@ type Ctx = {
   rerollStarter: () => void;
   /** room 番目の部屋（0 = 101号室）の slot 番目に猫を置く（null なら空ける）。持っている数を置ききっていれば、ほかの場所の子と入れ替える */
   placeHomeCat: (room: number, slot: number, id: string | null) => void;
+  /** グッズを1つ手に入れる（いまは、開発中の環境のボタンから。製品の購入は、サーバーが検証してから足す） */
+  buyGood: (id: string) => void;
+  /** room 番目の部屋にグッズを置く。持っている数を置ききっているとき、1部屋の上限のときは、何もしない */
+  placeGood: (room: number, id: string) => void;
+  /** room 番目の部屋の、index 番目のグッズをしまう */
+  removeGood: (room: number, index: number) => void;
   /** 全部の部屋を、入手した順の並びにもどす */
   resetRooms: () => void;
   /** ホームに表示する部屋を切り替える */
@@ -615,6 +626,18 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setState((s) => ({ ...s, ...placeCat(roomStockOf(s), { homeSlots: s.homeSlots, moreRooms: s.moreRooms }, room, slot, id, buildingCountOf(s)) })),
     [],
   );
+  const buyGood = useCallback((id: string) => setState((s) => (isGoodsId(id) ? { ...s, goods: { ...s.goods, [id]: (s.goods?.[id] ?? 0) + 1 } } : s)), []);
+  const placeGood = useCallback((room: number, id: string) => setState((s) => {
+    const here = s.homeGoods?.[room] ?? [];
+    const used = Object.values(s.homeGoods ?? {}).reduce((n, list) => n + list.filter((g) => g === id).length, 0);
+    if (!isGoodsId(id) || here.length >= GOODS_PER_ROOM || used >= (s.goods?.[id] ?? 0)) return s;
+    return { ...s, homeGoods: { ...s.homeGoods, [room]: [...here, id] } };
+  }), []);
+  const removeGood = useCallback((room: number, index: number) => setState((s) => {
+    const here = s.homeGoods?.[room] ?? [];
+    if (index < 0 || index >= here.length) return s;
+    return { ...s, homeGoods: { ...s.homeGoods, [room]: here.filter((_, i) => i !== index) } };
+  }), []);
   const resetRooms = useCallback(() => setState((s) => ({ ...s, homeSlots: null, moreRooms: null })), []);
   const setHomeRoom = useCallback((room: number) => setState((s) => (s.homeRoom === room ? s : { ...s, homeRoom: room })), []);
 
@@ -671,7 +694,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const value: Ctx = {
     ready, state, now, todayKey, availableDays,
-    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, resetRooms, setHomeRoom, finishTutorial, pet, countPhoto, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
+    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, pet, countPhoto, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
     corruptBackup, discardBackup, saveBlocked, saveFailed,
   };
   return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;
