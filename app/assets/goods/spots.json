@@ -20,5 +20,50 @@
   "cat-house": [
     { "id": "roof", "x": 0.50, "y": 0.31, "scale": 0.78, "acts": ["roll", "sleep"], "z": "front", "note": "屋根の中央寄り。屋根面に足元を合わせる。" },
     { "id": "doorway", "x": 0.38, "y": 0.81, "scale": 0.82, "acts": ["peekaboo", "roll"], "z": "behind", "note": "入口の奥。前壁レイヤーで縁だけを前に出す。" }
+  ],
+  "cat-tower-02": [
+    { "id": "upper-middle-platform", "x": 0.40, "y": 0.355, "scale": 0.76, "acts": ["roll", "sleep"], "z": "front", "note": "上から2番目の広い白木クッション台。手前縁に足元を合わせる。" }
+  ],
+  "cat-tower-03": [
+    { "id": "upper-middle-platform", "x": 0.40, "y": 0.355, "scale": 0.76, "acts": ["roll", "sleep"], "z": "front", "note": "上から2番目の広い桜色クッション台。手前縁に足元を合わせる。" }
+  ],
+  "cat-tower-04": [
+    { "id": "upper-middle-platform", "x": 0.40, "y": 0.355, "scale": 0.76, "acts": ["roll", "sleep"], "z": "front", "note": "上から2番目の広い星空クッション台。手前縁に足元を合わせる。" }
+  ],
+  "cat-tower-05": [
+    { "id": "upper-middle-platform", "x": 0.40, "y": 0.355, "scale": 0.76, "acts": ["roll", "sleep"], "z": "front", "note": "上から2番目の広い座布団風の台。手前縁に足元を合わせる。" }
+  ],
+  "cat-tower-06": [
+    { "id": "upper-middle-platform", "x": 0.40, "y": 0.355, "scale": 0.76, "acts": ["roll", "sleep"], "z": "front", "note": "上から2番目の広い緑のクッション台。手前縁に足元を合わせる。" }
+  ],
+  "cushion-02": [
+    { "id": "top-center", "x": 0.50, "y": 0.79, "scale": 0.88, "acts": ["sleep", "roll"], "z": "front", "note": "座布団の上面中央。" }
+  ],
+  "cushion-03": [
+    { "id": "top-center", "x": 0.50, "y": 0.79, "scale": 0.88, "acts": ["sleep", "roll"], "z": "front", "note": "座布団の上面中央。" }
+  ],
+  "cushion-04": [
+    { "id": "top-center", "x": 0.50, "y": 0.79, "scale": 0.88, "acts": ["sleep", "roll"], "z": "front", "note": "座布団の上面中央。" }
+  ],
+  "cushion-05": [
+    { "id": "top-center", "x": 0.50, "y": 0.79, "scale": 0.88, "acts": ["sleep", "roll"], "z": "front", "note": "座布団の上面中央。" }
+  ],
+  "cushion-06": [
+    { "id": "top-center", "x": 0.50, "y": 0.79, "scale": 0.88, "acts": ["sleep", "roll"], "z": "front", "note": "座布団の上面中央。" }
+  ],
+  "cat-bed-02": [
+    { "id": "inner-cushion", "x": 0.50, "y": 0.70, "scale": 0.92, "acts": ["sleep", "roll"], "z": "front", "note": "丸いクッションの上面中央。" }
+  ],
+  "cat-bed-03": [
+    { "id": "inner-cushion", "x": 0.50, "y": 0.70, "scale": 0.92, "acts": ["sleep", "roll"], "z": "front", "note": "内側クッションの中央。" }
+  ],
+  "cat-bed-04": [
+    { "id": "inner-cushion", "x": 0.50, "y": 0.70, "scale": 0.92, "acts": ["sleep", "roll"], "z": "front", "note": "いちご柄ベッドの内側クッション中央。" }
+  ],
+  "cat-bed-05": [
+    { "id": "inner-cushion", "x": 0.50, "y": 0.70, "scale": 0.92, "acts": ["sleep", "roll"], "z": "front", "note": "かごに収まった内側クッションの中央。" }
+  ],
+  "cat-bed-06": [
+    { "id": "inner-cushion", "x": 0.50, "y": 0.70, "scale": 0.92, "acts": ["sleep", "roll"], "z": "front", "note": "星空ベッドの内側クッション中央。" }
   ]
 }
