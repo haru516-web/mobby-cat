@@ -139,8 +139,8 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
     // 床の猫：遊ぶ場所を使う猫の分は空ける（スロットの番号は、そのまま）。グッズと、グッズに乗った猫が動いても届く範囲には置かない
     const blocked = goodsLay.goods.map((gd) => ({ l: gd.left, r: gd.left + gd.w, t: gd.top, b: gd.foot }));
     goodsLay.cats.forEach((c, slot) => {
-      const { still, acts } = shapeOf(roomSlots[slot]!);
-      const areas = [still, ...Object.entries(acts).filter(([kind]) => c.acts?.includes(kind)).map(([, area]) => area)]; // その場所で再生する動きだけ
+      const { still } = shapeOf(roomSlots[slot]!);
+      const areas = [still]; // グッズに乗った猫は、立ち姿の範囲だけ避ける（動いている最中は、少しかかることがある）
       blocked.push({
         l: c.left + Math.min(...areas.map((a) => a[0])) * c.size,
         r: c.left + Math.max(...areas.map((a) => a[2])) * c.size,
