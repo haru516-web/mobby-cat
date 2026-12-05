@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
-import { AUTO_HOME_BGS, HomeBg, homeBgOf } from '../data/homeBg';
+import { AUTO_HOME_BGS, DEFAULT_HOME_BG, HomeBg, homeBgOf } from '../data/homeBg';
 
 // 部屋の背景のえらび。端末ごとの見た目の設定なので、ゲームの記録（セーブ）とは別に持つ。
 // 101号室は、部屋が1つだったころからの保存先をそのまま使う。選んでいない部屋は、部屋の順に背景を変える
@@ -34,5 +34,5 @@ export function setRoomBg(room: number, id: string) {
 /** 部屋の背景を引く関数を返す */
 export function useRoomBgs(): (room: number) => HomeBg {
   const picks = useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, () => current, () => current);
-  return (room) => (picks[room] ? homeBgOf(picks[room]) : AUTO_HOME_BGS[room % AUTO_HOME_BGS.length]);
+  return (room) => (picks[room] ? homeBgOf(picks[room]) : room === 0 ? DEFAULT_HOME_BG : AUTO_HOME_BGS[room % AUTO_HOME_BGS.length]);
 }

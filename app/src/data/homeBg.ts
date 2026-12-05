@@ -17,5 +17,6 @@ export const HOME_BGS: HomeBg[] = [
 ];
 // 部屋ごとの初期の背景は、この7枚を順にめぐる（あとから足した背景は、えらんだときだけ使う）
 export const AUTO_HOME_BGS = HOME_BGS.slice(0, 7);
-export const DEFAULT_HOME_BG = HOME_BGS[0];
+// 標準は「おへや」。1番目の部屋（101号室）で背景を選んでいないときと、不明な背景のときに使う
+export const DEFAULT_HOME_BG = HOME_BGS.find((b) => b.id === 'room') ?? HOME_BGS[0];
 export const homeBgOf = (id: string | null | undefined): HomeBg => HOME_BGS.find((b) => b.id === id) ?? DEFAULT_HOME_BG;
