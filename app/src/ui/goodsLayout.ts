@@ -19,6 +19,7 @@ export function layoutGoods(
   roomH: number,
   top: number,
   footOf: (id: string) => { x: number; y: number }, // 猫の絵の中の、足元の中心（絵に対する割合）
+  tower?: { x: number; y: number }, // キャットタワーの猫の足元の場所（ログイン記録ボタンの横）。無ければ、奥の段の右
 ): { goods: PlacedGood[]; cats: Map<number, SpotCat> } {
   const limit = roomH * top;
   const floor = roomH - BOTTOM;
@@ -35,8 +36,8 @@ export function layoutGoods(
     const seat = g.unique ? TOWER_SEAT : GOODS_SEATS[next++];
     if (seat === undefined) return;
     const at = SEATS[seat];
-    const sy = limit + at.depth * (floor - limit); // 猫の足元の高さ
-    const sx = at.x * width;
+    const sy = g.unique && tower ? tower.y : limit + at.depth * (floor - limit); // 猫の足元の高さ
+    const sx = g.unique && tower ? tower.x : at.x * width;
     const spot = g.spots[0];
     // 遠近：奥ほど小さく、手前ほど大きく
     const w = width * g.width * (0.8 + 0.4 * at.depth);

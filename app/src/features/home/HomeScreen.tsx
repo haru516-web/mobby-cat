@@ -134,13 +134,13 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   // グッズ：床に置き、猫は遊ぶ場所に乗る。遊ぶ場所を使わない猫は、ふだんどおり床に置く
   const topFrac = Math.max(CAT_TOP, SIDE_BOTTOM / roomH);
   const homeGoods = state.homeGoods?.[room];
-  const goodsLay = useMemo(() => layoutGoods(homeGoods ?? [], roomSlots, width, roomH, topFrac, (id) => ({ x: footStill(id)[1], y: footStill(id)[0] })), [homeGoods, roomSlots, width, roomH, topFrac]);
+  const goodsLay = useMemo(() => layoutGoods(homeGoods ?? [], roomSlots, width, roomH, topFrac, (id) => ({ x: footStill(id)[1], y: footStill(id)[0] }), { x: width - SIDE_RIGHT - SIDE_BTN - 56, y: 8 + SIDE_BTN * 2 + 12 + 6 }), [homeGoods, roomSlots, width, roomH, topFrac]);
   const placed = useMemo(() => {
     // 床の猫：遊ぶ場所を使う猫の分は空ける（スロットの番号は、そのまま）。グッズと、グッズに乗った猫が動いても届く範囲には置かない
     const blocked = goodsLay.goods.map((gd) => ({ l: gd.left, r: gd.left + gd.w, t: gd.top, b: gd.foot }));
     goodsLay.cats.forEach((c, slot) => {
       const { still, acts } = shapeOf(roomSlots[slot]!);
-      const areas = [still, ...Object.values(acts)];
+      const areas = [still, ...Object.entries(acts).filter(([kind]) => c.acts?.includes(kind)).map(([, area]) => area)]; // その場所で再生する動きだけ
       blocked.push({
         l: c.left + Math.min(...areas.map((a) => a[0])) * c.size,
         r: c.left + Math.max(...areas.map((a) => a[2])) * c.size,
@@ -294,7 +294,7 @@ const s = StyleSheet.create({
   bubble: { position: 'absolute', top: -40, width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
   heart: { position: 'absolute', top: 0 },
   camera: { alignItems: 'center' },
-  sideBtns: { position: 'absolute', right: SIDE_RIGHT, top: 8, gap: 12, alignItems: 'center', zIndex: 200 },
+  sideBtns: { position: 'absolute', right: SIDE_RIGHT, top: 8, gap: 12, alignItems: 'center', zIndex: 100000 },
   travel: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12 },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, marginTop: 2 },
   upcomingWell: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
