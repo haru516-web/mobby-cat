@@ -10,6 +10,7 @@ export type PlacedGood = { id: string; key: string; left: number; top: number; w
 export type SpotCat = Placed & { z: 'front' | 'behind'; goodFoot: number };
 
 const BOTTOM = 6;
+const FRONT_BOOST = 1.3;
 const CAT_CELL = 512; // 猫の絵の元の大きさ（px）。spots.json の scale は、これに対する倍率（グッズの画像の px で測る）
 
 export function layoutGoods(
@@ -40,7 +41,8 @@ export function layoutGoods(
     const sx = g.unique && tower ? tower.x : at.x * width;
     const spot = g.spots[0];
     // 遠近：奥ほど小さく、手前ほど大きく
-    const w = width * g.width * (0.8 + 0.4 * at.depth);
+    // 手前の段（いちばん手前）のグッズは、乗っている猫ごと、もう少し大きく見せる
+    const w = width * g.width * (0.8 + 0.4 * at.depth) * (at.depth > 0.9 ? FRONT_BOOST : 1);
     const h = (w * g.h) / g.w;
     // 遊ぶ場所が置き場所に来るように置く。画面の外にはみ出さない
     const left = Math.max(0, Math.min(width - w, sx - spot.x * w));
