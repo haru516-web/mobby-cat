@@ -59,12 +59,18 @@ const sizeOf = (width: number, limit: number, floor: number, foot: number, k: nu
 export function layoutHome(ids: (string | null)[], width: number, roomH: number, top: number, extentOf: (id: string) => Extent, footOf: (id: string) => number, shapeOf: ShapeOf = (id) => {
   const e = extentOf(id);
   return { still: [0.5 - e.wide / 2, footOf(id) - e.up, 0.5 + e.wide / 2, footOf(id)], acts: {} };
-}): Placed[] {
-  if (!ids.slice(ANCHORS.length).some(Boolean)) return scatter(ids, width, roomH, top, extentOf, footOf).out;
+}, blocked: Obstacle[] = []): Placed[] {
+  if (!ids.slice(ANCHORS.length).some(Boolean)) {
+    // グッズの場所を避けて置く。避けると置ききれないときだけ、避けずに置く（猫が消えないように）
+    const r = scatter(ids, width, roomH, top, extentOf, footOf, blocked).out;
+    return blocked.length > 0 && r.some((p, i) => ids[i] && !p.size) ? scatter(ids, width, roomH, top, extentOf, footOf).out : r;
+  }
   return rows(ids, width, roomH, top, extentOf, footOf, shapeOf);
 }
 
 type ShapeOf = (id: string) => Shape;
+// 猫を置いてはいけない場所（グッズ）。左・右・上・下の座標（部屋の中の px）
+export type Obstacle = { l: number; r: number; t: number; b: number };
 
 // 7匹以上：3匹・3匹・2匹の3段に置く
 function rows(ids: (string | null)[], width: number, roomH: number, top: number, extentOf: (id: string) => Extent, footOf: (id: string) => number, shapeOf: ShapeOf): Placed[] {
@@ -202,7 +208,7 @@ function allowActs(ids: (string | null)[], out: Placed[], width: number, shapeOf
 }
 
 // 6匹まで：ちらばって置く。k は、全員を置くために縮めた倍率
-function scatter(ids: (string | null)[], width: number, roomH: number, top: number, extentOf: (id: string) => Extent, footOf: (id: string) => number): { out: Placed[]; k: number } {
+function scatter(ids: (string | null)[], width: number, roomH: number, top: number, extentOf: (id: string) => Extent, footOf: (id: string) => number, blocked: Obstacle[] = []): { out: Placed[]; k: number } {
   const limit = roomH * top;
   const floor = roomH - BOTTOM; // 足元がいちばん手前にこられる高さ
   const out: Placed[] = ids.map(() => ({ left: 0, top: 0, size: 0, foot: 0 }));
@@ -211,7 +217,7 @@ function scatter(ids: (string | null)[], width: number, roomH: number, top: numb
   const order = ids.map((_, i) => i).filter((i) => ids[i]).sort((a, b) => ANCHORS[b].depth - ANCHORS[a].depth);
   let k = 1; // 全体の縮み具合。置けない猫がいたら小さくして、やり直す
   for (let attempt = 0; attempt < 16; attempt++) {
-    const placed: Box[] = [];
+    const placed: Box[] = [...blocked];
     let ok = true;
     for (const i of order) {
       const id = ids[i]!;

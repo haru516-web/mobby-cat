@@ -22,18 +22,20 @@ export type Good = {
   w: number; // 画像の大きさ（px）
   h: number;
   width: number; // 部屋の幅に対する、置いたときの横幅の割合（いちばん手前に置いたとき）
-  spots: Spot[];
+  spots: Spot[]; // 遊ぶ場所（assets/goods/spots.json）
+  frontCat?: boolean; // 床のいちばん手前に置き、いちばん手前の猫（1番の場所の猫）が使う
+  use?: string[]; // 使う遊ぶ場所の id（無ければ全部）。キャットタワーは、2匹までしか乗せない
 };
 
 const SPOTS = spotsJson as unknown as Record<string, Spot[]>;
 
 export const GOODS: Good[] = [
-  { id: 'cat-tower', name: 'キャットタワー', category: 'tower', yen: '¥600', desc: '3つの台とハンモック。猫が高い所で遊びます', src: require('../../assets/goods/cat-tower.webp'), w: 900, h: 1400, width: 0.5, spots: SPOTS['cat-tower'] },
+  { id: 'cat-tower', name: 'キャットタワー', category: 'tower', yen: '¥600', desc: '3つの台とハンモック。猫が高い所で遊びます', src: require('../../assets/goods/cat-tower.webp'), w: 900, h: 1400, width: 0.5, spots: SPOTS['cat-tower'], use: ['hammock', 'middle-platform'] },
   { id: 'scratcher', name: '爪とぎ', category: 'tower', yen: '¥200', desc: 'ダンボールの爪とぎ。上で猫がごろごろします', src: require('../../assets/goods/scratcher.webp'), w: 480, h: 480, width: 0.26, spots: SPOTS.scratcher },
   { id: 'cardboard-box', name: 'ダンボール', category: 'house', yen: '¥200', desc: '猫が入ってのぞきます', src: require('../../assets/goods/cardboard-box.webp'), front: require('../../assets/goods/cardboard-box-front.webp'), w: 640, h: 520, width: 0.34, spots: SPOTS['cardboard-box'] },
   { id: 'cat-house', name: 'ねこハウス', category: 'house', yen: '¥400', desc: '屋根の上でも、中でも遊べる小さな家', src: require('../../assets/goods/cat-house.webp'), front: require('../../assets/goods/cat-house-front.webp'), w: 720, h: 640, width: 0.38, spots: SPOTS['cat-house'] },
   { id: 'cat-bed', name: 'ねこベッド', category: 'bed', yen: '¥300', desc: 'ふかふかのベッドで、猫が丸くなります', src: require('../../assets/goods/cat-bed.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed'] },
-  { id: 'cushion', name: '座布団', category: 'bed', yen: '¥200', desc: '和風の座布団。上でくつろぎます', src: require('../../assets/goods/cushion.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS.cushion },
+  { id: 'cushion', name: '座布団', category: 'bed', yen: '¥200', desc: '和風の座布団。上でくつろぎます', src: require('../../assets/goods/cushion.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS.cushion, frontCat: true },
 ];
 
 export const GOODS_BY_ID: Record<string, Good> = Object.fromEntries(GOODS.map((g) => [g.id, g]));
@@ -51,5 +53,7 @@ export const GOODS_FREE_LOCAL = __DEV__;
 export const GOODS_ANCHORS = [
   { x: 0.72, depth: 0.5 },
   { x: 0.22, depth: 0.58 },
-  { x: 0.44, depth: 0.9 },
+  { x: 0.66, depth: 0.9 },
 ];
+// いちばん手前の猫が使うグッズ（座布団）の置き場所。ほかのグッズの順番には数えない
+export const GOODS_FRONT_ANCHOR = { x: 0.24, depth: 0.95 };

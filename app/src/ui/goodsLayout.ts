@@ -1,4 +1,4 @@
-import { GOODS_ANCHORS, GOODS_BY_ID } from '../data/goods';
+import { GOODS_ANCHORS, GOODS_BY_ID, GOODS_FRONT_ANCHOR } from '../data/goods';
 import type { Placed } from './homeLayout';
 
 // ホームのグッズの配置。画面に依存しない計算だけを置く。
@@ -22,12 +22,13 @@ export function layoutGoods(
   const limit = roomH * top;
   const floor = roomH - BOTTOM;
   const goods: PlacedGood[] = [];
-  const spots: { slotAt: number; draw: PlacedGood; spot: (typeof GOODS_BY_ID)[string]['spots'][number] }[] = [];
+  const spots: { draw: PlacedGood; front: boolean; spot: (typeof GOODS_BY_ID)[string]['spots'][number] }[] = [];
+  let next = 0; // 手前の猫専用でないグッズの、何番目か
 
   ids.slice(0, GOODS_ANCHORS.length).forEach((id, i) => {
     const g = GOODS_BY_ID[id];
     if (!g) return;
-    const a = GOODS_ANCHORS[i];
+    const a = g.frontCat ? GOODS_FRONT_ANCHOR : GOODS_ANCHORS[next++];
     const foot = limit + a.depth * (floor - limit);
     // 遠近：奥ほど小さく、手前ほど大きく
     let w = width * g.width * (0.8 + 0.4 * a.depth);
@@ -36,13 +37,20 @@ export function layoutGoods(
     const left = Math.max(0, Math.min(width - w, a.x * width - w / 2));
     const draw: PlacedGood = { id, key: `${i}-${id}`, left, top: foot - h, w, h, foot };
     goods.push(draw);
-    g.spots.forEach((spot) => spots.push({ slotAt: i, draw, spot }));
+    g.spots.filter((spot) => !g.use || g.use.includes(spot.id)).forEach((spot) => spots.push({ draw, front: !!g.frontCat, spot }));
   });
 
   const onSpot = new Map<number, SpotCat>();
+  // 手前の猫専用の場所には、いちばん手前の猫（最初の場所の猫）。ほかの場所には、残りの猫を並び順に
   const free = cats.flatMap((id, i) => (id ? [i] : []));
-  spots.forEach(({ draw, spot }, n) => {
-    const slot = free[n];
+  const hasFront = spots.some((s) => s.front);
+  const front = hasFront ? free[0] : undefined;
+  const rest = hasFront ? free.slice(1) : free;
+  let frontUsed = false;
+  spots.forEach(({ draw, front: forFront, spot }) => {
+    let slot: number | undefined;
+    if (forFront) { slot = frontUsed ? undefined : front; if (slot !== undefined) frontUsed = true; }
+    else slot = rest.shift();
     if (slot === undefined) return;
     const id = cats[slot]!;
     const g = GOODS_BY_ID[draw.id];
