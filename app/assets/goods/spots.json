@@ -65,5 +65,11 @@
   ],
   "cat-bed-06": [
     { "id": "inner-cushion", "x": 0.50, "y": 0.70, "scale": 0.92, "acts": ["sleep", "roll"], "z": "front", "note": "星空ベッドの内側クッション中央。" }
+  ],
+  "cat-bed-xmas": [
+    { "id": "inner-cushion", "x": 0.50, "y": 0.70, "scale": 0.92, "acts": ["sleep", "roll"], "z": "front", "note": "クリスマスベッドの内側クッション中央。" }
+  ],
+  "cat-bed-newyear": [
+    { "id": "inner-cushion", "x": 0.50, "y": 0.70, "scale": 0.92, "acts": ["sleep", "roll"], "z": "front", "note": "お正月ベッドの内側クッション中央。" }
   ]
 }
