@@ -18,6 +18,7 @@ import { retainDays } from './history';
 import { canRegisterBirthday } from './birthday';
 import { ROOM_SIZE, placeCat, roomsOf as roomsFrom, Slots } from './rooms';
 import { GOODS_BY_ID, GOODS_PER_ROOM, ROW_CAP, isGoodsId } from '../data/goods';
+import { isBgKey } from '../data/homeBg';
 import { accountChangeBlocked, applySpend, runSpend, serializedWriter, spendBlocked, exclusiveAccountChange, withPaid } from './spending';
 
 // アプリ更新で猫が増えたかの判定に使う（増えた最初の日に「しんいりモビー」が来る）
@@ -626,7 +627,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setState((s) => ({ ...s, ...placeCat(roomStockOf(s), { homeSlots: s.homeSlots, moreRooms: s.moreRooms }, room, slot, id, buildingCountOf(s)) })),
     [],
   );
-  const buyGood = useCallback((id: string) => setState((s) => (isGoodsId(id) ? { ...s, goods: { ...s.goods, [id]: (s.goods?.[id] ?? 0) + 1 } } : s)), []);
+  const buyGood = useCallback((id: string) => setState((s) => (isGoodsId(id) || isBgKey(id) ? { ...s, goods: { ...s.goods, [id]: (s.goods?.[id] ?? 0) + 1 } } : s)), []);
   const placeGood = useCallback((room: number, id: string) => setState((s) => {
     const here = s.homeGoods?.[room] ?? [];
     const used = Object.values(s.homeGoods ?? {}).reduce((n, list) => n + list.filter((g) => g === id).length, 0);

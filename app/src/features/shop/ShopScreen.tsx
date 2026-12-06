@@ -6,6 +6,7 @@ import { useAccount } from '../../core/account';
 import { buildingCountOf, ticketsOf, useGame } from '../../core/game';
 import { BUILDING_ROOMS } from '../../core/rooms';
 import { EULA_URL, PRIVACY_URL } from '../../data/appInfo';
+import { PAID_BGS, bgKey } from '../../data/homeBg';
 import { GOODS, GOODS_CATEGORIES, GOODS_FREE_LOCAL, type GoodsCategory } from '../../data/goods';
 import { notice } from '../../services/dialog';
 import type { AgeGroup, BuyOutcome } from '../../services/account/purchase';
@@ -29,12 +30,13 @@ const ITEMS: { key: ProductKey; icon: string; name: string; yen: string; desc: s
 ];
 
 // ショップの分け方（カテゴリ）。すべて／お迎え券／マンション／グッズの種類
-type ShopTab = 'all' | 'ticket' | 'building' | GoodsCategory;
+type ShopTab = 'all' | 'ticket' | 'building' | 'bg' | GoodsCategory;
 const TABS: { id: ShopTab; name: string; icon: string }[] = [
   { id: 'all', name: 'すべて', icon: 'icon/shop-cat-all' },
   { id: 'ticket', name: 'お迎え券', icon: 'icon/shop-cat-ticket' },
   { id: 'building', name: 'マンション', icon: 'icon/shop-cat-building' },
   ...GOODS_CATEGORIES.map((c) => ({ ...c, icon: c.id === 'tower' ? 'icon/shop-cat-tower' : 'icon/shop-cat-bed' })),
+  { id: 'bg', name: '背景', icon: 'icon/shop-cat-building' },
 ];
 
 const THUMB = 60; // 商品の絵の台の大きさ（pt）
@@ -221,11 +223,19 @@ export default function ShopScreen({ onClose }: { onClose?: () => void }) {
       { picture: <Image source={good.src} contentFit="contain" style={{ width: 200, height: 200 }} accessibilityLabel={good.name} /> });
   };
 
-  const sections: { key: ShopTab; title: string; items: (typeof ITEMS)[number][]; goods: (typeof GOODS)[number][] }[] = [
-    { key: 'ticket' as ShopTab, title: 'お迎え券', items: ITEMS.filter((it) => !!PRODUCTS[it.key].tickets), goods: [] },
-    { key: 'building' as ShopTab, title: 'マンション', items: ITEMS.filter((it) => !!PRODUCTS[it.key].buildings), goods: [] },
-    ...GOODS_CATEGORIES.map((c) => ({ key: c.id as ShopTab, title: c.name, items: [], goods: GOODS.filter((good) => good.category === c.id) })),
-  ].filter((sec) => (tab === 'all' || tab === sec.key) && sec.items.length + sec.goods.length > 0);
+  const askBg = (bg: (typeof PAID_BGS)[number]) => {
+    if (!GOODS_FREE_LOCAL) return notice('じゅんびちゅう', '背景の購入は、もうすぐ始まります。');
+    confirm(`${bg.name}を
+手に入れますか？`, 'ホームの「ホームに出す子」から、部屋の背景に選べます。（開発用：無料）', '手に入れる', () => { g.buyGood(bgKey(bg.id)); notice('手に入れました', `${bg.name}を手に入れました。ホームに出す子の画面から、背景に選べます。`); },
+      { picture: <Image source={bg.src} contentFit="cover" style={{ width: 150, height: 200, borderRadius: 12 }} accessibilityLabel={bg.name} /> });
+  };
+
+  const sections: { key: ShopTab; title: string; items: (typeof ITEMS)[number][]; goods: (typeof GOODS)[number][]; bgs: typeof PAID_BGS }[] = [
+    { key: 'ticket' as ShopTab, title: 'お迎え券', items: ITEMS.filter((it) => !!PRODUCTS[it.key].tickets), goods: [], bgs: [] },
+    { key: 'building' as ShopTab, title: 'マンション', items: ITEMS.filter((it) => !!PRODUCTS[it.key].buildings), goods: [], bgs: [] },
+    ...GOODS_CATEGORIES.map((c) => ({ key: c.id as ShopTab, title: c.name, items: [], goods: GOODS.filter((good) => good.category === c.id), bgs: [] })),
+    { key: 'bg' as ShopTab, title: 'ホームの背景', items: [], goods: [], bgs: PAID_BGS },
+  ].filter((sec) => (tab === 'all' || tab === sec.key) && sec.items.length + sec.goods.length + sec.bgs.length > 0);
 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
@@ -295,6 +305,20 @@ export default function ShopScreen({ onClose }: { onClose?: () => void }) {
                     desc={good.desc}
                     badge={have > 0 ? <Badge name="badge/shop-owned" text={`持っている ×${have}`} color="#3E6B2A" w={108} /> : null}
                     right={<PriceButton label={GOODS_FREE_LOCAL ? '無料' : good.yen} onPress={() => askGood(good)} />}
+                  />
+                );
+              })}
+              {sec.bgs.map((bg) => {
+                const have = state.goods?.[bgKey(bg.id)] ?? 0;
+                return (
+                  <ShopCard
+                    key={bg.id}
+                    owned={have > 0}
+                    thumb={<Image source={bg.src} contentFit="cover" style={{ width: THUMB * 0.75, height: THUMB, borderRadius: 6 }} />}
+                    name={bg.name}
+                    desc={bg.paid!.desc}
+                    badge={have > 0 ? <Badge name="badge/shop-owned" text="持っている" color="#3E6B2A" w={108} /> : null}
+                    right={have > 0 ? null : <PriceButton label={GOODS_FREE_LOCAL ? '無料' : bg.paid!.yen} onPress={() => askBg(bg)} />}
                   />
                 );
               })}

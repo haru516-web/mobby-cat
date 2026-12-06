@@ -41,6 +41,8 @@ const TOWER_VARIANT_SPOTS: Record<string, Spot[]> = {
   'cat-tower-04': towerSpot(0.45, 0.39),
   'cat-tower-05': towerSpot(0.39, 0.405),
   'cat-tower-06': towerSpot(0.45, 0.40),
+  'cat-tower-xmas': towerSpot(0.50, 0.41), // 緑の台の面の、まん中（Codex の報告の 0.40, 0.375 は、台の奥のふちで、猫が浮いて見えた）
+  'cat-tower-newyear': towerSpot(0.40, 0.355),
 };
 
 export const GOODS: Good[] = [
@@ -63,6 +65,10 @@ export const GOODS: Good[] = [
   { id: 'cat-bed-04', name: 'ねこベッド（いちご）', category: 'bed', yen: '¥100', desc: '小さな苺飾りのついたピンクのベッド', src: require('../../assets/goods/cat-bed-04.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed-04'], row: 'front' },
   { id: 'cat-bed-05', name: 'ねこベッド（かご）', category: 'bed', yen: '¥100', desc: '編みかごに、クリーム色のクッション', src: require('../../assets/goods/cat-bed-05.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed-05'], row: 'front' },
   { id: 'cat-bed-06', name: 'ねこベッド（星）', category: 'bed', yen: '¥100', desc: '金の星と三日月の、紺色のベッド', src: require('../../assets/goods/cat-bed-06.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed-06'], row: 'front' },
+  { id: 'cat-tower-xmas', name: 'キャットタワー（クリスマス）', category: 'tower', yen: '¥400', desc: '深緑と赤の台に、金のベルと星を飾ったタワー', src: require('../../assets/goods/cat-tower-xmas.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_VARIANT_SPOTS['cat-tower-xmas'], row: 'back' },
+  { id: 'cat-tower-newyear', name: 'キャットタワー（お正月）', category: 'tower', yen: '¥400', desc: '紅白の台に、しめ縄と鏡餅を飾ったタワー', src: require('../../assets/goods/cat-tower-newyear.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_VARIANT_SPOTS['cat-tower-newyear'], row: 'back' },
+  { id: 'cat-bed-xmas', name: 'ねこベッド（クリスマス）', category: 'bed', yen: '¥100', desc: 'サンタ帽のような白いふちの、赤いベッド', src: require('../../assets/goods/cat-bed-xmas.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed-xmas'], row: 'front' },
+  { id: 'cat-bed-newyear', name: 'ねこベッド（お正月）', category: 'bed', yen: '¥100', desc: '金の水引と梅の刺繍の、紅白のベッド', src: require('../../assets/goods/cat-bed-newyear.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed-newyear'], row: 'front' },
 ];
 
 export const GOODS_BY_ID: Record<string, Good> = Object.fromEntries(GOODS.map((g) => [g.id, g]));

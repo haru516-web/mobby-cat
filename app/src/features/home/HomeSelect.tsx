@@ -4,7 +4,7 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { HOME_SLOTS, homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
 import { setRoomBg, useRoomBgs } from '../../core/homeBg';
 import { roomName } from '../../core/rooms';
-import { HOME_BGS } from '../../data/homeBg';
+import { HOME_BGS, bgKey } from '../../data/homeBg';
 import { GOODS, GOODS_BY_ID, GOODS_PER_ROOM } from '../../data/goods';
 import { C, CAT_BY_ID, CatImage, T } from '../../ui/base';
 import { ImgButton, Tap } from '../../ui/kit';
@@ -53,7 +53,7 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
         {/* ホームの背景 */}
         <T w="x" size={13}>背景</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {HOME_BGS.map((b) => (
+          {HOME_BGS.filter((b) => !b.paid || (state.goods?.[bgKey(b.id)] ?? 0) > 0 || bg.id === b.id).map((b) => (
             <Tap key={b.id} style={{ width: bgW, alignItems: 'center' }} onPress={() => setRoomBg(room, b.id)} accessibilityLabel={`背景：${b.name}`}>
               <View style={{ width: bgW, height: bgW * 1.3, borderRadius: 8, overflow: 'hidden', borderWidth: 2, borderColor: bg.id === b.id ? C.accent : 'transparent' }}>
                 <Image source={b.src} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
