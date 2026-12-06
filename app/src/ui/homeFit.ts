@@ -78,8 +78,6 @@ export function problemsOf(inp: HomeInput, gl: { goods: PlacedGood[]; cats: Map<
   return n;
 }
 
-// 猫の大きさの合計（置けた猫だけ）。グッズを小さくすると、床の猫は大きくなれる。猫がいちばん大きく見える置き方を選ぶ
-const catSize = (cats: Placed[]) => cats.reduce((sum, p) => sum + p.size, 0);
 
 export function fitHome(inp: HomeInput): HomeFit {
   let scale = inp.width >= TABLET_W ? TABLET_MAX : 1;
@@ -89,7 +87,7 @@ export function fitHome(inp: HomeInput): HomeFit {
     const { gl, cats } = place(inp, scale);
     const cur: HomeFit = { goods: gl.goods, cats, spot: gl.cats, scale, clean: problemsOf(inp, gl, cats) === 0 };
     fallback = cur;
-    if (cur.clean && (!best || catSize(cur.cats) > catSize(best.cats) + 0.5)) best = cur;
+    if (cur.clean && !best) { best = cur; break; } // 重ならずに置ける、いちばん大きい倍率を使う（猫の合計で選ぶと、猫の並びしだいでグッズが小さくなりすぎる）
   }
   return best ?? fallback!;
 }

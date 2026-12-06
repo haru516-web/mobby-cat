@@ -244,12 +244,19 @@ export default function ShopScreen({ onClose }: { onClose?: () => void }) {
           )}
         </View>
         <View style={s.body}>
-          <Slice name="panel/pill-currency" style={s.owns}>
-            <Icon name="icon/shop-ticket-1" size={24} />
-            <T w="x" size={13} style={{ marginLeft: 4, marginRight: 14 }}>お迎え券 {ticketsOf(state)}枚</T>
-            <Icon name="icon/shop-building" size={24} />
-            <T w="x" size={13} style={{ marginLeft: 4 }}>マンション {buildingCountOf(state)}棟</T>
-          </Slice>
+          <View style={s.ownsWrap} accessible accessibilityLabel={`もっている数。お迎え券 ${ticketsOf(state)}枚、マンション ${buildingCountOf(state)}棟`}>
+            <T w="b" size={11} color={C.sub} style={{ marginBottom: 2 }}>いま もっているもの</T>
+            <Slice name="panel/pill-currency" style={s.owns}>
+              <Icon name="icon/shop-ticket-1" size={24} />
+              <T w="b" size={12} style={{ marginLeft: 4 }}>お迎え券</T>
+              <T w="x" size={20} color={C.accent} style={{ marginLeft: 6 }}>{ticketsOf(state)}</T>
+              <T w="b" size={12} style={{ marginLeft: 2, marginRight: 14 }}>枚</T>
+              <Icon name="icon/shop-building" size={24} />
+              <T w="b" size={12} style={{ marginLeft: 4 }}>マンション</T>
+              <T w="x" size={20} color={C.accent} style={{ marginLeft: 6 }}>{buildingCountOf(state)}</T>
+              <T w="b" size={12} style={{ marginLeft: 2 }}>棟</T>
+            </Slice>
+          </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 6 }} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
             {TABS.map((t) => (
@@ -338,7 +345,8 @@ export default function ShopScreen({ onClose }: { onClose?: () => void }) {
 
 const s = StyleSheet.create({
   body: { alignSelf: 'center', width: '100%', maxWidth: 600, paddingHorizontal: 16, paddingTop: 4 },
-  owns: { alignSelf: 'center', height: 40, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, marginBottom: 8 },
+  ownsWrap: { alignSelf: 'center', alignItems: 'center', marginBottom: 8 },
+  owns: { height: 44, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22 },
   chip: { height: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
   ribbon: { height: 40, alignItems: 'center', justifyContent: 'center', marginTop: 10, marginBottom: 6 },
   cardWrap: { marginBottom: 12 },
