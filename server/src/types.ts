@@ -46,6 +46,8 @@ export interface ProductDefinition {
   tickets?: number;
   /** Mansion buildings (6 rooms each) added by a one-time purchase. They are counted from the purchases, never spent. */
   buildings?: number;
+  /** A home good or background (the app's own id, e.g. "cat-tower-02" or "bg:xmas") that each purchase adds one of. Counted from the purchases, never spent. */
+  item?: string;
   /** Price in yen, used for the monthly spending cap of younger players. */
   priceYen?: number;
 }
@@ -82,6 +84,8 @@ export interface Wallet {
   tickets: number;
   /** Buildings bought and not refunded (the free first building is not counted). */
   buildings: number;
+  /** Goods and backgrounds bought and not refunded (id → count). Left out when there are none. */
+  items?: Record<string, number>;
 }
 
 /** What an hourly clean-up did: a growing `expiredLeft` (or the limit reached) means it is behind. */

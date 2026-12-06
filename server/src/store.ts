@@ -130,7 +130,12 @@ export class D1Store implements Store {
     const bought = await this.db.prepare("SELECT product_id, COUNT(*) AS n FROM purchases WHERE user_id = ? AND revoked_at IS NULL GROUP BY product_id")
       .bind(userId).all<{ product_id: string; n: number }>();
     const buildings = (bought.results ?? []).reduce((sum, each) => sum + each.n * (products[each.product_id]?.buildings ?? 0), 0);
-    return { tickets: row?.tickets ?? 0, buildings };
+    const items: Record<string, number> = {};
+    for (const each of bought.results ?? []) {
+      const item = products[each.product_id]?.item;
+      if (item) items[item] = (items[item] ?? 0) + each.n;
+    }
+    return { tickets: row?.tickets ?? 0, buildings, ...(Object.keys(items).length > 0 ? { items } : {}) };
   }
 
   private async hasSpent(userId: string, currency: Currency, ref: string): Promise<boolean> {

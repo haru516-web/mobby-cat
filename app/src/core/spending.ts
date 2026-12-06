@@ -5,7 +5,7 @@ export const spendBlocked = (s: Pick<GameState, 'pendingSpend'>, busy: boolean) 
 export const accountChangeBlocked = (s: Pick<GameState, 'pendingSpend'>, busy: boolean, keyLost: boolean) => busy || (!!s.pendingSpend && !keyLost);
 
 export const withPaid = <S extends Pick<GameState, 'paid'>>(s: S, wallet: GameState['paid']): S =>
-  (s.paid?.tickets === wallet.tickets && s.paid?.buildings === wallet.buildings ? s : { ...s, paid: { tickets: wallet.tickets, buildings: wallet.buildings } });
+  (s.paid?.tickets === wallet.tickets && s.paid?.buildings === wallet.buildings && JSON.stringify(s.paid?.items ?? {}) === JSON.stringify(wallet.items ?? {}) ? s : { ...s, paid: { tickets: wallet.tickets, buildings: wallet.buildings, ...(wallet.items && Object.keys(wallet.items).length > 0 ? { items: wallet.items } : {}) } });
 
 export async function exclusiveAccountChange<T>(gate: { current: boolean }, blocked: () => boolean, work: () => Promise<T>, unavailable: T): Promise<T> {
   if (gate.current || blocked()) return unavailable;

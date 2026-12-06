@@ -25,6 +25,7 @@ export type Good = {
   width: number; // 部屋の幅に対する、置いたときの横幅の割合（いちばん手前に置いたとき）
   spots: Spot[]; // 遊ぶ場所（assets/goods/spots.json）
   row: GoodsRow; // 置く段。手前の段は座布団・ベッド、奥の段はキャットタワー、中の段は爪とぎ・ダンボール（今後増やすグッズも、どれかの段に決める）
+  free?: boolean; // 基本のグッズ。誰でも無料で1つ持っている（売らない）
   use?: string[]; // 使う遊ぶ場所の id（無ければ全部）。キャットタワーは、2匹までしか乗せない
 };
 
@@ -46,10 +47,10 @@ const TOWER_VARIANT_SPOTS: Record<string, Spot[]> = {
 };
 
 export const GOODS: Good[] = [
-  { id: 'cat-tower', name: 'キャットタワー', category: 'tower', yen: '¥400', desc: '3つの台とハンモック。猫が高い所で遊びます', src: require('../../assets/goods/cat-tower.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_SPOTS, row: 'back' },
-  { id: 'scratcher', name: '爪とぎ', category: 'tower', yen: '¥100', desc: 'ダンボールの爪とぎ。上で猫がごろごろします', src: require('../../assets/goods/scratcher.webp'), w: 480, h: 480, width: 0.26, spots: SPOTS.scratcher, row: 'mid' },
-  { id: 'cat-bed', name: 'ねこベッド', category: 'bed', yen: '¥100', desc: 'ふかふかのベッドで、猫が丸くなります', src: require('../../assets/goods/cat-bed.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed'], row: 'front' },
-  { id: 'cushion', name: '座布団', category: 'bed', yen: '¥100', desc: '和風の座布団。上でくつろぎます', src: require('../../assets/goods/cushion.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS.cushion, row: 'front' },
+  { id: 'cat-tower', name: 'キャットタワー', category: 'tower', yen: '無料', free: true, desc: '3つの台とハンモック。猫が高い所で遊びます', src: require('../../assets/goods/cat-tower.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_SPOTS, row: 'back' },
+  { id: 'scratcher', name: '爪とぎ', category: 'tower', yen: '無料', free: true, desc: 'ダンボールの爪とぎ。上で猫がごろごろします', src: require('../../assets/goods/scratcher.webp'), w: 480, h: 480, width: 0.26, spots: SPOTS.scratcher, row: 'mid' },
+  { id: 'cat-bed', name: 'ねこベッド', category: 'bed', yen: '無料', free: true, desc: 'ふかふかのベッドで、猫が丸くなります', src: require('../../assets/goods/cat-bed.webp'), w: 640, h: 360, width: 0.34, spots: SPOTS['cat-bed'], row: 'front' },
+  { id: 'cushion', name: '座布団', category: 'bed', yen: '無料', free: true, desc: '和風の座布団。上でくつろぎます', src: require('../../assets/goods/cushion.webp'), w: 560, h: 280, width: 0.28, spots: SPOTS.cushion, row: 'front' },
   { id: 'cat-tower-02', name: 'キャットタワー（白木）', category: 'tower', yen: '¥400', desc: '白木と麻縄の、やさしい色のタワー', src: require('../../assets/goods/cat-tower-02.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_VARIANT_SPOTS['cat-tower-02'], row: 'back' },
   { id: 'cat-tower-03', name: 'キャットタワー（桜）', category: 'tower', yen: '¥400', desc: '桜色の台と花びらのタワー', src: require('../../assets/goods/cat-tower-03.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_VARIANT_SPOTS['cat-tower-03'], row: 'back' },
   { id: 'cat-tower-04', name: 'キャットタワー（星空）', category: 'tower', yen: '¥400', desc: '紺のベルベットに金の星のタワー', src: require('../../assets/goods/cat-tower-04.webp'), w: 900, h: 1400, width: 0.5, spots: TOWER_VARIANT_SPOTS['cat-tower-04'], row: 'back' },

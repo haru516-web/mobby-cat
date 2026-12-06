@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Image as GoodImage } from 'expo-image';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
-import { HOME_SLOTS, homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
+import { HOME_SLOTS, goodsCountOf, homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
 import { setRoomBg, useRoomBgs } from '../../core/homeBg';
 import { roomName } from '../../core/rooms';
 import { HOME_BGS, bgKey } from '../../data/homeBg';
@@ -16,7 +16,7 @@ import { Pic, Slice } from '../../ui/Slice';
 export default function HomeSelect({ visible, onClose, width, room }: { visible: boolean; onClose: () => void; width: number; room: number }) {
   const { state, placeHomeCat, resetRooms, placeGood, removeGood } = useGame();
   const placedGoods = state.homeGoods?.[room] ?? [];
-  const ownedGoods = GOODS.filter((good) => (state.goods?.[good.id] ?? 0) > 0);
+  const ownedGoods = GOODS.filter((good) => goodsCountOf(state, good.id) > 0);
   const usedGood = (id: string) => Object.values(state.homeGoods ?? {}).reduce((n, list) => n + list.filter((v) => v === id).length, 0);
   const rooms = homeRoomsOf(state);
   const slots = rooms[room];
@@ -53,7 +53,7 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
         {/* ホームの背景 */}
         <T w="x" size={13}>背景</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {HOME_BGS.filter((b) => !b.paid || (state.goods?.[bgKey(b.id)] ?? 0) > 0 || bg.id === b.id).map((b) => (
+          {HOME_BGS.filter((b) => !b.paid || goodsCountOf(state, bgKey(b.id)) > 0 || bg.id === b.id).map((b) => (
             <Tap key={b.id} style={{ width: bgW, alignItems: 'center' }} onPress={() => setRoomBg(room, b.id)} accessibilityLabel={`背景：${b.name}`}>
               <View style={{ width: bgW, height: bgW * 1.3, borderRadius: 8, overflow: 'hidden', borderWidth: 2, borderColor: bg.id === b.id ? C.accent : 'transparent' }}>
                 <Image source={b.src} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
@@ -82,13 +82,13 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
             </View>
             <View style={s.goodsRow}>
               {ownedGoods.map((good) => {
-                const left = (state.goods[good.id] ?? 0) - usedGood(good.id);
+                const left = goodsCountOf(state, good.id) - usedGood(good.id);
                 const can = left > 0 && placedGoods.length < GOODS_PER_ROOM;
                 return (
                   <Tap key={good.id} onPress={() => placeGood(room, good.id)} accessibilityLabel={`${good.name}を置く。あと${left}個`}>
                     <View style={[s.goodsTile, !can && { opacity: 0.4 }]}>
                       <GoodImage source={good.src} contentFit="contain" style={{ width: 44, height: 44 }} />
-                      <T w="x" size={9} color={C.accent}>{left}/{state.goods[good.id]}個</T>
+                      <T w="x" size={9} color={C.accent}>{left}/{goodsCountOf(state, good.id)}個</T>
                     </View>
                   </Tap>
                 );

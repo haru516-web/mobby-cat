@@ -114,7 +114,7 @@ function configuredProducts(env: Env): Record<string, ProductDefinition> {
   }
   const validAmount = (amount: number | undefined): boolean => amount === undefined || (Number.isSafeInteger(amount) && amount >= 0);
   for (const [id, product] of Object.entries(products)) {
-    if (!id || !product || !validAmount(product.tickets) || !validAmount(product.buildings) || !validAmount(product.priceYen)) throw new HttpError(500, "invalid_product_configuration");
+    if (!id || !product || !validAmount(product.tickets) || !validAmount(product.buildings) || !validAmount(product.priceYen) || (product.item !== undefined && (typeof product.item !== "string" || product.item.length === 0))) throw new HttpError(500, "invalid_product_configuration");
   }
   return products;
 }

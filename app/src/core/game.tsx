@@ -39,7 +39,8 @@ export type DayRecord = {
 };
 export type Notice = { day: string; text: string };
 // 買った分。tickets：残っているお迎え券。buildings：買い足したマンションの棟（無料の1棟は数えない）
-export type PaidWallet = { tickets: number; buildings: number };
+// items：買ったグッズ・背景の数（グッズの id、背景は 'bg:' を付けた id → 個数。サーバーが購入の記録から数える）
+export type PaidWallet = { tickets: number; buildings: number; items?: Record<string, number> };
 export type GameState = {
   owned: Record<string, Owned>;
   tickets: number;
@@ -261,6 +262,8 @@ export const roomCatsOf = (s: Pick<GameState, 'owned'>) => Object.keys(s.owned).
 type RoomsSource = Pick<GameState, 'owned' | 'homeSlots'> & Partial<Pick<GameState, 'moreRooms' | 'paid'>>;
 const roomStockOf = (s: Pick<GameState, 'owned'>) => roomCatsOf(s).map((id) => ({ id, count: s.owned[id].count }));
 // 使えるマンションの棟の数（無料の1棟 + 買った分）
+// 持っているグッズ・背景の数：基本の無料のグッズは1つ＋（開発用の無料で手に入れた分）＋（買った分）
+export const goodsCountOf = (s: Partial<Pick<GameState, 'goods' | 'paid'>>, id: string): number => (GOODS_BY_ID[id]?.free ? 1 : 0) + (s.goods?.[id] ?? 0) + (s.paid?.items?.[id] ?? 0);
 export const buildingCountOf = (s: Partial<Pick<GameState, 'paid'>>) => 1 + (s.paid?.buildings ?? 0);
 // 全部の部屋の並び。自分で選んでいなければ、入手した順に8体ずつ。お気に入りは関係しない
 export function homeRoomsOf(s: RoomsSource): Slots[] {
@@ -631,7 +634,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const placeGood = useCallback((room: number, id: string) => setState((s) => {
     const here = s.homeGoods?.[room] ?? [];
     const used = Object.values(s.homeGoods ?? {}).reduce((n, list) => n + list.filter((g) => g === id).length, 0);
-    if (!isGoodsId(id) || here.length >= GOODS_PER_ROOM || used >= (s.goods?.[id] ?? 0) || here.filter((g) => GOODS_BY_ID[g]?.row === GOODS_BY_ID[id].row).length >= ROW_CAP[GOODS_BY_ID[id].row]) return s;
+    if (!isGoodsId(id) || here.length >= GOODS_PER_ROOM || used >= goodsCountOf(s, id) || here.filter((g) => GOODS_BY_ID[g]?.row === GOODS_BY_ID[id].row).length >= ROW_CAP[GOODS_BY_ID[id].row]) return s;
     return { ...s, homeGoods: { ...s.homeGoods, [room]: [...here, id] } };
   }), []);
   const removeGood = useCallback((room: number, index: number) => setState((s) => {

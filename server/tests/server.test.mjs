@@ -536,3 +536,20 @@ test("each building bought adds one, any number of times, and a refund takes tha
   await notify(context, root, "REFUND_REVERSED", { transactionId: "b-1", originalTransactionId: "b-1", productId: BUILDING, appAccountToken: user, purchaseDate: Date.now() });
   assert.deepEqual(await wallet(), { tickets: 0, buildings: 2 });
 });
+
+test("goods and backgrounds are counted per item from the purchases, and a refund takes one back", async () => {
+  const context = createContext();
+  const root = await selfSignedTestRoot();
+  const user = await context.register();
+  const BED = "com.mobbycat.app.item.cat-bed-02";
+  const BG = "com.mobbycat.app.item.bg-xmas";
+  const wallet = async () => (await context.call("GET", "/wallet", { user })).data;
+  assert.deepEqual(await wallet(), { tickets: 0, buildings: 0 }, "no items key until something is bought");
+  assert.equal((await purchase(context, root, user, BED, "g-1")).data.status, "verified");
+  assert.equal((await purchase(context, root, user, BED, "g-1")).data.status, "already_processed");
+  assert.equal((await purchase(context, root, user, BED, "g-2")).data.status, "verified");
+  assert.equal((await purchase(context, root, user, BG, "g-3")).data.status, "verified");
+  assert.deepEqual(await wallet(), { tickets: 0, buildings: 0, items: { "cat-bed-02": 2, "bg:xmas": 1 } });
+  await notify(context, root, "REFUND", { transactionId: "g-1", originalTransactionId: "g-1", productId: BED, appAccountToken: user, purchaseDate: Date.now(), revocationDate: Date.now() });
+  assert.deepEqual(await wallet(), { tickets: 0, buildings: 0, items: { "cat-bed-02": 1, "bg:xmas": 1 } });
+});
