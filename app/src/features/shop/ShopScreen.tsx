@@ -3,14 +3,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccount } from '../../core/account';
-import { buildingCountOf, ticketsOf, useGame } from '../../core/game';
+import { buildingCountOf, goodsCountOf, ticketsOf, useGame } from '../../core/game';
 import { BUILDING_ROOMS } from '../../core/rooms';
 import { EULA_URL, PRIVACY_URL } from '../../data/appInfo';
 import { PAID_BGS, bgKey } from '../../data/homeBg';
 import { GOODS, GOODS_CATEGORIES, GOODS_FREE_LOCAL, type GoodsCategory } from '../../data/goods';
 import { notice } from '../../services/dialog';
 import type { AgeGroup, BuyOutcome } from '../../services/account/purchase';
-import { PRODUCTS, type ProductKey } from '../../services/account/products';
+import { PRODUCTS, itemKey, type ProductKey } from '../../services/account/products';
 import { C, T } from '../../ui/base';
 import { useConfirm } from '../../ui/ConfirmPopup';
 import type { ScreenProps } from '../../navigation';
@@ -146,7 +146,7 @@ export default function ShopScreen({ onClose }: { onClose?: () => void }) {
       setBusy(false);
     }
     if (outcome.ok) {
-      const thanks = PRODUCTS[key].buildings ? 'ありがとうございます。マンションに6部屋が増えました。' : 'ありがとうございます。';
+      const thanks = PRODUCTS[key].buildings ? 'ありがとうございます。マンションに6部屋が増えました。' : PRODUCTS[key].item ? 'ありがとうございます。ホームの「ホームに出す子」から、使えます。' : 'ありがとうございます。';
       if (acc.linked === true) return notice('購入しました', thanks);
       confirm(
         '購入しました',
@@ -218,13 +218,19 @@ export default function ShopScreen({ onClose }: { onClose?: () => void }) {
       tickets ? { picture: <TicketArt count={tickets} /> } : { picture: <BuildingArt start={buildingCountOf(state) * BUILDING_ROOMS} />, heightRatio: 0.72 });
   };
   const askGood = (good: (typeof GOODS)[number]) => {
-    if (!GOODS_FREE_LOCAL) return notice('じゅんびちゅう', 'グッズの購入は、もうすぐ始まります。');
+    if (!GOODS_FREE_LOCAL) return confirm(`${good.name}を
+購入しますか？`, `ホームの「ホームに出す子」から、部屋に置けます。
+${priceOf(itemKey(good.id), good.yen)}です。`, '購入する', () => void purchase(itemKey(good.id)),
+      { picture: <Image source={good.src} contentFit="contain" style={{ width: 200, height: 200 }} accessibilityLabel={good.name} /> });
     confirm(`${good.name}を\n手に入れますか？`, 'ホームの「ホームに出す子」から、部屋に置けます。（開発用：無料）', '手に入れる', () => { g.buyGood(good.id); notice('手に入れました', `${good.name}を手に入れました。ホームに出す子の画面から、部屋に置けます。`); },
       { picture: <Image source={good.src} contentFit="contain" style={{ width: 200, height: 200 }} accessibilityLabel={good.name} /> });
   };
 
   const askBg = (bg: (typeof PAID_BGS)[number]) => {
-    if (!GOODS_FREE_LOCAL) return notice('じゅんびちゅう', '背景の購入は、もうすぐ始まります。');
+    if (!GOODS_FREE_LOCAL) return confirm(`${bg.name}を
+購入しますか？`, `ホームの「ホームに出す子」から、部屋の背景に選べます。
+${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () => void purchase(itemKey(bgKey(bg.id))),
+      { picture: <Image source={bg.src} contentFit="cover" style={{ width: 150, height: 200, borderRadius: 12 }} accessibilityLabel={bg.name} /> });
     confirm(`${bg.name}を
 手に入れますか？`, 'ホームの「ホームに出す子」から、部屋の背景に選べます。（開発用：無料）', '手に入れる', () => { g.buyGood(bgKey(bg.id)); notice('手に入れました', `${bg.name}を手に入れました。ホームに出す子の画面から、背景に選べます。`); },
       { picture: <Image source={bg.src} contentFit="cover" style={{ width: 150, height: 200, borderRadius: 12 }} accessibilityLabel={bg.name} /> });
@@ -295,7 +301,7 @@ export default function ShopScreen({ onClose }: { onClose?: () => void }) {
                 />
               ))}
               {sec.goods.map((good) => {
-                const have = state.goods?.[good.id] ?? 0;
+                const have = goodsCountOf(state, good.id);
                 return (
                   <ShopCard
                     key={good.id}
@@ -304,12 +310,12 @@ export default function ShopScreen({ onClose }: { onClose?: () => void }) {
                     name={good.name}
                     desc={good.desc}
                     badge={have > 0 ? <Badge name="badge/shop-owned" text={`持っている ×${have}`} color="#3E6B2A" w={108} /> : null}
-                    right={<PriceButton label={GOODS_FREE_LOCAL ? '無料' : good.yen} onPress={() => askGood(good)} />}
+                    right={good.free ? null : <PriceButton label={GOODS_FREE_LOCAL ? '無料' : priceOf(itemKey(good.id), good.yen)} disabled={busy} onPress={() => askGood(good)} />}
                   />
                 );
               })}
               {sec.bgs.map((bg) => {
-                const have = state.goods?.[bgKey(bg.id)] ?? 0;
+                const have = goodsCountOf(state, bgKey(bg.id));
                 return (
                   <ShopCard
                     key={bg.id}
@@ -318,7 +324,7 @@ export default function ShopScreen({ onClose }: { onClose?: () => void }) {
                     name={bg.name}
                     desc={bg.paid!.desc}
                     badge={have > 0 ? <Badge name="badge/shop-owned" text="持っている" color="#3E6B2A" w={108} /> : null}
-                    right={have > 0 ? null : <PriceButton label={GOODS_FREE_LOCAL ? '無料' : bg.paid!.yen} onPress={() => askBg(bg)} />}
+                    right={have > 0 ? null : <PriceButton label={GOODS_FREE_LOCAL ? '無料' : priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)} disabled={busy} onPress={() => askBg(bg)} />}
                   />
                 );
               })}

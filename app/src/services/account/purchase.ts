@@ -15,7 +15,13 @@ import { ok, type Client, type Reply } from './serverClient';
 export type AgeGroup = 'under16' | '16to19' | 'adult';
 export const AGE_RANK: Record<AgeGroup, number> = { under16: 0, '16to19': 1, adult: 2 };
 export type Limits = { ageGroup: AgeGroup | null; capYen: number | null; remainingYen: number | null; restricted: boolean };
-export type Wallet = { tickets: number; buildings: number };
+export type Wallet = { tickets: number; buildings: number; items?: Record<string, number> };
+// サーバーの items（id → 個数）から、正しい数だけを取り出す
+const itemsOf = (value: unknown): Record<string, number> | undefined => {
+  if (!value || typeof value !== 'object') return undefined;
+  const entries = Object.entries(value as Record<string, unknown>).filter(([, n]) => typeof n === 'number' && Number.isFinite(n) && n > 0) as [string, number][];
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+};
 
 export type BuyOutcome =
   | { ok: true }
@@ -27,7 +33,8 @@ export async function fetchWallet(api: Pick<Client, 'authed'>): Promise<Wallet |
   const tickets = reply?.data?.tickets;
   if (!ok(reply) || typeof tickets !== 'number') return null;
   const buildings = reply?.data?.buildings;
-  return { tickets: Math.max(0, tickets), buildings: typeof buildings === 'number' ? Math.max(0, buildings) : 0 };
+  const items = itemsOf(reply?.data?.items);
+  return { tickets: Math.max(0, tickets), buildings: typeof buildings === 'number' ? Math.max(0, buildings) : 0, ...(items ? { items } : {}) };
 }
 
 export async function fetchLimits(api: Pick<Client, 'authed'>): Promise<Limits | null> {
@@ -114,7 +121,7 @@ export type SettleOptions = { recover?: boolean; transferCode?: string };
 // Apple でサインイン済み（クラウドに記録がありうる）のアカウントは、空とみなさない。Apple でサインインして引き継ぐ
 async function isEmptyAccount(api: Pick<Client, 'authed'>): Promise<boolean> {
   const [wallet, profile] = await Promise.all([fetchWallet(api), fetchProfile(api)]);
-  return !!wallet && !!profile && !profile.appleLinked && wallet.tickets === 0 && wallet.buildings === 0;
+  return !!wallet && !!profile && !profile.appleLinked && wallet.tickets === 0 && wallet.buildings === 0 && Object.keys(wallet.items ?? {}).length === 0;
 }
 
 // 前の端末で発行した引継ぎコードを証明にして、そのアカウントの鍵を、この端末へ移す（購入履歴は要らない。消耗型だけの人も戻せる）
@@ -141,7 +148,7 @@ export async function paidHere(api: Pick<Client, 'authedIfAny' | 'existing'>): P
   const quiet = { authed: api.authedIfAny };
   const wallet = await fetchWallet(quiet);
   if (!wallet) return 'offline';
-  return wallet.tickets > 0 || wallet.buildings > 0 ? wallet : null;
+  return wallet.tickets > 0 || wallet.buildings > 0 || Object.keys(wallet.items ?? {}).length > 0 ? wallet : null;
 }
 
 export async function settle(store: PurchaseStore | null, api: SettleApi, options: SettleOptions = {}): Promise<SettleOutcome> {
@@ -194,7 +201,8 @@ export async function spendPaid(api: Pick<Client, 'authed'>, currency: 'tickets'
   if (reply === null) return { kind: 'offline' };
   if (ok(reply)) {
     const remaining = reply?.data?.remaining as Partial<Wallet> | undefined;
-    const wallet = remaining && typeof remaining.tickets === 'number' ? { tickets: remaining.tickets, buildings: remaining.buildings ?? 0 } : null;
+    const items = itemsOf(remaining?.items);
+    const wallet = remaining && typeof remaining.tickets === 'number' ? { tickets: remaining.tickets, buildings: remaining.buildings ?? 0, ...(items ? { items } : {}) } : null;
     return { kind: 'ok', wallet };
   }
   if (reply?.status === 401) return { kind: 'signed_out' }; // この端末の鍵が失効した。引かれたかは、アカウントを戻してから確かめる

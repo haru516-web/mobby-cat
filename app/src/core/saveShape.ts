@@ -97,7 +97,7 @@ const FIELDS: { [K in keyof GameState]?: Checker } = {
   inboxRead: (v) => (isCount(v) ? v : undefined),
   pendingSpend: (v) => (isObj(v) && v.kind === 'extra' && isStr(v.day) && strList(v.ids) && isStr(v.id) && v.currency === 'tickets' && isCount(v.fromPaid) && isCount(v.fromFree) ? { kind: v.kind, day: v.day, ids: v.ids, id: v.id, currency: v.currency, fromPaid: v.fromPaid, fromFree: v.fromFree, ...(v.record !== undefined && day(v.record) ? { record: day(v.record)! } : {}), ...(v.applied === true ? { applied: true } : {}) } : undefined),
   spendSalt: (v) => (isStr(v) && v.length > 0 ? v : undefined),
-  paid: (v) => (isObj(v) && isCount(v.tickets) ? { tickets: v.tickets, buildings: isCount(v.buildings) ? v.buildings : 0 } : undefined),
+  paid: (v) => (isObj(v) && isCount(v.tickets) ? { tickets: v.tickets, buildings: isCount(v.buildings) ? v.buildings : 0, ...(isObj(v.items) ? { items: Object.fromEntries(Object.entries(v.items).filter(([id, n]) => (isGoodsId(id) || isBgKey(id)) && isCount(n) && n > 0)) as Record<string, number> } : {}) } : undefined),
   clockSkewMs: (v) => (isNum(v) ? v : undefined),
 };
 
