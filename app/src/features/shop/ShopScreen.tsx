@@ -246,7 +246,8 @@ ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () =>
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
       {tabMode && <Backdrop name="bg/screen-shop" bleed />}
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabMode ? pad + 24 : 40 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
+      {/* タブで開いたときは、一覧を下部ナビの上で止める（ナビには下地が無いので、後ろを商品が通ると文字が重なる） */}
+      <ScrollView style={{ marginBottom: tabMode ? pad : 0 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabMode ? 24 : 40 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
         {/* 店先の看板。板の部分に「ショップ」と書く */}
         <View style={{ alignSelf: 'center', marginTop: tabMode ? Math.max(0, insets.top - 8) : 0, width: bw, height: 330 * kb }}>
           <Pic name="brand/shop-banner" width={bw} />
