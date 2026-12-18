@@ -8,7 +8,7 @@ export type SfxId =
   | 'sfx_pet' | 'sfx_welcome' | 'sfx_bell'
   | 'sfx_pick_free' | 'sfx_pick_extra' | 'sfx_pick_special'
   | 'sfx_gift' | 'sfx_shutter' | 'sfx_saved'
-  | 'sfx_clean' // 掃除（音源は未作成。AUDIO に無い間は鳴らさず黙って飛ばす。docs/codex/AUDIO_PROMPT.md 4-4）
+  | 'sfx_clean' | 'sfx_mess' // 掃除／うんちがたまった部屋に来たとき（docs/codex/AUDIO_PROMPT.md 4-4）
   | 'sfx_zoom';
 export type AudioId = BgmId | SfxId;
 
@@ -27,6 +27,8 @@ export const AUDIO: Partial<Record<AudioId, number>> = {
   sfx_gift: require('../../assets/audio/sfx/sfx_gift.m4a'),
   sfx_shutter: require('../../assets/audio/sfx/sfx_shutter.m4a'),
   sfx_saved: require('../../assets/audio/sfx/sfx_saved.m4a'),
+  sfx_clean: require('../../assets/audio/sfx/sfx_clean.m4a'),
+  sfx_mess: require('../../assets/audio/sfx/sfx_mess.m4a'),
 };
 
 export const BGM_IDS: BgmId[] = ['bgm_home', 'bgm_deai', 'bgm_welcome'];

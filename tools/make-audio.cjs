@@ -1,5 +1,5 @@
 // にゃこモビーの BGM（3曲）と効果音（12個）を、プログラムで合成して作る。
-// 使い方: node tools/make-audio.cjs   （ffmpeg が必要）
+// 使い方: node tools/make-audio.cjs   （ffmpeg が必要）。名前を並べると、その音だけ作り直す: node tools/make-audio.cjs sfx_clean sfx_mess
 // 出力: app/assets/audio/bgm/*.m4a, app/assets/audio/sfx/*.m4a
 // 素材はすべてこのスクリプトで一から作ったオリジナル（外部の音源・サンプルは使わない）。
 // 楽器: ウクレレ風（Karplus-Strong）、マリンバ風、ベル（FM）、やわらかいパッド、木のタップ、
@@ -10,6 +10,8 @@ const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 
 const SR = 44100;
+const ONLY = process.argv.slice(2);
+const skip = (id) => ONLY.length > 0 && !ONLY.includes(id);
 const root = path.join(__dirname, '..', 'app', 'assets', 'audio');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mobby-audio-'));
 
@@ -245,6 +247,7 @@ const BASS = [[0, 0, 1.4], [3, 0, 0.8], [4, 0, 1], [6, 12, 0.7], [7, 7, 0.6]];
 
 // layers(b) が返すもの: kick('pop'|'four') clap hat('8'|'16') openHat bass chop pad melody lead sparkle riser
 function bgm({ id, bpm, prog, melody, layers, wet = 0.28, swing = 0 }) {
+  if (skip(id)) return;
   const beat = 60 / bpm, bar = beat * 4, e = beat / 2, s16 = beat / 4, bars = prog.length;
   const dry = stereoBuf(bar * bars), room = stereoBuf(bar * bars), duck = stereoBuf(bar * bars);
   for (let b = 0; b < bars; b++) {
@@ -341,6 +344,7 @@ bgm({
 
 // ---------- 効果音 ----------
 function sfx(id, parts, { peak = 0.7, bitrate = '64k' } = {}) {
+  if (skip(id)) return;
   const len = Math.max(...parts.map(([t, w]) => t + w.length / SR));
   const out = arr(len + 0.02);
   for (const [t, w] of parts) { const i0 = Math.round(t * SR); for (let k = 0; k < w.length; k++) out[i0 + k] += w[k]; }
@@ -390,5 +394,35 @@ sfx('sfx_pick_special', [
 sfx('sfx_gift', [[0, noise(0.15, 0.5, 0.3, (x) => Math.sin(Math.PI * x))], [0.12, B(84, 0.8, 0.8)], [0.26, B(91, 0.9, 0.9)]], { peak: 0.55 });
 sfx('sfx_shutter', [[0, wood(1400, 0.8)], [0.05, wood(900, 0.7)], [0, noise(0.05, 0.4, 0.4, (x) => 1 - x)]], { peak: 0.5 });
 sfx('sfx_saved', [[0, B(88, 0.5, 0.9)], [0.1, B(95, 0.5, 0.7)]], { peak: 0.5 });
+
+// ---------- お世話 ----------
+seed = 777; // この2つは、単体で作り直しても同じ音になるようにする
+// 掃除の「しゅっ」：ざらっとした息のような音が、明るくなりながら一気に抜ける
+function swish(dur, amp = 1) {
+  const a = arr(dur);
+  let low = 0, lower = 0;
+  for (let n = 0; n < a.length; n++) {
+    const x = n / a.length, r = rnd();
+    low += (r - low) * (0.18 + 0.7 * x);
+    lower += (low - lower) * (0.05 + 0.3 * x);
+    a[n] = amp * (low - lower) * Math.pow(Math.sin(Math.PI * Math.pow(x, 0.6)), 2);
+  }
+  return fadeEdges(a, 2, 10);
+}
+// はえの羽音：少しゆれる低いのこぎり波
+function buzz(f, dur, amp = 1) {
+  const a = arr(dur);
+  let ph = 0;
+  for (let n = 0; n < a.length; n++) {
+    const t = n / SR, x = n / a.length;
+    ph += (f * (1 + 0.07 * Math.sin(TAU * 7 * t) + 0.03 * Math.sin(TAU * 17 * t))) / SR;
+    a[n] = amp * (2 * (ph % 1) - 1) * Math.sin(Math.PI * x) * (0.75 + 0.25 * Math.sin(TAU * 11 * t));
+  }
+  return fadeEdges(a, 10, 30);
+}
+sfx('sfx_clean', [[0, swish(0.24, 1)]], { peak: 0.6 });
+// うんちがたまった部屋に来たとき：「ぼわ〜ん」と下がる音のあと、はえが飛ぶ
+const stink = { from: 1.5, glide: 4, wob: 8, depth: 0.12, damp: 2.5 };
+sfx('sfx_mess', [[0, slime(150, 0.5, { ...stink, decay: 5 })], [0.3, slime(104, 0.7, { ...stink, decay: 3.5 })], [0.45, buzz(190, 0.85, 0.22)]], { peak: 0.55 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

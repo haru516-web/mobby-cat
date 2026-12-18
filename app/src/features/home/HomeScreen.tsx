@@ -12,7 +12,7 @@ import { fitHome, spreadFit } from '../../ui/homeFit';
 import { upcoming } from '../../core/conditions';
 import { daysBetween } from '../../core/dates';
 import { homeRoomsOf, useGame } from '../../core/game';
-import { MessItem, isAway, messOf } from '../../core/care';
+import { MESS_NEEDS_CLEAN, MessItem, isAway, messOf } from '../../core/care';
 import { petLabel } from '../../core/pets';
 import { AwaySign, CleanFx, MessPic } from '../../ui/careArt';
 import { RoomBackdrop, widePan } from './RoomBackdrop';
@@ -140,6 +140,10 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const away = isAway(state.mess, room);
   const roomSlots = useMemo(() => roomUids.map((uid) => (!away && uid ? state.pets[uid]?.catId ?? null : null)), [roomUids, state.pets, away]);
   const mess = messOf(state.mess, room);
+  // うんちがたまった部屋を開いたときは、それらしい音を鳴らす（掃除の途中で鳴り直さないよう、部屋を開いたときだけ）
+  useEffect(() => {
+    if (mess.filter((it) => it.kind === 'poop').length >= MESS_NEEDS_CLEAN) playSfx('sfx_mess');
+  }, [room]); // eslint-disable-line react-hooks/exhaustive-deps
   const [vanishing, setVanishing] = useState<{ key: number; item: MessItem; size: number; left: number; top: number }[]>([]);
   const [said, setSaid] = useState<{ key: number; text: string; left: number; top: number } | null>(null);
   useEffect(() => {
