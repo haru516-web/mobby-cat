@@ -7,7 +7,8 @@ export type SfxId =
   | 'sfx_tap' | 'sfx_error'
   | 'sfx_pet' | 'sfx_welcome' | 'sfx_bell'
   | 'sfx_pick_free' | 'sfx_pick_extra' | 'sfx_pick_special'
-  | 'sfx_gift' | 'sfx_shutter' | 'sfx_saved';
+  | 'sfx_gift' | 'sfx_shutter' | 'sfx_saved'
+  | 'sfx_zoom';
 export type AudioId = BgmId | SfxId;
 
 export const AUDIO: Partial<Record<AudioId, number>> = {

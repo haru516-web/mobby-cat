@@ -1,10 +1,11 @@
-import { ComponentRef, useMemo, useRef, useState } from 'react';
-import { Image, NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, View } from 'react-native';
+import { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Image, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccount } from '../../core/account';
 import { homeRoomsOf, useGame } from '../../core/game';
 import { useRoomBgs } from '../../core/homeBg';
 import { BUILDING_ROOMS, buildingsOf, roomName } from '../../core/rooms';
+import { playSfx } from '../../services/audio';
 import { PRODUCTS } from '../../services/account/products';
 import { MANSION as M, windowBgOf } from '../../data/mansionArt';
 import { ScreenProps } from '../../navigation';
@@ -16,7 +17,7 @@ import { Slice } from '../../ui/Slice';
 // 1棟は BUILDING_ROOMS 部屋の3階建てで、いつも全部の階を見せる。住む子がいない部屋は「空室」。横にスワイプして棟を移る。
 // 持っている棟の右どなりに、まだ買っていない棟を1つ見せ、そこからショップで1棟ずつ買い足せる（棟の数に上限はない）。
 // 縦にはスクロールしない。1棟の全体が下のボタンより上に収まるように、低い画面では建物を縮める。
-// 窓を押すと、その部屋がホームのタブに表示される。
+// 窓を押すと、その窓へ寄って（拡大）暗くなり、その部屋がホームのタブに表示される（暗転は App がかぶせる。ScreenProps.veil）。約1秒。途中で押すと飛ばせる
 // 建物は画像部品（data/mansionArt.ts）を、上から屋根・階・土台の順に積んで組み立てる
 
 const WINDOW_CATS = 3; // 窓の中に見せる猫の数
@@ -27,8 +28,13 @@ const GARDEN_MIN = 8; // 画面が低いときは、庭をここまで詰める
 const PLATE_FULL = 323; // 名札の文字を元の大きさで出せる建物の幅
 const SOIL_MORE = 300; // 庭の下に足りないぶんの土（部品の座標）
 const GAP = 4; // 棟と棟の間
+const ZOOM_MS = 650; // 窓へ寄る時間
+const DARK_AT = 380; // 寄り始めてから暗くなり始めるまで
+const DARK_MS = 280; // 暗くなる時間
+const CLEAR_MS = 320; // 部屋に切り替わったあと、暗転が明ける時間
+const ZOOM_FILL = 1.15; // 窓の幅が画面の幅の何倍になるまで寄るか
 
-export default function MansionScreen({ go, openShop, width: screenW }: ScreenProps) {
+export default function MansionScreen({ go, openShop, width: screenW, veil }: ScreenProps) {
   const { state, setHomeRoom } = useGame();
   const { prices } = useAccount();
   const price = prices[PRODUCTS.building.sku] ?? `¥${PRODUCTS.building.priceYen}`;
@@ -41,6 +47,70 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
   const [viewH, setViewH] = useState(0); // 見出しより下の高さ（測るまでは 0）
   const home = Math.floor(current / BUILDING_ROOMS); // 表示中の部屋がある棟
   const page = useRef(home); // いま正面にある棟
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const windowRefs = useRef<Record<number, ComponentRef<typeof View> | null>>({}); // 窓の位置を測る
+  const [zoom] = useState(() => new Animated.Value(0)); // 0=ふだん 1=窓にぴったり
+  const [shift, setShift] = useState({ s: 1, x: 0, y: 0 }); // 寄り切ったときの倍率と移動
+  const [zooming, setZooming] = useState(false);
+  const run = useRef<{ anim: Animated.CompositeAnimation; timer: ReturnType<typeof setTimeout>; finish: () => void } | null>(null);
+  useEffect(() => () => {
+    // 画面を離れるとき（切り替えの直後を含む）、残りの予約だけ止める。暗転が明ける動きは止めない
+    if (run.current) {
+      clearTimeout(run.current.timer);
+      run.current.anim.stop();
+    }
+  }, []);
+  const zoomStyle = {
+    flex: 1,
+    transform: [
+      { translateX: zoom.interpolate({ inputRange: [0, 1], outputRange: [0, shift.x] }) },
+      { translateY: zoom.interpolate({ inputRange: [0, 1], outputRange: [0, shift.y] }) },
+      { scale: zoom.interpolate({ inputRange: [0, 1], outputRange: [1, shift.s] }) },
+    ],
+  };
+
+  // 窓を押した：その窓が画面の中央に来るまで寄り、暗くして、部屋を切り替え、暗転を明ける
+  const enter = (i: number) => {
+    if (run.current) return;
+    const open = () => {
+      setHomeRoom(i);
+      go('home');
+    };
+    const win = windowRefs.current[i];
+    const root = rootRef.current;
+    if (!win || !root) return open();
+    root.measureInWindow((rx, ry, rw, rh) => {
+      win.measureInWindow((wx, wy, ww, wh) => {
+        if (run.current || !rw || !ww) return open();
+        const s = (rw * ZOOM_FILL) / ww;
+        // 窓の中心を、画面の中心へ。拡大の中心は画面の中心なので、移動は (画面の中心 − 窓の中心) × 倍率
+        setShift({ s, x: (rw / 2 - (wx - rx + ww / 2)) * s, y: (rh / 2 - (wy - ry + wh / 2)) * s });
+        setZooming(true);
+        playSfx('sfx_zoom');
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          anim.stop();
+          veil.setValue(1);
+          open();
+          Animated.timing(veil, { toValue: 0, duration: CLEAR_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+        };
+        const anim = Animated.parallel([
+          Animated.timing(zoom, { toValue: 1, duration: ZOOM_MS, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+          Animated.sequence([
+            Animated.delay(DARK_AT),
+            Animated.timing(veil, { toValue: 1, duration: DARK_MS, useNativeDriver: true }),
+          ]),
+        ]);
+        const timer = setTimeout(finish, DARK_AT + DARK_MS);
+        run.current = { anim, timer, finish };
+        zoom.setValue(0);
+        anim.start();
+      });
+    });
+  };
 
   const maxW = Math.min(screenW - 52, Math.max(420, screenW * 0.62)); // 建物の幅の上限（スマホは420。iPadなど広い画面では、画面に合わせて広げる）。両わきに、隣の棟が少し見える余白を残す
   const tall = M.roof.eave + FLOORS * M.floor.h + M.base.contact; // 屋根の上から地面まで（部品の座標）
@@ -87,7 +157,8 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
     const inset = M.frame.inset;
     const catSize = Math.min(M.room.windowH * 0.55, (M.room.w - inset * 2) / WINDOW_CATS) * k; // 3匹が窓に収まる大きさ
     return (
-      <Tap key={i} style={slot} onPress={() => { setHomeRoom(i); go('home'); }} accessibilityLabel={`${roomName(i)}号室。${members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
+      <Tap key={i} style={slot} onPress={() => enter(i)} accessibilityLabel={`${roomName(i)}号室。${members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
+        <View ref={(v) => { windowRefs.current[i] = v; }} pointerEvents="none" style={at(0, 0, M.room.w, M.room.windowH)} />
         <Image source={windowBgOf(bgOf(i))} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
         <View style={[at(inset, 0, M.room.w - inset * 2, M.room.windowH - inset - 6), s.members]}>
           {members.slice(0, WINDOW_CATS).map((id, n) => <CatImage key={`${n}-${id}`} id={id} size={catSize} />)}
@@ -179,7 +250,8 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
   );
 
   return (
-    <View style={s.screen}>
+    <View ref={rootRef} style={s.screen}>
+      <Animated.View style={zoomStyle}>
       <Image source={M.sky} resizeMode="cover" style={[StyleSheet.absoluteFill, s.sky]} />
       <View style={{ paddingTop: insets.top + 8, alignItems: 'center' }}>
         <Slice name="panel/card-cream" style={[s.header, { width: maxW }]}>
@@ -216,6 +288,9 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
       </View>
       {/* 庭の土は暗いので、下のボタンの名前が読めるように、明るい帯を敷く */}
       <View style={[s.navShade, { height: Math.max(0, pad - 40) }]} />
+      </Animated.View>
+      {/* 寄っているあいだ、どこを押しても飛ばせる */}
+      {zooming && <Pressable style={StyleSheet.absoluteFill} onPress={() => run.current?.finish()} accessibilityLabel="部屋へ移動をスキップ" />}
     </View>
   );
 }

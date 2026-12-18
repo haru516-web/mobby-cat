@@ -6,8 +6,8 @@ import {
 } from '@expo-google-fonts/m-plus-rounded-1c';
 import { MochiyPopOne_400Regular } from '@expo-google-fonts/mochiy-pop-one';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { MAX_W } from './src/ui/layout';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import CameraScreen from './src/features/camera/CameraScreen';
@@ -49,6 +49,7 @@ function Root() {
   const [camera, setCamera] = useState(false);
   const [replay, setReplay] = useState(false); // 設定から見返すチュートリアル
   const [tabH, setTabH] = useState(0);
+  const veil = useRef(new Animated.Value(0)).current; // 画面をまたぐ暗転（ScreenProps.veil）
   const insets = useSafeAreaInsets();
   const { width: winW, height: winH } = useWindowDimensions();
   const width = Math.min(winW, MAX_W);
@@ -122,6 +123,7 @@ function Root() {
               openNotice={(t = 'notice') => setNotice(t)}
               openCamera={() => setCamera(true)}
               width={width}
+              veil={veil}
             />
           </TabPadCtx.Provider>
         </View>
@@ -145,6 +147,8 @@ function Root() {
           />
         )}
       </View>
+      {/* 暗転。専用の画像が届くまでは黒の View。下のボタンも覆う */}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.veil, { opacity: veil }]} />
       <Popup visible={shop} onClose={closeShop}>
         <ShopScreen onClose={closeShop} />
         <TourCoach kind="shop" />
@@ -199,5 +203,6 @@ export default function App() {
 
 const s = StyleSheet.create({
   fill: { flex: 1 },
+  veil: { backgroundColor: '#000' },
   tabbar: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });
