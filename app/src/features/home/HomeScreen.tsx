@@ -13,7 +13,7 @@ import { daysBetween } from '../../core/dates';
 import { homeRoomsOf, useGame } from '../../core/game';
 import { MessItem, isAway, messOf } from '../../core/care';
 import { petLabel } from '../../core/pets';
-import { MessPic } from '../../ui/careArt';
+import { CleanFx, MessPic } from '../../ui/careArt';
 import HomeSelect from './HomeSelect';
 import { playSfx } from '../../services/audio';
 import { hapticLight, hapticTap } from '../../services/haptics';
@@ -120,19 +120,6 @@ function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, on
         </Slice>
       )}
     </Tap>
-  );
-}
-
-// そうじで消える汚れ：ふくらんで、すっと消える（本物の「消える」コマ絵 mess-vanish ができるまでの代わり）
-function Vanish({ item, size, left, top, onDone }: { item: MessItem; size: number; left: number; top: number; onDone: () => void }) {
-  const t = useState(() => new Animated.Value(0))[0];
-  useEffect(() => {
-    Animated.timing(t, { toValue: 1, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(onDone);
-  }, [t, onDone]);
-  return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left, top, zIndex: 99000, opacity: t.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }, { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.25] }) }] }}>
-      <MessPic kind={item.kind} size={size} variant={item.id} />
-    </Animated.View>
   );
 }
 
@@ -259,7 +246,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         })}
         {/* 汚れ：床の上に落ちる。タップで消える（1個ずつ。うんちは、した子の名前を言う） */}
         {mess.map((it) => {
-          const size = Math.round(40 + it.y * 24); // 奥は小さく、手前は大きく
+          const size = Math.round(48 + it.y * 28); // 奥は小さく、手前は大きく
           const floorTop = topFrac * roomH + 6;
           const left = it.x * (width - size);
           const top = floorTop + it.y * Math.max(0, roomH - floorTop - size - 8);
@@ -277,7 +264,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             </Tap>
           );
         })}
-        {vanishing.map((v) => <Vanish key={v.key} item={v.item} size={v.size} left={v.left} top={v.top} onDone={() => setVanishing((list) => list.filter((x) => x.key !== v.key))} />)}
+        {vanishing.map((v) => <CleanFx key={v.key} kind={v.item.kind} variant={v.item.id} size={v.size} left={v.left} top={v.top} onDone={() => setVanishing((list) => list.filter((x) => x.key !== v.key))} />)}
         {said && (
           <View pointerEvents="none" style={{ position: 'absolute', left: said.left, top: said.top, zIndex: 99500 }}>
             <Slice name="panel/speech-bubble" style={s.bubbleFixed}>

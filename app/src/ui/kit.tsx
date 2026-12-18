@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { shownRarity } from '../core/recipes';
-import { Animated, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { Image, Animated, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CatDef } from '../data/catalog';
 import { homeRoomsOf, ticketsOf, useGame } from '../core/game';
@@ -10,6 +10,7 @@ import { SfxId } from '../data/audioAssets';
 import { playSfx } from '../services/audio';
 import { hapticTap } from '../services/haptics';
 import { C, T } from './base';
+import { BADGE_CLEAN } from './careArt';
 import { Pic, Slice } from './Slice';
 import { TourAnchor } from './TourAnchor';
 import { UI } from './uiAssets';
@@ -306,5 +307,5 @@ export function MessMark({ room, size = 20 }: { room: number; size?: number }) {
       </Slice>
     );
   }
-  return needsClean(state.mess, room) ? <Pic name="button/bell-badge" height={size} /> : null;
+  return needsClean(state.mess, room) ? <Image source={BADGE_CLEAN} style={{ width: size, height: size }} /> : null;
 }
