@@ -16,7 +16,7 @@ git -C D:/mobby-cat worktree add D:/mobby-cat/.worktrees/care-items codex/care-i
 
 ## 参照（必ず見る）
 
-- 画風の手本：`app/assets/care/`（ほうき・ちりとりなど）と `app/assets/goods/`（猫じゃらし以外のグッズ）。同じ、あたたかく柔らかい立体的なゲームのイラスト調にそろえる。
+- 画風の手本：`app/assets/care/`（ほうき・ちりとりなど）と `app/assets/goods/`。同じ、あたたかく柔らかい立体的なゲームのイラスト調にそろえる。
 - ビジュアルルール：`docs/codex/CODEX_PROMPT.md`。
 
 ## 共通の条件
