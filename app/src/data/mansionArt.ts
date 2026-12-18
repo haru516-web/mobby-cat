@@ -27,7 +27,6 @@ export const WINDOW_BGS: Record<string, number> = {
   street: require('../../assets/mansion/window-bg-street.webp'),
   golden: require('../../assets/mansion/window-bg-golden.webp'),
   monk: require('../../assets/mansion/window-bg-monk.webp'),
-  engawa: require('../../assets/mansion/window-bg-engawa.webp'),
   shrine: require('../../assets/mansion/window-bg-shrine.webp'),
 };
 // 窓の絵が専用に無い背景は、背景そのものを窓に使う（cover で中央が見える）

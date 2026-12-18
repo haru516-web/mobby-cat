@@ -11,7 +11,6 @@ export const HOME_BGS: HomeBg[] = [
   { id: 'room', name: 'おへや', src: require('../../assets/ui/bg/room-home-full.png'), top: 0.27 },
   { id: 'golden', name: '金の本堂', src: require('../../assets/ui/bg/room-home-golden.webp'), top: 0.42 },
   { id: 'monk', name: 'おつとめ', src: require('../../assets/ui/bg/room-home-monk.webp'), top: 0.42 },
-  { id: 'engawa', name: '秋の縁側', src: require('../../assets/ui/bg/room-home-engawa.webp'), top: 0.4 },
   { id: 'morning', name: '朝の座敷', src: require('../../assets/ui/bg/room-home-morning.webp'), top: 0.41 },
   { id: 'moon', name: '月夜の縁側', src: require('../../assets/ui/bg/room-home-moon.webp'), top: 0.41 },
   { id: 'snow', name: '雪見の座敷', src: require('../../assets/ui/bg/room-home-snow.webp'), top: 0.41 },
@@ -22,9 +21,9 @@ export const HOME_BGS: HomeBg[] = [
 export const PAID_BGS = HOME_BGS.filter((b) => b.paid);
 export const bgKey = (id: string) => `bg:${id}`;
 export const isBgKey = (key: string) => PAID_BGS.some((b) => bgKey(b.id) === key);
-// 「商店街」と「桜の神社」は使わない（画像は assets に残すが、読み込まない）。選んでいた部屋は、初期の背景に戻る
-// 部屋ごとの初期の背景は、この7枚を順にめぐる（あとから足した背景は、えらんだときだけ使う）
-export const AUTO_HOME_BGS = HOME_BGS.slice(0, 7);
+// 「商店街」「桜の神社」「秋の縁側」は使わない（画像は assets に残すが、読み込まない）。選んでいた部屋は、初期の背景に戻る
+// 部屋ごとの初期の背景は、この6枚を順にめぐる（あとから足した背景は、えらんだときだけ使う）
+export const AUTO_HOME_BGS = HOME_BGS.slice(0, 6);
 // 標準は「おへや」。1番目の部屋（101号室）で背景を選んでいないときと、不明な背景のときに使う
 export const DEFAULT_HOME_BG = HOME_BGS.find((b) => b.id === 'room') ?? HOME_BGS[0];
 export const homeBgOf = (id: string | null | undefined): HomeBg => HOME_BGS.find((b) => b.id === id) ?? DEFAULT_HOME_BG;
