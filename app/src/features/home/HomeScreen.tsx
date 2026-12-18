@@ -292,7 +292,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             if (it.kind === 'poop' && owner) setSaid({ key: it.id, text: `${petLabel(owner, CAT_BY_ID[owner.catId]?.name ?? '')}の…`, left: Math.max(4, Math.min(worldW - 124, left + size / 2 - 60)), top: Math.max(4, top - 36) });
           };
           return (
-            <Tap key={it.id} sfx={null} onPress={clean} accessibilityLabel="汚れをそうじする" style={{ position: 'absolute', left, top, width: size, height: size, zIndex: Math.round(top + size) * 10 + 5 }}>
+            <Tap key={it.id} sfx={null} onPress={clean} accessibilityLabel="汚れをそうじする" style={{ position: 'absolute', left, top, width: size, height: size, zIndex: MESS_Z + Math.round(top + size) }}>
               <MessPic kind={it.kind} size={size} variant={it.id} />
             </Tap>
           );
@@ -369,6 +369,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
 }
 
 const FLOOR_OVER = 40; // 部屋の下にはみ出すぶん（クッションなど）を切らないための余白
+const MESS_Z = 90000; // 汚れは猫とグッズより手前に出す（重なると、タップが猫に取られて掃除できないため）。演出や吹き出しよりは下
 const SIDE_BTN = 52; // 右上の丸いボタンの大きさ（2つとも同じ）
 const SIDE_RIGHT = 14;
 const SIDE_BOTTOM = 8 + SIDE_BTN * 2 + 12 + 8; // 2つのボタンの下端（上の余白8、ボタンの間12）に、余白8
