@@ -14,7 +14,7 @@ export const NYAAN_RULES: Record<NyaanSource, { amount: number; group: string; d
   pet: { amount: 1, group: 'care', dailyCap: 30 }, // なでる（1回ごと）
   feed: { amount: 2, group: 'care', dailyCap: 30 }, // ごはん（後続）
   play: { amount: 2, group: 'care', dailyCap: 30 }, // 遊ぶ（後続）
-  clean: { amount: 3, group: 'clean', dailyCap: 60 }, // 掃除（後続）
+  clean: { amount: 10, group: 'clean', dailyCap: 100000 }, // 掃除1個ごと。汚れは時間でしか増えないので、日の上限は実質なし
   meet: { amount: 30, group: 'meet', dailyCap: 30 }, // 出会いの日の猫を迎えた
   streak: { amount: 50, group: 'streak', dailyCap: 50 }, // 連続起動 STREAK_DAYS ごと（その日の起動で1回）
 };

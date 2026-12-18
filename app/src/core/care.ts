@@ -26,7 +26,7 @@ export type MessMap = Record<string, RoomMess>; // 部屋の番号（0 = 101号�
 export const MESS_CAP = 12; // 1部屋の上限。上限に達すると、その部屋の猫は「お出かけ中」
 export const HOUR_MS = 3_600_000;
 /** 猫1匹が汚れを1個出すまでの時間。4〜6時間に1個の真ん中（猫が増えると、この時間を匹数で割る） */
-export const MESS_MS_PER_CAT = 5 * HOUR_MS;
+export const MESS_MS_PER_CAT = 12 * HOUR_MS;
 /** 汚れの種類の割合（合計1）。うんちは、およそ2回に1回 */
 export const MESS_WEIGHTS: Record<MessKind, number> = { poop: 0.5, dust: 0.3, fur: 0.2 };
 /** 掃除1個ごとのなかよし度（段階は core/pets.ts の BOND_STEPS） */

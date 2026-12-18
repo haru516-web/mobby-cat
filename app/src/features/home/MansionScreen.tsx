@@ -11,6 +11,7 @@ import { MANSION as M, windowBgOf } from '../../data/mansionArt';
 import { ScreenProps } from '../../navigation';
 import { C, CatImage, T } from '../../ui/base';
 import { isAway } from '../../core/care';
+import RoomList from './RoomList';
 import { ImgButton, MessMark, Tap, useTabPad } from '../../ui/kit';
 import { Slice } from '../../ui/Slice';
 
@@ -21,7 +22,7 @@ import { Slice } from '../../ui/Slice';
 // 窓を押すと、その窓へ寄って（拡大）暗くなり、その部屋がホームのタブに表示される（暗転は App がかぶせる。ScreenProps.veil）。約1秒。途中で押すと飛ばせる
 // 建物は画像部品（data/mansionArt.ts）を、上から屋根・階・土台の順に積んで組み立てる
 
-const WINDOW_CATS = 3; // 窓の中に見せる猫の数
+const WINDOW_CATS = 3; // この数までは窓に1列で並べる。これより多いと2列にして、全員を見せる
 const FLOORS = BUILDING_ROOMS / 2; // 1棟の階の数
 const TOP = 8; // 屋根の上の余白
 const GARDEN = 56; // 建物の下（下のボタンより上）に見せる庭の高さ
@@ -53,6 +54,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
   const [zoom] = useState(() => new Animated.Value(0)); // 0=ふだん 1=窓にぴったり
   const [shift, setShift] = useState({ s: 1, x: 0, y: 0 }); // 寄り切ったときの倍率と移動
   const [zooming, setZooming] = useState(false);
+  const [listOpen, setListOpen] = useState(false); // 「だれがどこ？」の一覧
   const run = useRef<{ anim: Animated.CompositeAnimation; timer: ReturnType<typeof setTimeout>; finish: () => void } | null>(null);
   useEffect(() => () => {
     // 画面を離れるとき（切り替えの直後を含む）、残りの予約だけ止める。暗転が明ける動きは止めない
@@ -157,13 +159,20 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
     const members = away ? [] : rooms[i].flatMap((uid) => (uid && state.pets[uid] ? [state.pets[uid].catId] : []));
     const here = i === current;
     const inset = M.frame.inset;
-    const catSize = Math.min(M.room.windowH * 0.55, (M.room.w - inset * 2) / WINDOW_CATS) * k; // 3匹が窓に収まる大きさ
+    // 住んでいる子は全員見せる。多いときは2列
+    const perRow = members.length > WINDOW_CATS ? Math.ceil(members.length / 2) : WINDOW_CATS;
+    const catSize = Math.min(M.room.windowH * (members.length > WINDOW_CATS ? 0.42 : 0.55), (M.room.w - inset * 2) / perRow) * k;
+    const rows = members.length > WINDOW_CATS ? [members.slice(0, perRow), members.slice(perRow)] : [members];
     return (
       <Tap key={i} style={slot} onPress={() => enter(i)} accessibilityLabel={`${roomName(i)}号室。${away ? 'おでかけ中。掃除すると帰ってきます' : members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
         <View ref={(v) => { windowRefs.current[i] = v; }} pointerEvents="none" style={at(0, 0, M.room.w, M.room.windowH)} />
         <Image source={windowBgOf(bgOf(i))} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
         <View style={[at(inset, 0, M.room.w - inset * 2, M.room.windowH - inset - 6), s.members]}>
-          {members.slice(0, WINDOW_CATS).map((id, n) => <CatImage key={`${n}-${id}`} id={id} size={catSize} />)}
+          {rows.map((row, r) => (
+            <View key={r} style={s.memberRow}>
+              {row.map((id, n) => <CatImage key={`${n}-${id}`} id={id} size={catSize} />)}
+            </View>
+          ))}
         </View>
         {members.length === 0 && !away && (
           <View style={[at(0, 0, M.room.w, M.room.windowH), s.center]}>
@@ -261,6 +270,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
           <T w="title" size={18} style={s.title}>にゃこマンション</T>
           {/* 見出しが中央からずれないよう、部屋の数は右端に重ねて置く */}
           <T w="x" size={14} color={C.sub} style={s.count}>{rooms.length}部屋</T>
+          <ImgButton skin="ghost-outline" label="一覧" height={36} fontSize={12} onPress={() => setListOpen(true)} style={s.listButton} />
         </Slice>
       </View>
       <View style={s.content} onLayout={(e) => setViewH(e.nativeEvent.layout.height)}>
@@ -292,6 +302,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
       {/* 庭の土は暗いので、下のボタンの名前が読めるように、明るい帯を敷く */}
       <View style={[s.navShade, { height: Math.max(0, pad - 40) }]} />
       </Animated.View>
+      <RoomList visible={listOpen} onClose={() => setListOpen(false)} rooms={rooms} current={current} onOpen={(i) => { setListOpen(false); setHomeRoom(i); go('home'); }} />
       {/* 寄っているあいだ、どこを押しても飛ばせる */}
       {zooming && <Pressable style={StyleSheet.absoluteFill} onPress={() => run.current?.finish()} accessibilityLabel="部屋へ移動をスキップ" />}
     </View>
@@ -309,7 +320,9 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', overflow: 'hidden' },
   ground: { position: 'absolute', bottom: 0, overflow: 'hidden', pointerEvents: 'none' },
   flip: { transform: [{ scaleX: -1 }] },
-  members: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-end' },
+  members: { justifyContent: 'flex-end' },
+  memberRow: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-end' },
+  listButton: { position: 'absolute', left: 14, top: 11, width: 84 },
   here: { position: 'absolute', borderWidth: 3, borderColor: C.accent },
   center: { alignItems: 'center', justifyContent: 'center' },
   sign: { alignItems: 'center', justifyContent: 'center' },

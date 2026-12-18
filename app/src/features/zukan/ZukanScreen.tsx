@@ -6,6 +6,7 @@ import { recipeOf, shownRarity } from '../../core/recipes';
 import { homeCatIdsOf, useGame } from '../../core/game';
 import { C, CatImage, FONT, T, catNo } from '../../ui/base';
 import { Gauge, Header, Icon, ImgButton, RarityBadge, useTabPad, Tap, WORLD_ON } from '../../ui/kit';
+import { RenamePopup } from '../../ui/NameForm';
 import { Backdrop, Pic, Slice, Stretch } from '../../ui/Slice';
 import { ScreenProps } from '../../navigation';
 
@@ -45,6 +46,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
   const [q, setQ] = useState('');
   const [searchFocus, setSearchFocus] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const listRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [showTop, setShowTop] = useState(false);
 
@@ -235,13 +237,22 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
                   <Row icon="icon/calendar-small" k="出会った日" v={o.firstDay.replace(/-/g, '/')} />
                   <Stretch name="panel/divider-h" style={{ height: 4 }} />
                   <Row icon="icon/box" k="所持数" v={`${o.count}`} />
-                  {Object.values(state.pets).some((p) => p.catId === cat.id && p.name) && (
-                    <Row icon="icon/box" k="名前" v={Object.values(state.pets).filter((p) => p.catId === cat.id && p.name).map((p) => p.name).join('、')} />
-                  )}
-                </Slice>
+                                  </Slice>
               )}
             </View>
           </View>
+          {/* うちにいる子の名前。押すと変えられる（同じ種類を何匹も持っていたら、1匹ずつ） */}
+          {o && (
+            <View style={s.names}>
+              {Object.entries(state.pets).filter(([, p]) => p.catId === cat.id).map(([uid, p], n) => (
+                <Tap key={uid} onPress={() => setRenaming(uid)} accessibilityLabel={`${p.name || cat.name}のなまえをかえる`}>
+                  <Slice name="button/chip" style={s.nameChip}>
+                    <T w="x" size={12} numberOfLines={1}>{p.name || `${n + 1}匹目`}　✎</T>
+                  </Slice>
+                </Tap>
+              ))}
+            </View>
+          )}
           <View style={s.detailActions}>
             {o && (
               <Tap style={s.actionFlex} onPress={() => toggleFavorite(cat.id)}>
@@ -254,6 +265,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
           </View>
         </Slice>
       )}
+      <RenamePopup uid={renaming} onClose={() => setRenaming(null)} />
     </View>
   );
 }
@@ -269,6 +281,8 @@ function Row({ icon, k, v }: { icon: string; k: string; v: string }) {
 }
 
 const s = StyleSheet.create({
+  names: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', paddingVertical: 4 },
+  nameChip: { height: 34, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   titleWrap: { alignItems: 'center', justifyContent: 'center', marginHorizontal: 12 },
   titleText: { position: 'absolute', left: '14%', right: '14%', alignItems: 'center', justifyContent: 'center' },
   titleMain: { textAlign: 'center', lineHeight: 25, includeFontPadding: false },

@@ -8,50 +8,51 @@ const { emptyNyaan } = await import('../src/core/nyaan.ts');
 const { CATS } = await import('../src/data/catalog.ts');
 
 const H = care.HOUR_MS;
+const P = care.MESS_MS_PER_CAT; // 猫1匹が1個出すまで
 const T0 = Date.UTC(2026, 11, 18, 0, 0, 0);
 const ownedOne = { owned: { [CATS[0].id]: { count: 1, firstDay: '2026-12-18', firstReason: '' } } };
 const adv = (room, cats, now) => care.advanceRoom(room, '0', cats, now);
 const fresh = (cats) => adv(undefined, cats, T0); // 数え始め
 
-test('no mess at the start; one mess per cat every 5 hours (4 to 6 hours)', () => {
+test('no mess at the start; one mess per cat every 12 hours', () => {
   const r0 = fresh(['a']);
   assert.equal(r0.items.length, 0);
-  assert.equal(adv(r0, ['a'], T0 + 4 * H - 1)?.items.length, 0);
-  assert.equal(adv(r0, ['a'], T0 + 5 * H).items.length, 1);
-  assert.equal(adv(r0, ['a'], T0 + 10 * H).items.length, 2);
-  // 猫が増えると、その分だけ速い（2匹なら2.5時間に1個）
-  assert.equal(adv(fresh(['a', 'b']), ['a', 'b'], T0 + 5 * H).items.length, 2);
+  assert.equal(adv(r0, ['a'], T0 + P - 1)?.items.length, 0);
+  assert.equal(adv(r0, ['a'], T0 + P).items.length, 1);
+  assert.equal(adv(r0, ['a'], T0 + 2 * P).items.length, 2);
+  // 猫が増えると、その分だけ速い（2匹なら半分の時間に1個）
+  assert.equal(adv(fresh(['a', 'b']), ['a', 'b'], T0 + P).items.length, 2);
 });
 
 test('time accrues while closed: one big jump equals many small ones, and the remainder carries over', () => {
   const cats = ['a', 'b'];
   let step = fresh(cats);
-  for (let t = 15 * 60_000; t <= 20 * H; t += 15 * 60_000) step = adv(step, cats, T0 + t);
-  const jump = adv(fresh(cats), cats, T0 + 20 * H);
+  for (let t = 15 * 60_000; t <= 4 * P; t += P / 48) step = adv(step, cats, T0 + t);
+  const jump = adv(fresh(cats), cats, T0 + 4 * P);
   assert.equal(step.items.length, 8);
   assert.deepEqual(jump.items, step.items); // 同じ状態なら同じ場所・同じ種類
 });
 
 test('capped at the room limit; no banking after the cap, and no mess without cats', () => {
-  const full = adv(fresh(['a']), ['a'], T0 + 1000 * H);
+  const full = adv(fresh(['a']), ['a'], T0 + 200 * P);
   assert.equal(full.items.length, care.MESS_CAP);
   assert.equal(full.idle, true);
-  assert.equal(adv(full, ['a'], T0 + 2000 * H), full); // 止めている間は書き換えない
-  assert.equal(adv(fresh([]), [], T0 + 100 * H), undefined);
+  assert.equal(adv(full, ['a'], T0 + 400 * P), full); // 止めている間は書き換えない
+  assert.equal(adv(fresh([]), [], T0 + 20 * P), undefined);
   assert.equal(adv(undefined, [], T0), undefined); // 猫のいない部屋は記録を作らない
 });
 
 test('clock set back never adds mess; time before the pause is not counted when counting resumes', () => {
-  const r = adv(fresh(['a']), ['a'], T0 + 7 * H); // 1個
-  const back = adv(r, ['a'], T0 + 1 * H);
+  const r = adv(fresh(['a']), ['a'], T0 + 1.4 * P); // 1個
+  const back = adv(r, ['a'], T0 + 0.2 * P);
   assert.equal(back.items.length, 1);
-  assert.equal(back.lastTick, T0 + 1 * H);
+  assert.equal(back.lastTick, T0 + 0.2 * P);
   // 上限から掃除して数え直す：止めていた長い間は数えない
-  const full = adv(fresh(['a']), ['a'], T0 + 100 * H);
+  const full = adv(fresh(['a']), ['a'], T0 + 20 * P);
   const cleaned = care.cleanItem({ mess: { 0: full }, pets: { a: { catId: 'x', name: '', adoptedAt: '', bond: 0, nameAsked: true } }, ...emptyNyaan() }, 0, full.items[0].id, '2026-12-18').next;
-  const resumed = adv(cleaned.mess[0], ['a'], T0 + 5000 * H);
+  const resumed = adv(cleaned.mess[0], ['a'], T0 + 1000 * P);
   assert.equal(resumed.items.length, care.MESS_CAP - 1);
-  assert.equal(resumed.lastTick, T0 + 5000 * H);
+  assert.equal(resumed.lastTick, T0 + 1000 * P);
 });
 
 test('kind, place and culprit come from the room and a running number; poop remembers who did it', () => {
@@ -71,42 +72,42 @@ test('kind, place and culprit come from the room and a running number; poop reme
 
 test('the running number never goes back, so a cleaned spot does not repeat', () => {
   const cats = ['a'];
-  let r = adv(fresh(cats), cats, T0 + 5 * H);
+  let r = adv(fresh(cats), cats, T0 + P);
   const first = r.items[0];
   const s = { mess: { 0: r }, pets: { a: { catId: 'x', name: '', adoptedAt: '', bond: 0, nameAsked: true } }, ...emptyNyaan() };
   r = care.cleanItem(s, 0, first.id, '2026-12-18').next.mess[0];
-  r = adv(r, cats, T0 + 10 * H);
+  r = adv(r, cats, T0 + 2 * P);
   assert.equal(r.items.length, 1);
   assert.notEqual(r.items[0].id, first.id);
   assert.equal(r.seq, 2);
 });
 
-test('cleaning: nyaan (capped per day) and bond to the culprit; a missing item changes nothing; cats return at once', () => {
+test('cleaning: 10 nyaan per mess and bond to the culprit; a missing item changes nothing; cats return at once', () => {
   const cats = ['a', 'b'];
   const pets = { a: { catId: 'x', name: 'みけ', adoptedAt: '', bond: 0, nameAsked: true }, b: { catId: 'y', name: '', adoptedAt: '', bond: 0, nameAsked: true } };
-  const room = adv(fresh(cats), cats, T0 + 1000 * H);
+  const room = adv(fresh(cats), cats, T0 + 200 * P);
   assert.equal(care.isAway({ 0: room }, 0), true);
   let s = { mess: { 0: room }, pets, ...emptyNyaan() };
   const target = room.items[0];
   const { next, item } = care.cleanItem(s, 0, target.id, '2026-12-18');
   assert.deepEqual(item, target);
-  assert.equal(next.nyaan, 3);
+  assert.equal(next.nyaan, 10);
   assert.equal(next.pets[target.uid].bond, care.CLEAN_BOND);
   assert.equal(care.isAway(next.mess, 0), false); // すぐ帰ってくる
   assert.equal(next.mess[0].items.length, care.MESS_CAP - 1);
   const again = care.cleanItem(next, 0, target.id, '2026-12-18');
   assert.equal(again.item, null);
   assert.equal(again.next, next); // 二重に稼げない
-  // 1日のニヤーンの上限（60）：20個まで。それ以上は、掃除はできるが増えない。なかよし度は増える
+  // 掃除した分だけ増える（日の上限は実質ない）
   s = next;
   for (const it of [...next.mess[0].items]) s = care.cleanItem(s, 0, it.id, '2026-12-18').next;
-  assert.equal(s.nyaan, 36); // 12個ぶん（最初の1個を含む）× 3。1日の上限60には届かない
+  assert.equal(s.nyaan, care.MESS_CAP * 10);
   assert.equal(s.mess[0].items.length, 0);
 });
 
 test('nothing is lost: away rooms keep every pet, and cleaning never lowers bond', () => {
   const pets = { a: { catId: 'x', name: '', adoptedAt: '', bond: 40, nameAsked: true } };
-  const room = adv(fresh(['a']), ['a'], T0 + 1000 * H);
+  const room = adv(fresh(['a']), ['a'], T0 + 200 * P);
   const s = { mess: { 0: room }, pets, ...emptyNyaan() };
   const out = care.cleanItem(s, 0, room.items[0].id, '2026-12-18').next;
   assert.equal(Object.keys(out.pets).length, 1);
