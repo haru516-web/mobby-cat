@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Image as GoodImage } from 'expo-image';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
-import { HOME_SLOTS, goodsCountOf, homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
+import { HOME_SLOTS, goodsCountOf, homeRoomsOf, roomPetsOf, useGame } from '../../core/game';
 import { setRoomBg, useRoomBgs } from '../../core/homeBg';
 import { roomName } from '../../core/rooms';
 import { HOME_BGS, bgKey } from '../../data/homeBg';
@@ -20,19 +20,19 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
   const usedGood = (id: string) => Object.values(state.homeGoods ?? {}).reduce((n, list) => n + list.filter((v) => v === id).length, 0);
   const rooms = homeRoomsOf(state);
   const slots = rooms[room];
-  const owned = useMemo(() => roomCatsOf(state), [state.owned]); // eslint-disable-line react-hooks/exhaustive-deps -- 入手した順
+  const pets = useMemo(() => roomPetsOf(state), [state.pets]); // eslint-disable-line react-hooks/exhaustive-deps -- 入手した順
   const cell = Math.floor((Math.min(width - 24, 400) - 28 - 3 * 8) / 4);
-  const auto = state.homeSlots === null && state.moreRooms === null;
+  const auto = state.homePets === null && state.morePets === null;
   const bg = useRoomBgs()(room);
   const bgW = Math.floor((Math.min(width - 24, 400) - 28 - 4 * 6) / 5);
 
   const shown = slots.filter(Boolean).length;
-  // 出す／しまう：あいている場所があれば出し、いっぱい（または持っている数を置ききった）ときは、この部屋にいる1匹をしまう
-  const toggle = (id: string, used: number, count: number) => {
-    const inRoom = slots.filter((v) => v === id).length;
+  // 出す／しまう：この部屋にいる子はしまい、いない子は、あいている場所があれば出す（ほかの部屋にいる子は、この部屋へ移る）
+  const toggle = (uid: string) => {
+    const at = slots.indexOf(uid);
     const empty = slots.findIndex((v) => !v);
-    if (empty >= 0 && (inRoom === 0 || used < count)) placeHomeCat(room, empty, id);
-    else if (inRoom > 0) placeHomeCat(room, slots.lastIndexOf(id), null);
+    if (at >= 0) placeHomeCat(room, at, null);
+    else if (empty >= 0) placeHomeCat(room, empty, uid);
   };
 
   return (
@@ -47,7 +47,7 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
         {/* 内容が長いので、見出しより下をまとめてスクロールさせる */}
         <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
         <T w="m" size={11} color={C.sub}>
-          出したい子をタップします（8匹まで）。もう一度タップすると、しまいます。並びは、ホームを開くたびに入れ替わります。同じ子は、持っている数だけ出せます。{auto ? '（いまは、入手した順に出しています）' : ''}
+          出したい子をタップします（8匹まで）。もう一度タップすると、しまいます。並びは、ホームを開くたびに入れ替わります。同じ種類の子も、1匹ずつ出せます。{auto ? '（いまは、入手した順に出しています）' : ''}
         </T>
 
         {/* ホームの背景 */}
@@ -102,15 +102,14 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
           <ImgButton skin="ghost-outline" label="全室を入手順に" height={36} fontSize={12} disabled={auto} onPress={resetRooms} style={{ flex: 1 }} />
         </View>
 
-        {/* 持っている子（入手した順）。2匹以上いる子は「置いた数/持っている数」が付く */}
+        {/* 迎えた子（入手した順）。1匹ずつ。名前をつけた子は、名前が付く */}
         <View style={s.grid}>
-          {owned.map((id) => {
-            const count = state.owned[id].count;
-            const used = rooms.reduce((n, r) => n + r.filter((v) => v === id).length, 0);
-            const at = slots.indexOf(id);
-            const away = at >= 0 ? -1 : rooms.findIndex((r) => r.includes(id)); // ほかの部屋にいるとき、その部屋
+          {pets.map(({ uid, catId: id }) => {
+            const name = state.pets[uid]?.name ?? '';
+            const at = slots.indexOf(uid);
+            const away = at >= 0 ? -1 : rooms.findIndex((r) => r.includes(uid)); // ほかの部屋にいるとき、その部屋
             return (
-              <Tap key={id} style={{ width: cell }} onPress={() => toggle(id, used, count)} accessibilityLabel={count > 1 ? `${CAT_BY_ID[id].name}。${count}匹のうち${used}匹を置いています` : CAT_BY_ID[id].name}>
+              <Tap key={uid} style={{ width: cell }} onPress={() => toggle(uid)} accessibilityLabel={`${name || CAT_BY_ID[id].name}${at >= 0 ? '。この部屋にいます' : away >= 0 ? `。${roomName(away)}号室にいます` : ''}`}>
                 <View style={{ width: cell, height: cell }}>
                   <Pic name={at >= 0 ? 'panel/card-selected' : 'panel/photo-well'} width={cell} style={StyleSheet.absoluteFill} />
                   <View style={s.center}><CatImage id={id} size={cell - 10} /></View>
@@ -119,9 +118,9 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
                       <T w="x" size={10} color={at >= 0 ? C.accent : C.sub}>{at >= 0 ? 'ここ' : roomName(away)}</T>
                     </Slice>
                   )}
-                  {count > 1 && (
+                  {!!name && (
                     <Slice name="badge/owned-count" style={s.stock}>
-                      <T w="x" size={10} color={used < count ? C.accent : C.sub}>{used}/{count}匹</T>
+                      <T w="x" size={10} color={C.accent} numberOfLines={1}>{name}</T>
                     </Slice>
                   )}
                 </View>

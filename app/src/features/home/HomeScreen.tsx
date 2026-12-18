@@ -10,7 +10,7 @@ import { GOODS_BY_ID } from '../../data/goods';
 import { fitHome } from '../../ui/homeFit';
 import { upcoming } from '../../core/conditions';
 import { daysBetween } from '../../core/dates';
-import { homeRoomsOf, roomCatsOf, useGame } from '../../core/game';
+import { homeRoomsOf, useGame } from '../../core/game';
 import HomeSelect from './HomeSelect';
 import { playSfx } from '../../services/audio';
 import { hapticLight } from '../../services/haptics';
@@ -43,7 +43,7 @@ function shuffled<T>(list: T[], seed: number): T[] {
   return out;
 }
 
-function RoomCat({ id, size, delay, act: actIn, covered, onRollDone, onPet, onReact }: { id: string; size: number; delay: number; act: { run: number; kind: CatAction } | undefined; covered: boolean; onRollDone: () => void; onPet: () => void; onReact?: () => void }) {
+function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, onPet, onReact }: { id: string; petName: string; size: number; delay: number; act: { run: number; kind: CatAction } | undefined; covered: boolean; onRollDone: () => void; onPet: () => void; onReact?: () => void }) {
   // 肉球カバーは画面いっぱいに描くので、ここでは描かない（HomeScreen の PawCover が描く）
   const act = actIn?.kind === 'cover' ? undefined : actIn;
   const rollRun = act?.run;
@@ -72,7 +72,8 @@ function RoomCat({ id, size, delay, act: actIn, covered, onRollDone, onPet, onRe
     playSfx('sfx_pet');
     hapticLight();
      
-    setLine(MEOW[Math.floor(Math.random() * MEOW.length)]);
+    // 名前をつけた子は、ときどき自分の名前を言う
+    setLine(petName && Math.random() < 0.4 ? `${petName}だにゃ` : MEOW[Math.floor(Math.random() * MEOW.length)]);
     hop.setValue(0);
     heart.setValue(0);
     Animated.parallel([
@@ -84,7 +85,7 @@ function RoomCat({ id, size, delay, act: actIn, covered, onRollDone, onPet, onRe
     ]).start(() => setLine(null));
   };
   return (
-    <Tap sfx={null} onPress={tap} accessibilityLabel={`${CAT_BY_ID[id].name}をなでる`}>
+    <Tap sfx={null} onPress={tap} accessibilityLabel={`${petName || CAT_BY_ID[id].name}をなでる`}>
       <Pic name="camera/shadow-soft" width={shadowW} style={{ position: 'absolute', left: shadowX - shadowW / 2, top: size * ground - shadowH * 0.55 }} />
       <Animated.View style={{ transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.18] }) }] }}>
         <Bobbing delay={delay}>
@@ -125,11 +126,12 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const bgOf = useRoomBgs();
   const bleed = Math.max(0, (useWindowDimensions().width - width) / 2); // 画面が幅の上限より広いとき、背景だけは端まで敷く
 
-  const rooms = useMemo(() => homeRoomsOf(state), [state.owned, state.homeSlots, state.moreRooms, state.paid?.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rooms = useMemo(() => homeRoomsOf(state), [state.pets, state.homePets, state.morePets, state.paid?.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
   const room = Math.min(state.homeRoom, rooms.length - 1); // 表示中の部屋
   // 画面を開くたびに、猫の並びを入れ替える（ホームを離れて戻ると、場所が変わる）
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
-  const roomSlots = useMemo(() => shuffled(rooms[room], seed), [rooms, room, seed]);
+  const roomUids = useMemo(() => shuffled(rooms[room], seed), [rooms, room, seed]);
+  const roomSlots = useMemo(() => roomUids.map((uid) => (uid ? state.pets[uid]?.catId ?? null : null)), [roomUids, state.pets]);
   const bg = bgOf(room);
   const [selecting, setSelecting] = useState(false);
   // 3日以上たち、3体以上迎えていたら、ホームでレビューをお願いする（回数と間隔は services/review.ts が見る）（落ち着いてから出すため少し待つ）
@@ -207,7 +209,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         {roomSlots.every((id) => !id) && (
           <View style={s.empty}>
             <T w="b" size={14} style={{ textAlign: 'center' }}>
-              {roomCatsOf(state).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
+              {Object.keys(state.pets).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
             </T>
           </View>
         )}
@@ -225,7 +227,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           const z = spot ? Math.round(spot.goodFoot) * 10 + (spot.z === 'front' ? 3 : 1) : Math.round(pl.foot) * 10;
           return (
             <View key={slotKey(id, i)} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: z }}>
-              <RoomCat id={id} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} onPet={pet} onReact={() => { if (!spot) roll.play(slotKey(id, i), tapReaction(id, (k) => !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
+              <RoomCat id={id} petName={state.pets[roomUids[i] ?? '']?.name ?? ''} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} onPet={pet} onReact={() => { if (!spot) roll.play(slotKey(id, i), tapReaction(id, (k) => !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
             </View>
           );
         })}

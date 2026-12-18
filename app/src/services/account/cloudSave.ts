@@ -1,6 +1,7 @@
 import type { GameState } from '../../core/game';
 import { checkSaved } from '../../core/saveShape';
 import { encounterDayKey, prevDayKey } from '../../core/dates';
+import { layoutToCats } from '../../core/pets';
 
 /*
  * クラウドに預ける「記録」。Apple でサインインしたアカウントだけが使う。
@@ -25,12 +26,21 @@ export function toRecord(state: GameState, now = new Date(Date.now() + (state.cl
       return [id, { ...o, firstReason: '', firstDay: birthday ? `${o.firstDay.slice(0, 4)}-01-01` : o.firstDay }];
     }),
   );
+  // 迎えた日も、誕生日の猫は年だけ残す（owned と同じ）
+  const birthdayCat = (id: string) => rest.owned[id]?.firstReason === '誕生日' || Object.values(rest.days).some((d) => d.reasons?.[id] === '誕生日');
+  const pets = Object.fromEntries(Object.entries(rest.pets ?? {}).map(([uid, p]) => [uid, birthdayCat(p.catId) ? { ...p, adoptedAt: `${p.adoptedAt.slice(0, 4)}-01-01` } : p]));
+  // 住民のない旧い版でも部屋の並びが残るよう、種類 id の並びも添える（新しい版は読まずに捨てる）
+  const kinds = (n: number) => new Set(Object.values(rest.pets ?? {}).slice(0, n).map((p) => p.catId)).size;
+  const legacy = {
+    homeSlots: rest.homePets ? layoutToCats(rest.pets ?? {}, [rest.homePets])[0] : null,
+    moreRooms: rest.morePets ? { slots: layoutToCats(rest.pets ?? {}, rest.morePets.slots), known: kinds(rest.morePets.known) } : null,
+  };
   const trim = (days: number) => {
     const latest = encounterDayKey(now);
     let earliest = latest;
     for (let i = 1; i < days; i++) earliest = prevDayKey(earliest);
     const keys = Object.keys(rest.days).filter((key) => key >= earliest && key <= latest).sort();
-    return JSON.stringify({ ...rest, owned, days: Object.fromEntries(keys.map((key) => [key, { ...Object.fromEntries(Object.entries(rest.days[key]).filter(([field]) => field !== 'eligible')), reasons: {} }])), inbox: [], inboxRead: 0 });
+    return JSON.stringify({ ...rest, ...legacy, owned, pets, days: Object.fromEntries(keys.map((key) => [key, { ...Object.fromEntries(Object.entries(rest.days[key]).filter(([field]) => field !== 'eligible')), reasons: {} }])), inbox: [], inboxRead: 0 });
   };
   const full = trim(KEEP_DAYS);
   return full;

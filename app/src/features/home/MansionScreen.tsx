@@ -32,7 +32,7 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
   const { state, setHomeRoom } = useGame();
   const { prices } = useAccount();
   const price = prices[PRODUCTS.building.sku] ?? `¥${PRODUCTS.building.priceYen}`;
-  const rooms = useMemo(() => homeRoomsOf(state), [state.owned, state.homeSlots, state.moreRooms, state.paid?.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rooms = useMemo(() => homeRoomsOf(state), [state.pets, state.homePets, state.morePets, state.paid?.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = Math.min(state.homeRoom, rooms.length - 1); // ホームに表示中の部屋
   const bgOf = useRoomBgs();
   const pad = useTabPad(); // 下のボタンに隠れる高さ
@@ -82,7 +82,7 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
         </Tap>
       );
     }
-    const members = rooms[i].filter((id): id is string => !!id);
+    const members = rooms[i].flatMap((uid) => (uid && state.pets[uid] ? [state.pets[uid].catId] : []));
     const here = i === current;
     const inset = M.frame.inset;
     const catSize = Math.min(M.room.windowH * 0.55, (M.room.w - inset * 2) / WINDOW_CATS) * k; // 3匹が窓に収まる大きさ

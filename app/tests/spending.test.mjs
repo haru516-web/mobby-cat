@@ -1,6 +1,7 @@
+import './pure-loader.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accountChangeBlocked, applySpend, runSpend, serializedWriter, spendBlocked, exclusiveAccountChange, withPaid } from '../src/core/spending.ts';
+const { accountChangeBlocked, applySpend, runSpend, serializedWriter, spendBlocked, exclusiveAccountChange, withPaid } = await import('../src/core/spending.ts');
 
 const record = { candidates: ['a', 'b', 'c', 'd'], reasons: { b: '雨' }, baseCount: 3, freePick: 'a', extraPicks: [] };
 const pending = () => ({ kind: 'extra', day: '2026-10-30', ids: ['b'], id: 'unique-1', currency: 'tickets', fromPaid: 1, fromFree: 0, record: structuredClone(record) });

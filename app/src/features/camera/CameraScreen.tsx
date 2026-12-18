@@ -9,7 +9,7 @@ import { playSfx } from '../../services/audio';
 import { hapticTap } from '../../services/haptics';
 import { notice } from '../../services/dialog';
 import { HASHTAG, saveView, shareView, ViewRef } from '../../services/share';
-import { homeSlotsOf, useGame } from '../../core/game';
+import { homeCatIdsOf, useGame } from '../../core/game';
 import { CAT_BY_ID, CatImage, T } from '../../ui/base';
 import { ImgButton, Tap } from '../../ui/kit';
 import { Backdrop, Pic, Slice, Stretch } from '../../ui/Slice';
@@ -36,7 +36,7 @@ export default function CameraScreen({ onClose, width, height }: { onClose: () =
   const [perm, requestPerm] = useCameraPermissions();
   const owned = useMemo(() => CATS.filter((c) => state.owned[c.id]), [state.owned]);
   // 最初は、ホームの1番目に置いている猫。置いていなければ、迎えた猫の先頭
-  const [catId, setCatId] = useState<string | null>(() => homeSlotsOf(state).find((id) => !!id) ?? owned[0]?.id ?? null);
+  const [catId, setCatId] = useState<string | null>(() => homeCatIdsOf(state).find((id) => !!id) ?? owned[0]?.id ?? null);
   const [facing, setFacing] = useState<'back' | 'front'>('back');
   const [flash, setFlash] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);

@@ -17,17 +17,20 @@ import { worldGifts } from './world';
 import { retainDays } from './history';
 import { canRegisterBirthday } from './birthday';
 import { ROOM_SIZE, placeCat, roomsOf as roomsFrom, Slots } from './rooms';
+import { Pets, addBond, addPet, setPetName, unnamedQueue, upgradePets } from './pets';
 import { GOODS_BY_ID, GOODS_PER_ROOM, ROW_CAP, isGoodsId } from '../data/goods';
 import { isBgKey } from '../data/homeBg';
 import { accountChangeBlocked, applySpend, runSpend, serializedWriter, spendBlocked, exclusiveAccountChange, withPaid } from './spending';
 
 // アプリ更新で猫が増えたかの判定に使う（増えた最初の日に「しんいりモビー」が来る）
 const CATALOG_VERSION = String(CATS.length);
+const KNOWN_CATS = new Set(CATS.map((c) => c.id));
 
 // 出会いの日（encounterDayKey）ごとに、起動時に観測した端末の様子
 type LaunchSample = NonNullable<Signals['launches']>[number];
 type Obs = { battery: number[]; charging: boolean; hours: number[]; launches?: LaunchSample[] };
 
+export type { Pet, Pets } from './pets';
 export type Owned = { count: number; firstDay: string; firstReason: string };
 export type DayRecord = {
   eligible?: string[]; // 新方式の条件達成猫。過去の日は変更しない。
@@ -59,8 +62,12 @@ export type GameState = {
   catalogVersion: string;
   birthday: { m: number; d: number } | null;
   starterChosen: boolean; // 初回の相棒選びを終えたか
-  homeSlots: (string | null)[] | null; // 101号室に出す猫（1〜8番目。null のときは入手した順に8体まで）
-  moreRooms: { slots: (string | null)[][]; known: number } | null; // 102号室から先を自分で並べたときの記録（core/rooms.ts）
+  pets: Pets; // 迎えた猫を1匹ずつ（uid → 住民）。owned の count は、ここから数えた値と一致させる（core/pets.ts）
+  homePets: (string | null)[] | null; // 101号室に出す猫の uid（1〜8番目。null のときは入手した順に8体まで）
+  morePets: { slots: (string | null)[][]; known: number } | null; // 102号室から先を自分で並べたときの記録（core/rooms.ts）
+  /** 旧い版の部屋の並び（種類 id）。読み込みのときに homePets / morePets へ移して、消える（保存し直すと残らない） */
+  homeSlots?: (string | null)[] | null;
+  moreRooms?: { slots: (string | null)[][]; known: number } | null;
   homeRoom: number; // ホームに表示している部屋（0 = 101号室）
   goods: Record<string, number>; // 持っているグッズ（id → 個数。data/goods.ts）
   homeGoods: Record<string, string[]>; // 部屋ごとに置いているグッズ（部屋の番号 → グッズの id。置く場所は並び順で決まる）
@@ -141,8 +148,9 @@ function initial(now: Date): GameState {
     catalogVersion: CATALOG_VERSION,
     birthday: null,
     starterChosen: false,
-    homeSlots: null,
-    moreRooms: null,
+    pets: {},
+    homePets: null,
+    morePets: null,
     homeRoom: 0,
     goods: {},
     homeGoods: {},
@@ -169,7 +177,9 @@ export function normalizeSaved(saved: Partial<GameState>, now: Date = new Date()
   // チュートリアルの導入前から遊んでいた人には出さない
   const tutorialDone = saved.tutorialDone ?? starterChosen;
   if (saved.days) singleReasons(saved.days);
-  return retainDays({ ...initial(now), ...saved, starterChosen, tutorialDone, paid: { ...initial(now).paid, ...saved.paid } });
+  const { homeSlots: _oldHome, moreRooms: _oldMore, ...rest } = saved;
+  const upgraded = upgradePets(saved, KNOWN_CATS);
+  return retainDays({ ...initial(now), ...rest, ...upgraded, starterChosen, tutorialDone, paid: { ...initial(now).paid, ...saved.paid } });
 }
 
 const INBOX_MAX = 50;
@@ -227,8 +237,8 @@ type Ctx = {
   toggleFavorite: (id: string) => void;
   chooseStarter: (id: string) => void;
   rerollStarter: () => void;
-  /** room 番目の部屋（0 = 101号室）の slot 番目に猫を置く（null なら空ける）。持っている数を置ききっていれば、ほかの場所の子と入れ替える */
-  placeHomeCat: (room: number, slot: number, id: string | null) => void;
+  /** room 番目の部屋（0 = 101号室）の slot 番目に猫を置く（null なら空ける）。uid は迎えた1匹ずつの番号。すでにほかの場所にいる子は、その場所と入れ替える */
+  placeHomeCat: (room: number, slot: number, uid: string | null) => void;
   /** グッズを1つ手に入れる（いまは、開発中の環境のボタンから。製品の購入は、サーバーが検証してから足す） */
   buyGood: (id: string) => void;
   /** room 番目の部屋にグッズを置く。持っている数を置ききっているとき、1部屋の上限のときは、何もしない */
@@ -240,6 +250,12 @@ type Ctx = {
   /** ホームに表示する部屋を切り替える */
   setHomeRoom: (room: number) => void;
   finishTutorial: () => void;
+  /** 迎えた直後の猫に名前をつける。空欄は未設定（カタログの名前）。つけたあと、名前の確認は済みになる */
+  nameCat: (uid: string, name: string) => void;
+  /** なかよし度を足す（項目と加算だけ。段階の見た目は後で） */
+  addBondTo: (uid: string, amount: number) => void;
+  /** まだ名前を聞いていない猫の uid（迎えた順） */
+  namingQueue: string[];
   pet: () => void;
   countPhoto: () => void;
   markInboxRead: () => void;
@@ -257,32 +273,27 @@ type Ctx = {
 
 // ホームに出せる数。置き場所は ui/homeLayout.ts と同じ並び（1番目が手前の大きい場所）
 export const HOME_SLOTS = ROOM_SIZE;
-// 部屋に出せる、迎えた猫（入手した順 = owned の追加順）。新しい版で迎えた、知らない猫は出さない
-export const roomCatsOf = (s: Pick<GameState, 'owned'>) => Object.keys(s.owned).filter((id) => CATS.some((c) => c.id === id));
-type RoomsSource = Pick<GameState, 'owned' | 'homeSlots'> & Partial<Pick<GameState, 'moreRooms' | 'paid'>>;
-const roomStockOf = (s: Pick<GameState, 'owned'>) => roomCatsOf(s).map((id) => ({ id, count: s.owned[id].count }));
+// 部屋に出せる、迎えた猫（入手した順 = pets の追加順）。新しい版で迎えた、知らない猫は出さない
+export const roomPetsOf = (s: Pick<GameState, 'pets'>) => Object.entries(s.pets ?? {}).filter(([, p]) => KNOWN_CATS.has(p.catId)).map(([uid, p]) => ({ uid, catId: p.catId }));
+type RoomsSource = Pick<GameState, 'pets' | 'homePets'> & Partial<Pick<GameState, 'morePets' | 'paid'>>;
 // 使えるマンションの棟の数（無料の1棟 + 買った分）
 // 持っているグッズ・背景の数：基本の無料のグッズは1つ＋（開発用の無料で手に入れた分）＋（買った分）
 export const goodsCountOf = (s: Partial<Pick<GameState, 'goods' | 'paid'>>, id: string): number => (GOODS_BY_ID[id]?.free ? 1 : 0) + (s.goods?.[id] ?? 0) + (s.paid?.items?.[id] ?? 0);
 export const buildingCountOf = (s: Partial<Pick<GameState, 'paid'>>) => 1 + (s.paid?.buildings ?? 0);
-// 全部の部屋の並び。自分で選んでいなければ、入手した順に8体ずつ。お気に入りは関係しない
+// 全部の部屋の並び（uid）。自分で選んでいなければ、入手した順に8体ずつ。お気に入りは関係しない
 export function homeRoomsOf(s: RoomsSource): Slots[] {
-  return roomsFrom(roomStockOf(s), { homeSlots: s.homeSlots, moreRooms: s.moreRooms ?? null }, buildingCountOf(s));
+  return roomsFrom(roomPetsOf(s), { homePets: s.homePets, morePets: s.morePets ?? null }, buildingCountOf(s));
 }
-// 101号室の猫（さつえい・コレクション・出会いの画面に出る子は、ここから選ぶ）
+// 101号室の猫の uid
 export const homeSlotsOf = (s: RoomsSource): Slots => homeRoomsOf(s)[0];
+// 101号室の猫の種類（さつえい・コレクション・出会いの画面に出る子は、ここから選ぶ）
+export const homeCatIdsOf = (s: RoomsSource): (string | null)[] => homeSlotsOf(s).map((uid) => (uid ? s.pets[uid]?.catId ?? null : null));
 
 const GameCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useGame = () => useContext(GameCtx);
 
-function addCat(s: GameState, id: string, day: string, reason: string): GameState {
-  const cur = s.owned[id];
-  const owned = {
-    ...s.owned,
-    [id]: cur ? { ...cur, count: cur.count + 1 } : { count: 1, firstDay: day, firstReason: reason },
-  };
-  return { ...s, owned };
-}
+// 迎える（住民を1匹つくり、owned の数も足す）。贈り物は、名前を聞かない（nameAsked）
+const addCat = (s: GameState, id: string, day: string, reason: string, nameAsked = false): GameState => addPet(s, id, day, reason, { nameAsked });
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<GameState>(() => initial(new Date()));
@@ -459,7 +470,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             weather: wx?.weather ?? null,
             temp: wx?.temp ?? null,
             favorites: s.favorites,
-            homeConfigured: s.homeSlots !== null,
+            homeConfigured: s.homePets !== null,
             installDay: s.installDay,
             totals: {
               steps: (s.totalSteps ?? 0) + (steps ?? 0),
@@ -499,7 +510,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setState((s) => {
         let next = s;
         for (const g of worldGifts(w, s.owned)) {
-          next = notify(addCat(next, g.id, todayKey, g.reason), todayKey, `「${g.reason}」ので、世界の猫が届きました`);
+          next = notify(addCat(next, g.id, todayKey, g.reason, true), todayKey, `「${g.reason}」ので、世界の猫が届きました`);
         }
         return next;
       });
@@ -626,8 +637,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const placeHomeCat = useCallback(
-    (room: number, slot: number, id: string | null) =>
-      setState((s) => ({ ...s, ...placeCat(roomStockOf(s), { homeSlots: s.homeSlots, moreRooms: s.moreRooms }, room, slot, id, buildingCountOf(s)) })),
+    (room: number, slot: number, uid: string | null) =>
+      setState((s) => ({ ...s, ...placeCat(roomPetsOf(s), { homePets: s.homePets, morePets: s.morePets }, room, slot, uid, buildingCountOf(s)) })),
     [],
   );
   const buyGood = useCallback((id: string) => setState((s) => (isGoodsId(id) || isBgKey(id) ? { ...s, goods: { ...s.goods, [id]: (s.goods?.[id] ?? 0) + 1 } } : s)), []);
@@ -642,7 +653,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (index < 0 || index >= here.length) return s;
     return { ...s, homeGoods: { ...s.homeGoods, [room]: here.filter((_, i) => i !== index) } };
   }), []);
-  const resetRooms = useCallback(() => setState((s) => ({ ...s, homeSlots: null, moreRooms: null })), []);
+  const resetRooms = useCallback(() => setState((s) => ({ ...s, homePets: null, morePets: null })), []);
   const setHomeRoom = useCallback((room: number) => setState((s) => (s.homeRoom === room ? s : { ...s, homeRoom: room })), []);
 
   const chooseStarter = useCallback(
@@ -657,6 +668,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       }),
     [],
   );
+  const nameCat = useCallback((uid: string, name: string) => setState((s) => (s.pets[uid] ? { ...s, pets: setPetName(s.pets, uid, name) } : s)), []);
+  const addBondTo = useCallback((uid: string, amount: number) => setState((s) => { const pets = addBond(s.pets, uid, amount); return pets === s.pets ? s : { ...s, pets }; }), []);
+  const namingQueue = useMemo(() => unnamedQueue(state.pets), [state.pets]);
   const finishTutorial = useCallback(() => setState((s) => (s.tutorialDone ? s : { ...s, tutorialDone: true })), []);
   const markInboxRead = useCallback(() => setState((s) => (s.inboxRead === s.inbox.length ? s : { ...s, inboxRead: s.inbox.length })), []);
   const pet = useCallback(() => setState((s) => ({ ...s, petCount: s.petCount + 1 })), []);
@@ -679,8 +693,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setState((s) => {
         const day = encounterDayKey(clockNow(s));
         const owned = { ...s.owned };
-        for (const c of CATS) if (!owned[c.id]) owned[c.id] = { count: 1, firstDay: day, firstReason: '開発用に開放' };
-        return { ...s, starterChosen: true, owned };
+        let next: GameState = { ...s, starterChosen: true, owned };
+        for (const c of CATS) if (!owned[c.id]) next = addCat(next, c.id, day, '開発用に開放', true);
+        return next;
       }),
     [],
   );
@@ -698,7 +713,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const value: Ctx = {
     ready, state, now, todayKey, availableDays,
-    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, pet, countPhoto, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
+    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, nameCat, addBondTo, namingQueue, pet, countPhoto, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
     corruptBackup, discardBackup, saveBlocked, saveFailed,
   };
   return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;

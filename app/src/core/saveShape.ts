@@ -2,6 +2,7 @@ import { CATS } from '../data/catalog';
 import { isBgKey } from '../data/homeBg';
 import { GOODS_PER_ROOM, isGoodsId } from '../data/goods';
 import type { DayRecord, GameState, Notice, Owned } from './game';
+import { BOND_MAX, cleanName, type Pet, type Pets } from './pets';
 
 /*
  * 保存された記録（端末の中のもの、クラウドから戻したもの）の形を確かめる（B-02）。
@@ -31,6 +32,26 @@ function owned(v: unknown): Record<string, Owned> | null {
   }
   return out;
 }
+
+// 住民（1匹ずつ）。形の合わない1匹は捨てる（owned の数に足りない分は、読み込みのときに作り直す）。知らない種類の猫も、そのまま残す
+function pets(v: unknown): Pets | undefined {
+  if (!isObj(v)) return undefined;
+  const out: Pets = {};
+  for (const [uid, p] of Object.entries(v)) {
+    if (!uid || !isObj(p) || !isStr(p.catId) || !isStr(p.adoptedAt)) continue;
+    const pet: Pet = {
+      catId: p.catId,
+      name: isStr(p.name) ? cleanName(p.name) : '',
+      adoptedAt: p.adoptedAt,
+      bond: isNum(p.bond) ? Math.max(0, Math.min(BOND_MAX, p.bond)) : 0,
+      nameAsked: isBool(p.nameAsked) ? p.nameAsked : true,
+      ...(p.origin === 'visitor' ? { origin: 'visitor' as const } : {}),
+    };
+    out[uid] = pet;
+  }
+  return out;
+}
+const isMore = (v: unknown): v is { slots: (string | null)[][]; known: number } => isObj(v) && isCount(v.known) && Array.isArray(v.slots) && v.slots.every(isSlots);
 
 function day(v: unknown): DayRecord | null {
   if (!isObj(v) || !strList(v.candidates) || !isObj(v.reasons) || !isCount(v.baseCount) || !strList(v.extraPicks)) return null;
@@ -80,8 +101,12 @@ const FIELDS: { [K in keyof GameState]?: Checker } = {
   catalogVersion: (v) => (isStr(v) ? v : undefined),
   birthday: (v) => (v === null ? null : isObj(v) && isCount(v.m) && isCount(v.d) && v.m >= 1 && v.m <= 12 && v.d >= 1 && v.d <= 31 ? { m: v.m, d: v.d } : undefined),
   starterChosen: (v) => (isBool(v) ? v : undefined),
+  // 旧い版の部屋の並び（種類 id）。読み込みのときに住民の並びへ移す（pets が無い記録だけ）
   homeSlots: (v) => (v === null ? null : isSlots(v) ? knownSlots(v) : undefined),
   moreRooms: (v) => (v === null ? null : isObj(v) && isCount(v.known) && Array.isArray(v.slots) && v.slots.every(isSlots) ? { slots: v.slots.map(knownSlots), known: v.known } : undefined),
+  pets: pets,
+  homePets: (v) => (v === null ? null : isSlots(v) ? v : undefined),
+  morePets: (v) => (v === null ? null : isMore(v) ? { slots: v.slots, known: v.known } : undefined),
   homeRoom: (v) => (isCount(v) ? v : undefined),
   goods: (v) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([id, n]) => (isGoodsId(id) || isBgKey(id)) && isCount(n) && n > 0)) : undefined),
   homeGoods: (v) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([room, list]) => isCount(Number(room)) && strList(list)).map(([room, list]) => [room, (list as string[]).filter(isGoodsId).slice(0, GOODS_PER_ROOM)])) : undefined),

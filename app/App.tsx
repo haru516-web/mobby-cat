@@ -16,6 +16,7 @@ import HomeScreen from './src/features/home/HomeScreen';
 import MansionScreen from './src/features/home/MansionScreen';
 import LoginRecordScreen from './src/features/login/LoginRecordScreen';
 import OpeningScreen from './src/features/opening/OpeningScreen';
+import NameCatPopup from './src/features/naming/NameCatPopup';
 import NoticeScreen from './src/features/notice/NoticeScreen';
 import OnboardingScreen from './src/features/onboarding/OnboardingScreen';
 import SettingsScreen from './src/features/settings/SettingsScreen';
@@ -145,6 +146,7 @@ function Root() {
           />
         )}
       </View>
+      <NameCatPopup />
       <Popup visible={shop} onClose={closeShop}>
         <ShopScreen onClose={closeShop} />
         <TourCoach kind="shop" />
