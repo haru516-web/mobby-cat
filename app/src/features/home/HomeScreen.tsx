@@ -203,7 +203,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
       )}
       </View>
 
-      <TourAnchor id="home-room" style={{ width, flex: 1, maxHeight: width * 1.6, marginTop: 4, overflow: 'hidden' }} onLayout={(e) => { setRoomH(e.nativeEvent.layout.height); setRoomPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y }); }}>
+      <TourAnchor id="home-room" style={{ width, flex: 1, maxHeight: width * 1.6, marginTop: 4, zIndex: 1 }} onLayout={(e) => { setRoomH(e.nativeEvent.layout.height); setRoomPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y }); }}>
         {roomSlots.every((id) => !id) && (
           <View style={s.empty}>
             <T w="b" size={14} style={{ textAlign: 'center' }}>
@@ -301,7 +301,8 @@ const s = StyleSheet.create({
   camera: { alignItems: 'center' },
   sideBtns: { position: 'absolute', right: SIDE_RIGHT, top: 8, gap: 12, alignItems: 'center', zIndex: 100000 },
   travel: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12 },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, marginTop: 2 },
+  // 部屋の絵（クッションなど）が下にはみ出しても切らず、このボタンの列の下に回り込ませる（部屋より手前に描く）
+  bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, marginTop: 2, zIndex: 3 },
   upcomingWell: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   upcoming: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, minHeight: 96 },
 });
