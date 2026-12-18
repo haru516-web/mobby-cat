@@ -3,3 +3,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 .DS_Store
+
+# 公開リポジトリに入れないもの：DBのバックアップ、同梱できないフォント、動画制作の中間ファイル
+tmp-backup/
+marketing/**/work*/
+marketing/**/.tesseract-work/
+marketing/**/*.[tT][tT][cC]
+marketing/**/*.[tT][tT][fF]
