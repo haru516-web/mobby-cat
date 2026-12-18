@@ -22,7 +22,8 @@ export function NameForm({ uid, title, note, cancelLabel, onClose }: { uid: stri
         <Bobbing><CatImage id={pet.catId} size={150} /></Bobbing>
       </View>
       <T w="m" size={12} color={C.sub} style={{ textAlign: 'center' }}>{note(catName)}</T>
-      <Slice name="button/search-bar" style={s.input}>
+      {/* 虫めがね入りの検索欄は使わない（入力した文字に重なる） */}
+      <Slice name="panel/pill-info" style={s.input}>
         <TextInput
           value={text}
           onChangeText={setText}
@@ -33,7 +34,8 @@ export function NameForm({ uid, title, note, cancelLabel, onClose }: { uid: stri
           returnKeyType="done"
           onSubmitEditing={() => onClose(text)}
           selectionColor={C.accent}
-          style={{ flex: 1, color: C.ink, fontSize: 15 }}
+          // position：ブラウザ版では、指定しないと背景の画像の下に描かれて、文字が見えない
+          style={{ position: 'relative', flex: 1, color: C.ink, fontSize: 16, textAlign: 'center' }}
         />
       </Slice>
       <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>

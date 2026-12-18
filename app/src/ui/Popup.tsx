@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Overlay } from './Overlay';
 import { Backdrop, Stretch } from './Slice';
 
@@ -18,7 +18,8 @@ export function Popup({ visible, onClose, children, maxWidth = 400, heightRatio 
   const h = Math.min(height * heightRatio, 760);
   return (
     <Overlay visible={visible} onRequestClose={onClose}>
-      <View style={s.fill}>
+      {/* 入力欄がキーボードに隠れないように、出ている間はその上の範囲で中央に寄せる */}
+      <KeyboardAvoidingView style={s.fill} behavior="padding">
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="閉じる">
           <Stretch name="bg/overlay-dim" style={StyleSheet.absoluteFill} />
         </Pressable>
@@ -27,7 +28,7 @@ export function Popup({ visible, onClose, children, maxWidth = 400, heightRatio 
           <Backdrop name="bg/app-cream" />
           {children}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Overlay>
   );
 }
