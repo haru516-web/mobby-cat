@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { shownRarity } from '../core/recipes';
 import { Image, Animated, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { playSfx } from '../services/audio';
 import { hapticTap } from '../services/haptics';
 import { C, T } from './base';
 import { AwaySign, BADGE_CLEAN } from './careArt';
+import { NYAAN_FLY_MS, nyaanTarget } from './NyaanFx';
 import { Pic, Slice } from './Slice';
 import { TourAnchor } from './TourAnchor';
 import { UI } from './uiAssets';
@@ -90,25 +91,59 @@ export function InfoPill({ icon, label, value, onPress, style }: { icon: string;
 // ニヤーンのアイコン。Codex が本物の絵（docs/codex/CARE_UI_ASSETS_PROMPT.md）を作るまでは、肉球で代用する。差し替えはここだけ
 const NYAAN_ICON = UI['icon/nyaan'] ? 'icon/nyaan' : 'icon/ticket-paw';
 
-// ニヤーンの残高。増えたら数字の上に「+N」が浮かんで消える
+// ニヤーンの残高。増えたら、コインが着くころに大きく弾んで、数字が数え上がり、下に「+N」が出る
 export function NyaanPill() {
   const { state, nyaanGain } = useGame();
   const [rise] = useState(() => new Animated.Value(1));
+  const [bump] = useState(() => new Animated.Value(1));
+  const [shown, setShown] = useState(state.nyaan);
+  const shownRef = useRef(state.nyaan);
   useEffect(() => {
     if (!nyaanGain) return;
     rise.setValue(0);
-    Animated.timing(rise, { toValue: 1, duration: 1400, useNativeDriver: true }).start();
-  }, [nyaanGain, rise]);
+    bump.setValue(1);
+    const anim = Animated.sequence([
+      Animated.delay(NYAAN_FLY_MS),
+      Animated.parallel([
+        Animated.sequence([
+          Animated.timing(bump, { toValue: 1.35, duration: 130, useNativeDriver: true }),
+          Animated.spring(bump, { toValue: 1, friction: 3, tension: 140, useNativeDriver: true }),
+        ]),
+        Animated.timing(rise, { toValue: 1, duration: 1400, useNativeDriver: true }),
+      ]),
+    ]);
+    anim.start();
+    return () => anim.stop();
+  }, [nyaanGain, rise, bump]);
+  // 数字：増えるときは数え上げる。減るとき（使った・戻した）は、すぐ合わせる
+  useEffect(() => {
+    const from = shownRef.current;
+    const to = state.nyaan;
+    const show = (v: number) => { shownRef.current = v; setShown(v); };
+    let step: ReturnType<typeof setInterval> | undefined;
+    const start = setTimeout(() => {
+      if (to <= from) return show(to);
+      let k = 0;
+      step = setInterval(() => {
+        k += 1;
+        show(Math.round(from + ((to - from) * k) / 10));
+        if (k >= 10) clearInterval(step);
+      }, 35);
+    }, to > from ? NYAAN_FLY_MS : 0);
+    return () => { clearTimeout(start); if (step) clearInterval(step); };
+  }, [state.nyaan]);
   return (
-    <View accessible accessibilityLabel={`所持 ${fmtNyaan(state.nyaan)}`}>
-      <Slice name="panel/pill-currency" style={k.currency}>
-        <Icon name={NYAAN_ICON} size={20} />
-        <T w="x" size={14} style={{ marginLeft: 3 }} numberOfLines={1}>{state.nyaan.toLocaleString('en-US')}</T>
-        <T w="m" size={10} color={C.sub} style={{ marginLeft: 3 }}>ニヤーン</T>
-      </Slice>
+    <View ref={(v) => { nyaanTarget.current = v; }} accessible accessibilityLabel={`所持 ${fmtNyaan(state.nyaan)}`}>
+      <Animated.View style={{ transform: [{ scale: bump }] }}>
+        <Slice name="panel/pill-currency" style={k.currency}>
+          <Icon name={NYAAN_ICON} size={22} />
+          <T w="x" size={15} style={{ marginLeft: 3 }} numberOfLines={1}>{shown.toLocaleString('en-US')}</T>
+          <T w="m" size={10} color={C.sub} style={{ marginLeft: 3 }}>ニヤーン</T>
+        </Slice>
+      </Animated.View>
       {nyaanGain && (
-        <Animated.View pointerEvents="none" style={[k.gain, { opacity: rise.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [6, -10] }) }] }]}>
-          <T w="x" size={13} color={C.accent}>{`+${nyaanGain.n}`}</T>
+        <Animated.View pointerEvents="none" style={[k.gain, { opacity: rise.interpolate({ inputRange: [0, 0.1, 0.75, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [14, 30] }) }, { scale: rise.interpolate({ inputRange: [0, 0.15, 0.3, 1], outputRange: [0.6, 1.25, 1, 1] }) }] }]}>
+          <T w="x" size={20} color={C.accent}>{`+${nyaanGain.n}`}</T>
         </Animated.View>
       )}
     </View>

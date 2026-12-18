@@ -7,12 +7,14 @@ import { homeBgOf } from '../../data/homeBg';
 import { extentOf, fitOf, footAct, footRoll, footStill, shapeOf, Foot } from '../../data/catFeet';
 import { Image as GoodImage } from 'expo-image';
 import { GOODS_BY_ID } from '../../data/goods';
+import { NyaanBurst } from '../../ui/NyaanFx';
 import { Box, placeMess, Spot } from '../../ui/messSpots';
 import { fitHome, spreadFit } from '../../ui/homeFit';
 import { upcoming } from '../../core/conditions';
 import { daysBetween } from '../../core/dates';
 import { homeRoomsOf, useGame } from '../../core/game';
 import { MESS_NEEDS_CLEAN, MessItem, isAway, messOf } from '../../core/care';
+import { NYAAN_RULES } from '../../core/nyaan';
 import { petLabel } from '../../core/pets';
 import { AwaySign, CleanFx, MessPic } from '../../ui/careArt';
 import { RoomBackdrop, widePan } from './RoomBackdrop';
@@ -145,6 +147,8 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
     if (mess.filter((it) => it.kind === 'poop').length >= MESS_NEEDS_CLEAN) playSfx('sfx_mess');
   }, [room]); // eslint-disable-line react-hooks/exhaustive-deps
   const [vanishing, setVanishing] = useState<{ key: number; item: MessItem; size: number; left: number; top: number }[]>([]);
+  const [bursts, setBursts] = useState<{ key: number; x: number; y: number; n: number }[]>([]); // ニヤーンが増える演出
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
   const [said, setSaid] = useState<{ key: number; text: string; left: number; top: number } | null>(null);
   useEffect(() => {
     if (!said) return;
@@ -237,7 +241,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   })();
 
   return (
-    <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => setRootSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    <View ref={rootRef} style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => setRootSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -bleed - 2, right: -bleed - 2, top: -2, bottom: -2 }]}>
       <RoomBackdrop bg={bg} w={bgW} h={bgH} panX={panX} />
     </View>
@@ -315,6 +319,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             playSfx('sfx_clean');
             hapticTap();
             setVanishing((v) => [...v, { key: it.id, item: it, size, left, top }]);
+            setBursts((v) => [...v, { key: it.id, x: roomPos.x + left + size / 2 - panAt.current, y: roomPos.y + top + size / 2, n: NYAAN_RULES.clean.amount }]);
             const owner = state.pets[it.uid];
             if (it.kind === 'poop' && owner) setSaid({ key: it.id, text: `${petLabel(owner, CAT_BY_ID[owner.catId]?.name ?? '')}の…`, left: Math.max(4, Math.min(worldW - 124, left + size / 2 - 60)), top: Math.max(4, top - 36) });
           };
@@ -390,6 +395,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         onDone={() => { setCoverReady(false); roll.done(cover.key); }}
       />
     )}
+    {bursts.map((b) => <NyaanBurst key={b.key} x={b.x} y={b.y} n={b.n} rootRef={rootRef} onDone={() => setBursts((list) => list.filter((v) => v.key !== b.key))} />)}
     <HomeSelect visible={selecting} onClose={() => setSelecting(false)} width={width} room={room} />
     </View>
   );
