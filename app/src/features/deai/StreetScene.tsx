@@ -21,7 +21,7 @@ type Props = {
 };
 
 const PETALS = 9;
-const ZOOM_MS = 500; // 猫が画面の中央へ来るまで
+const ZOOM_MS = 900; // 猫が画面の中央へ来るまで（来るあいだも、肉球のアニメは流れている）
 
 // 夕暮れの通り。横にスワイプして見渡せる。背景の3枚は、ずれないように一緒に動く
 export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId, bottomInset, children }: Props) {
