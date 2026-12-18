@@ -82,7 +82,7 @@ test('the running number never goes back, so a cleaned spot does not repeat', ()
   assert.equal(r.seq, 2);
 });
 
-test('cleaning: 10 nyaan per mess and bond to the culprit; a missing item changes nothing; cats return at once', () => {
+test('cleaning: 15 nyaan per mess and bond to the culprit; a missing item changes nothing; cats return at once', () => {
   const cats = ['a', 'b'];
   const pets = { a: { catId: 'x', name: 'みけ', adoptedAt: '', bond: 0, nameAsked: true }, b: { catId: 'y', name: '', adoptedAt: '', bond: 0, nameAsked: true } };
   const room = adv(fresh(cats), cats, T0 + 200 * P);
@@ -91,7 +91,7 @@ test('cleaning: 10 nyaan per mess and bond to the culprit; a missing item change
   const target = room.items[0];
   const { next, item } = care.cleanItem(s, 0, target.id, '2026-12-18');
   assert.deepEqual(item, target);
-  assert.equal(next.nyaan, 10);
+  assert.equal(next.nyaan, 15);
   assert.equal(next.pets[target.uid].bond, care.CLEAN_BOND);
   assert.equal(care.isAway(next.mess, 0), false); // すぐ帰ってくる
   assert.equal(next.mess[0].items.length, care.MESS_CAP - 1);
@@ -101,7 +101,7 @@ test('cleaning: 10 nyaan per mess and bond to the culprit; a missing item change
   // 掃除した分だけ増える（日の上限は実質ない）
   s = next;
   for (const it of [...next.mess[0].items]) s = care.cleanItem(s, 0, it.id, '2026-12-18').next;
-  assert.equal(s.nyaan, care.MESS_CAP * 10);
+  assert.equal(s.nyaan, care.MESS_CAP * 15);
   assert.equal(s.mess[0].items.length, 0);
 });
 
