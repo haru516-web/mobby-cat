@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { CAT_ACT } from '../../data/catAct';
 import { Bobbing, CatImage, useReduceMotion } from '../../ui/base';
@@ -161,23 +161,25 @@ function Approach({ c, scrollX, cw, ch, zoom, id, bottomInset }: { c: CatTap; sc
     const t = setTimeout(() => setArrived(true), 900);
     return () => clearTimeout(t);
   }, []);
+  const [pawDone, setPawDone] = useState(false);
   const kinds: ('roll' | 'sleep' | 'peekaboo')[] = [];
   if (CAT_ACT[id]?.peekaboo) kinds.push('peekaboo');
   if (hasRoll(id)) kinds.push('roll');
   return (
     <Animated.View pointerEvents="none" style={{ position: 'absolute', left: cx1 - S / 2, top: cy1 - S / 2, width: S, height: S, transform: [{ translateX }, { translateY }, { scale }] }}>
-      {/* 肉球のシートがある猫は、近づきながら両手の肉球をこちらへ出す（画面を覆う手前まで）。無い猫は、歩いて近づいて仕草 */}
-      {CAT_ACT[id]?.cover ? <PawReach src={CAT_ACT[id].cover!} id={id} size={S} />
-        : arrived && kinds.length ? <GestureLoop id={id} kinds={kinds} size={S} /> : <ApproachWalk id={id} size={S} moving={!arrived} />}
+      {/* 肉球のシートがある猫は、近づきながら両手の肉球をこちらへ出し（画面を覆う手前まで）、そのあといつもの仕草に続ける。無い猫は、歩いて近づいて仕草 */}
+      {CAT_ACT[id]?.cover && !(pawDone && kinds.length) ? <PawReach src={CAT_ACT[id].cover!} id={id} size={S} onDone={() => setPawDone(true)} />
+        : (arrived || pawDone) && kinds.length ? <GestureLoop id={id} kinds={kinds} size={S} /> : <ApproachWalk id={id} size={S} moving={!arrived} />}
     </Animated.View>
   );
 }
 
 // 「肉球で画面を覆う」のシート（4列×2行・8コマ）を、両手の肉球を出すコマ（5コマ目。顔が隠れない）まで再生して止める。
-// 残りの3コマは肉球が顔や画面を覆うので、ここでは使わない。止まったあとは、ゆっくり上下させる
+// 残りの3コマは肉球が顔や画面を覆うので、ここでは使わない。少し止めて onDone（次の仕草がある猫は、そこで切り替わる。無い猫は、そのまま上下する）
 const PAW_LAST = 4;
 const PAW_STEP_MS = 220;
-function PawReach({ src, id, size }: { src: number; id: string; size: number }) {
+const PAW_HOLD_MS = 700;
+function PawReach({ src, id, size, onDone }: { src: number; id: string; size: number; onDone: () => void }) {
   const [pose, setPose] = useState(0);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
@@ -185,6 +187,13 @@ function PawReach({ src, id, size }: { src: number; id: string; size: number }) 
     const t = setInterval(() => setPose((p) => Math.min(p + 1, PAW_LAST)), PAW_STEP_MS);
     return () => clearInterval(t);
   }, [loaded]);
+  const done = useRef(onDone);
+  useEffect(() => { done.current = onDone; });
+  useEffect(() => {
+    if (pose < PAW_LAST) return;
+    const t = setTimeout(() => done.current(), PAW_HOLD_MS);
+    return () => clearTimeout(t);
+  }, [pose]);
   const cell = size * 1.2; // シートの猫は枠の中で小さめに始まるので、少し大きく描く
   return (
     <Bobbing>
