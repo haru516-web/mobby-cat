@@ -7,6 +7,7 @@ import { homeBgOf } from '../../data/homeBg';
 import { extentOf, fitOf, footAct, footRoll, footStill, shapeOf, Foot } from '../../data/catFeet';
 import { Image as GoodImage } from 'expo-image';
 import { GOODS_BY_ID } from '../../data/goods';
+import { Box, placeMess, Spot } from '../../ui/messSpots';
 import { fitHome, spreadFit } from '../../ui/homeFit';
 import { upcoming } from '../../core/conditions';
 import { daysBetween } from '../../core/dates';
@@ -190,6 +191,28 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const placed = fit.cats;
   const slotKey = (id: string, i: number) => `${i}-${id}`; // 同じ子が2匹いても、場所ごとに見分ける
   const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, key: slotKey(id, i), acts: placed[i].acts, loop: goodsLay.cats.has(i) }] : [])));
+  // 汚れは、猫とグッズを避けて置く（空きがないときは、顔より足元やグッズに重ねる）
+  const messSize = (y: number) => Math.round(48 + y * 28); // 奥は小さく、手前は大きく
+  const messTop = topFrac * roomH + 6;
+  const obstacles: Box[] = [
+    ...roomSlots.flatMap((id, i) => {
+      const p = placed[i];
+      if (!id || !p.size) return [];
+      const [l, t, r, b] = shapeOf(id).still;
+      const box = { l: Math.round(p.left + l * p.size), r: Math.round(p.left + r * p.size), t: Math.round(p.top + t * p.size), b: Math.round(p.top + b * p.size) };
+      const face = Math.round(box.t + (box.b - box.t) * 0.6);
+      return [{ ...box, b: face, weight: 6 }, { ...box, t: face, weight: 3 }];
+    }),
+    ...goodsLay.goods.map((g) => ({ l: Math.round(g.left), r: Math.round(g.left + g.w), t: Math.round(g.top), b: Math.round(g.foot), weight: 1 })),
+  ];
+  // 場所は覚えておく（1個掃除しても、ほかの汚れは動かない）。猫やグッズの置き方が変わったら、置き直す
+  const spotKey = `${room}:${worldW}:${Math.round(roomH)}:${obstacles.map((o) => `${o.l},${o.t},${o.r},${o.b}`).join(';')}`;
+  const messIds = mess.map((it) => it.id).join(',');
+  const [spots, setSpots] = useState<{ key: string; ids: string; at: Record<number, Spot> }>({ key: '', ids: '', at: {} });
+  if (spots.key !== spotKey || spots.ids !== messIds) {
+    const wants = mess.map((it) => ({ id: it.id, size: messSize(it.y), x: it.x, y: it.y }));
+    setSpots({ key: spotKey, ids: messIds, at: placeMess(wants, obstacles, { width: worldW, top: messTop, bottom: roomH - 8 }, spots.key === spotKey ? spots.at : {}) });
+  }
   // たまに出る「肉球で画面を覆う」：動いている猫のうち cover の子（同時に1匹だけ）を、画面全体に重ねて描く
   const [coverReady, setCoverReady] = useState(false);
   const coverEntry = [...roll.active].find(([, a]) => a.kind === 'cover');
@@ -279,10 +302,10 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         })}
         {/* 汚れ：床の上に落ちる。タップで消える（1個ずつ。うんちは、した子の名前を言う） */}
         {mess.map((it) => {
-          const size = Math.round(48 + it.y * 28); // 奥は小さく、手前は大きく
-          const floorTop = topFrac * roomH + 6;
-          const left = it.x * (worldW - size);
-          const top = floorTop + it.y * Math.max(0, roomH - floorTop - size - 8);
+          const size = messSize(it.y);
+          const at = spots.at[it.id];
+          if (!at) return null;
+          const { left, top } = at;
           const clean = () => {
             if (!cleanMess(room, it.id)) return;
             playSfx('sfx_clean');
@@ -369,7 +392,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
 }
 
 const FLOOR_OVER = 40; // 部屋の下にはみ出すぶん（クッションなど）を切らないための余白
-const MESS_Z = 90000; // 汚れは猫とグッズより手前に出す（重なると、タップが猫に取られて掃除できないため）。演出や吹き出しよりは下
+const MESS_Z = 90000; // 汚れは猫とグッズより手前に出す（避けきれずに重なっても、掃除できるように）。演出や吹き出しよりは下
 const SIDE_BTN = 52; // 右上の丸いボタンの大きさ（2つとも同じ）
 const SIDE_RIGHT = 14;
 const SIDE_BOTTOM = 8 + SIDE_BTN * 2 + 12 + 8; // 2つのボタンの下端（上の余白8、ボタンの間12）に、余白8
