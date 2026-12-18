@@ -5,7 +5,7 @@ import { REVEAL_HOUR, prevDayKey } from '../../core/encounter';
 import { HASHTAG, saveView, shareView, ViewRef } from '../../services/share';
 import { DiscoveryCard } from './DiscoveryCard';
 import { WelcomeFx } from './WelcomeFx';
-import { homeSlotsOf, ticketsOf, useGame } from '../../core/game';
+import { homeCatIdsOf, ticketsOf, useGame } from '../../core/game';
 import { notice } from '../../services/dialog';
 import { Bobbing, C, CAT_BY_ID, CatImage, T, catNo } from '../../ui/base';
 import { Card, Header, ImgButton, RarityBadge, useTabPad, Tap } from '../../ui/kit';
@@ -87,7 +87,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
       </Slice>
     </Tap>
   ) : null;
-  const partner = homeSlotsOf(state).find((id) => !!id) ?? null; // 最初に選んだ相棒（ホームに出ている猫）
+  const partner = homeCatIdsOf(state).find((id) => !!id) ?? null; // 最初に選んだ相棒（ホームに出ている猫）
   // 20時の切り替わり直後などで、その日の候補をまだ作っている間
   if (!rec) {
     return (

@@ -9,7 +9,8 @@ import { PRODUCTS } from '../../services/account/products';
 import { MANSION as M, windowBgOf } from '../../data/mansionArt';
 import { ScreenProps } from '../../navigation';
 import { C, CatImage, T } from '../../ui/base';
-import { ImgButton, Tap, useTabPad } from '../../ui/kit';
+import { isAway } from '../../core/care';
+import { ImgButton, MessMark, Tap, useTabPad } from '../../ui/kit';
 import { Slice } from '../../ui/Slice';
 
 // 下のボタン「マンション」で開く、部屋をえらぶ「にゃこマンション」。下の階から 101・102、201・202… と並ぶ。
@@ -32,7 +33,7 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
   const { state, setHomeRoom } = useGame();
   const { prices } = useAccount();
   const price = prices[PRODUCTS.building.sku] ?? `¥${PRODUCTS.building.priceYen}`;
-  const rooms = useMemo(() => homeRoomsOf(state), [state.owned, state.homeSlots, state.moreRooms, state.paid?.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rooms = useMemo(() => homeRoomsOf(state), [state.pets, state.homePets, state.morePets, state.paid?.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = Math.min(state.homeRoom, rooms.length - 1); // ホームに表示中の部屋
   const bgOf = useRoomBgs();
   const pad = useTabPad(); // 下のボタンに隠れる高さ
@@ -82,17 +83,18 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
         </Tap>
       );
     }
-    const members = rooms[i].filter((id): id is string => !!id);
+    const away = isAway(state.mess, i); // お出かけ中：猫は窓から消える
+    const members = away ? [] : rooms[i].flatMap((uid) => (uid && state.pets[uid] ? [state.pets[uid].catId] : []));
     const here = i === current;
     const inset = M.frame.inset;
     const catSize = Math.min(M.room.windowH * 0.55, (M.room.w - inset * 2) / WINDOW_CATS) * k; // 3匹が窓に収まる大きさ
     return (
-      <Tap key={i} style={slot} onPress={() => { setHomeRoom(i); go('home'); }} accessibilityLabel={`${roomName(i)}号室。${members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
+      <Tap key={i} style={slot} onPress={() => { setHomeRoom(i); go('home'); }} accessibilityLabel={`${roomName(i)}号室。${away ? 'おでかけ中。掃除すると帰ってきます' : members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
         <Image source={windowBgOf(bgOf(i))} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
         <View style={[at(inset, 0, M.room.w - inset * 2, M.room.windowH - inset - 6), s.members]}>
           {members.slice(0, WINDOW_CATS).map((id, n) => <CatImage key={`${n}-${id}`} id={id} size={catSize} />)}
         </View>
-        {members.length === 0 && (
+        {members.length === 0 && !away && (
           <View style={[at(0, 0, M.room.w, M.room.windowH), s.center]}>
             <Slice name="panel/pill-info" style={[s.sign, { width: 260 * k, height: 96 * k }]}>
               <T w="x" size={14 * plateK} color={C.sub}>空室</T>
@@ -100,6 +102,7 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
           </View>
         )}
         <Image source={M.frame.src} resizeMode="stretch" style={at(0, 0, M.room.w, M.room.windowH)} />
+        <View pointerEvents="none" style={[at(0, 0, M.room.w, M.room.windowH), s.mark]}><MessMark room={i} size={Math.max(16, 26 * k)} /></View>
         {plate(i, here && (
           <View style={{ width: 200 * k, height: 60 * k, alignItems: 'center', justifyContent: 'center' }}>
             {/* 画像は大きさを指定しないと、元の寸法で描かれる */}
@@ -221,6 +224,7 @@ export default function MansionScreen({ go, openShop, width: screenW }: ScreenPr
 }
 
 const s = StyleSheet.create({
+  mark: { alignItems: 'flex-end', justifyContent: 'flex-start', padding: 6 },
   screen: { flex: 1, overflow: 'hidden' },
   sky: { width: '100%', height: '100%' },
   header: { flexDirection: 'row', alignItems: 'center', height: 58, paddingHorizontal: 18 },

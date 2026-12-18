@@ -7,7 +7,8 @@ export type SfxId =
   | 'sfx_tap' | 'sfx_error'
   | 'sfx_pet' | 'sfx_welcome' | 'sfx_bell'
   | 'sfx_pick_free' | 'sfx_pick_extra' | 'sfx_pick_special'
-  | 'sfx_gift' | 'sfx_shutter' | 'sfx_saved';
+  | 'sfx_gift' | 'sfx_shutter' | 'sfx_saved'
+  | 'sfx_clean'; // 掃除（音源は未作成。AUDIO に無い間は鳴らさず黙って飛ばす。docs/codex/AUDIO_PROMPT.md 4-4）
 export type AudioId = BgmId | SfxId;
 
 export const AUDIO: Partial<Record<AudioId, number>> = {

@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { CATS, CatDef } from '../../data/catalog';
 import { HINTS, PENDING, TRAVEL_HINT, WORLD_HINT } from '../../core/conditions';
 import { recipeOf, shownRarity } from '../../core/recipes';
-import { homeSlotsOf, useGame } from '../../core/game';
+import { homeCatIdsOf, useGame } from '../../core/game';
 import { C, CatImage, FONT, T, catNo } from '../../ui/base';
 import { Gauge, Header, Icon, ImgButton, RarityBadge, useTabPad, Tap, WORLD_ON } from '../../ui/kit';
 import { Backdrop, Pic, Slice, Stretch } from '../../ui/Slice';
@@ -64,7 +64,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
   const cat = sel ? CATS.find((c) => c.id === sel) : undefined;
   const o = sel ? state.owned[sel] : undefined;
   const fav = !!sel && state.favorites.includes(sel);
-  const mascot = homeSlotsOf(state).find((id): id is string => !!id);
+  const mascot = homeCatIdsOf(state).find((id): id is string => !!id);
 
   const titleWidth = Math.min(width - 72, 286);
   const titleHeight = titleWidth / 3;
@@ -235,6 +235,9 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
                   <Row icon="icon/calendar-small" k="出会った日" v={o.firstDay.replace(/-/g, '/')} />
                   <Stretch name="panel/divider-h" style={{ height: 4 }} />
                   <Row icon="icon/box" k="所持数" v={`${o.count}`} />
+                  {Object.values(state.pets).some((p) => p.catId === cat.id && p.name) && (
+                    <Row icon="icon/box" k="名前" v={Object.values(state.pets).filter((p) => p.catId === cat.id && p.name).map((p) => p.name).join('、')} />
+                  )}
                 </Slice>
               )}
             </View>

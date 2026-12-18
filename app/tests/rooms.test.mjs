@@ -4,12 +4,16 @@ import assert from 'node:assert/strict';
 const { ROOM_SIZE, BUILDING_ROOMS, roomCountOf, roomName, buildingsOf, roomsOf, placeCat } = await import('../src/core/rooms.ts');
 const { checkSaved } = await import('../src/core/saveShape.ts');
 
-const stock = (n, counts = {}) => Array.from({ length: n }, (_, i) => ({ id: `c${i}`, count: counts[`c${i}`] ?? 1 }));
-const ids = (n) => stock(n).map((c) => c.id);
-const auto = { homeSlots: null, moreRooms: null };
+// 迎えた猫は1匹ずつ。uid は u0, u1…（入手した順）、種類 id は counts で同じ種類をまとめて作る
+const mk = (n, counts = {}) => {
+  const out = [];
+  for (let i = 0; i < n; i++) for (let k = 0; k < (counts[`c${i}`] ?? 1); k++) out.push({ uid: `u${i}${k ? `-${k}` : ''}`, catId: `c${i}` });
+  return out;
+};
+const uids = (n) => mk(n).map((p) => p.uid);
+const auto = { homePets: null, morePets: null };
 const filled = (slots) => slots.filter(Boolean);
 const everyone = (rooms) => rooms.flatMap(filled);
-const how = (rooms, id) => everyone(rooms).filter((v) => v === id).length;
 
 test('a building has six rooms on three floors, and rooms are numbered from the bottom', () => {
   assert.equal(ROOM_SIZE, 8);
@@ -25,98 +29,93 @@ test('one more building than the owned ones is shown locked, with no upper limit
 });
 
 test('every room of an owned building exists even with nobody in it', () => {
-  const rooms = roomsOf(stock(3), auto);
+  const rooms = roomsOf(mk(3), auto);
   assert.equal(rooms.length, 6);
   assert.deepEqual(rooms.map((r) => filled(r).length), [3, 0, 0, 0, 0, 0]);
-  assert.equal(roomsOf(stock(0), auto, 2).length, 12);
+  assert.equal(roomsOf([], auto, 2).length, 12);
 });
 
-test('untouched rooms hold one of each cat in the order they were welcomed; extra copies wait', () => {
-  const rooms = roomsOf(stock(19, { c0: 3 }), auto);
-  assert.deepEqual(rooms.map((r) => filled(r).length), [8, 8, 3, 0, 0, 0]);
-  assert.deepEqual(everyone(rooms), ids(19));
+test('untouched rooms show different cats first; second copies of a kind come after every kind', () => {
+  const rooms = roomsOf(mk(19, { c0: 3 }), auto);
+  assert.deepEqual(rooms.map((r) => filled(r).length), [8, 8, 5, 0, 0, 0]);
+  assert.deepEqual(rooms[0].map((u) => u), uids(8));
+  assert.deepEqual(everyone(rooms).slice(0, 19), uids(19));
+  assert.equal(new Set(everyone(rooms)).size, 21); // 全員が、ちょうど1か所
 });
 
 test('cats beyond the owned rooms move in when a building is added', () => {
-  assert.deepEqual(everyone(roomsOf(stock(60), auto)), ids(48));
-  assert.deepEqual(everyone(roomsOf(stock(60), auto, 2)), ids(60));
+  assert.deepEqual(everyone(roomsOf(mk(60), auto)), uids(48));
+  assert.deepEqual(everyone(roomsOf(mk(60), auto, 2)), uids(60));
 });
 
-test('a home chosen before rooms existed stays as room 101 and the others move upstairs', () => {
-  const rooms = roomsOf(stock(10), { homeSlots: ['c9', null, 'c0'], moreRooms: null });
-  assert.deepEqual(rooms[0], ['c9', null, 'c0', null, null, null, null, null]);
-  assert.deepEqual(filled(rooms[1]), ids(10).filter((id) => id !== 'c9' && id !== 'c0'));
-});
-
-test('a cat can be placed as many times as it is owned, in the same room or another', () => {
-  const have = stock(1, { c0: 3 });
-  let state = placeCat(have, auto, 0, 1, 'c0');
-  state = placeCat(have, state, 4, 0, 'c0');
+test('two cats of the same kind are two residents: both can be in one room, or in different rooms', () => {
+  const have = mk(1, { c0: 3 }); // u0, u0-1, u0-2
+  let state = placeCat(have, { homePets: ['u0'], morePets: null }, 0, 1, 'u0-1');
+  state = placeCat(have, state, 4, 0, 'u0-2');
   const rooms = roomsOf(have, state);
-  assert.deepEqual([rooms[0][0], rooms[0][1], rooms[4][0]], ['c0', 'c0', 'c0']);
-  // 3匹とも置いたあとは、増えずに動くだけ
-  const moved = roomsOf(have, placeCat(have, state, 5, 7, 'c0'));
-  assert.equal(how(moved, 'c0'), 3);
-  assert.equal(moved[5][7], 'c0');
+  assert.deepEqual([rooms[0][0], rooms[0][1], rooms[4][0]], ['u0', 'u0-1', 'u0-2']);
+  // 全員を置いたあとは、増えずに動くだけ
+  const moved = roomsOf(have, placeCat(have, state, 5, 7, 'u0-1'));
+  assert.equal(everyone(moved).length, 3);
+  assert.equal(moved[5][7], 'u0-1');
+  assert.equal(moved[0][1], null);
 });
 
-test('a saved room never holds more of a cat than are owned', () => {
-  const rooms = roomsOf(stock(1), { homeSlots: ['c0', 'c0'], moreRooms: { slots: [['c0']], known: 1 } });
-  assert.equal(how(rooms, 'c0'), 1);
+test('a saved room never holds a resident twice, nor one that is gone', () => {
+  const rooms = roomsOf(mk(1), { homePets: ['u0', 'u0', 'gone'], morePets: { slots: [['u0']], known: 1 } });
+  assert.deepEqual(everyone(rooms), ['u0']);
 });
 
-test('choosing a cat that is already placed swaps the two and keeps every other room as it was', () => {
-  const have = stock(19);
+test('choosing a resident that is already placed swaps the two and keeps every other room as it was', () => {
+  const have = mk(19);
   const before = roomsOf(have, auto);
-  const after = roomsOf(have, placeCat(have, auto, 0, 2, 'c12'));
-  assert.equal(after[0][2], 'c12');
-  assert.equal(after[1][4], 'c2');
+  const after = roomsOf(have, placeCat(have, auto, 0, 2, 'u12'));
+  assert.equal(after[0][2], 'u12');
+  assert.equal(after[1][4], 'u2');
   assert.deepEqual(after[2], before[2]);
   assert.equal(new Set(everyone(after)).size, 19);
 });
 
-test('moving a cat into an empty room leaves its old place empty', () => {
-  const have = stock(3);
-  const rooms = roomsOf(have, placeCat(have, auto, 5, 0, 'c1'));
-  assert.equal(rooms[5][0], 'c1');
+test('moving a resident into an empty room leaves its old place empty', () => {
+  const have = mk(3);
+  const rooms = roomsOf(have, placeCat(have, auto, 5, 0, 'u1'));
+  assert.equal(rooms[5][0], 'u1');
   assert.equal(rooms[0][1], null);
 });
 
 test('an emptied place stays empty, and cats welcomed later fill the upper rooms', () => {
-  const have = stock(10);
+  const have = mk(10);
   let state = placeCat(have, auto, 1, 0, null);
   state = placeCat(have, state, 0, 7, null);
-  assert.deepEqual(everyone(roomsOf(have, state)).sort(), ids(10).filter((id) => id !== 'c8' && id !== 'c7').sort());
-  const rooms = roomsOf(stock(18), state);
+  assert.deepEqual(everyone(roomsOf(have, state)).sort(), uids(10).filter((id) => id !== 'u8' && id !== 'u7').sort());
+  const rooms = roomsOf(mk(18), state);
   assert.equal(rooms[0][7], null, 'room 101 keeps the choice');
-  assert.deepEqual(everyone(rooms).filter((id) => Number(id.slice(1)) >= 10), ids(18).slice(10));
+  assert.deepEqual(everyone(rooms).filter((id) => Number(id.slice(1)) >= 10), uids(18).slice(10));
 });
 
 test('the arrangement of a building that is not usable now is kept for later', () => {
-  const have = stock(3, { c2: 2 });
-  const two = placeCat(have, auto, 7, 0, 'c2', 2);
-  const one = placeCat(have, two, 0, 6, 'c0', 1);
+  const have = mk(3);
+  const two = placeCat(have, auto, 7, 0, 'u2', 2);
+  const one = placeCat(have, two, 0, 6, 'u0', 1);
   assert.equal(roomsOf(have, one, 1).length, 6);
-  assert.equal(roomsOf(have, one, 2)[7][0], 'c2');
+  assert.equal(roomsOf(have, one, 2)[7][0], 'u2');
 });
 
-test('rooms that do not exist or cats that were not welcomed change nothing', () => {
-  assert.equal(placeCat(stock(3), auto, 6, 0, 'c0'), auto);
-  assert.equal(placeCat(stock(3), auto, 0, 8, 'c0'), auto);
-  assert.equal(placeCat(stock(3), auto, 0, 0, 'stranger'), auto);
+test('rooms that do not exist or residents that were not welcomed change nothing', () => {
+  assert.equal(placeCat(mk(3), auto, 6, 0, 'u0'), auto);
+  assert.equal(placeCat(mk(3), auto, 0, 8, 'u0'), auto);
+  assert.equal(placeCat(mk(3), auto, 0, 0, 'stranger'), auto);
 });
 
-test('saved rooms are restored, and malformed ones are dropped', () => {
-  const id = 'british-shorthair';
-  const owned = { [id]: { count: 2, firstDay: '2026-10-28', firstReason: '' } };
-  const good = checkSaved({ owned, moreRooms: { slots: [[id, 'unknown-cat', null]], known: 9 }, homeRoom: 1 });
-  assert.deepEqual(good.saved.moreRooms, { slots: [[id, null, null]], known: 9 });
-  assert.equal(good.saved.homeRoom, 1);
+test('saved resident rooms are restored, and malformed ones are dropped', () => {
+  const owned = { 'british-shorthair': { count: 2, firstDay: '2026-10-28', firstReason: '' } };
+  const good = checkSaved({ owned, morePets: { slots: [['u1', null]], known: 9 }, homePets: ['u2', null], homeRoom: 1 });
+  assert.deepEqual(good.saved.morePets, { slots: [['u1', null]], known: 9 });
+  assert.deepEqual(good.saved.homePets, ['u2', null]);
   assert.equal(good.repaired, false);
-  const bad = checkSaved({ owned, moreRooms: { slots: [1], known: 9 }, homeRoom: -1 });
+  const bad = checkSaved({ owned, morePets: { slots: [1], known: 9 }, homePets: [1], homeRoom: -1 });
   assert.equal(bad.repaired, true);
-  assert.equal('moreRooms' in bad.saved, false);
-  assert.equal('homeRoom' in bad.saved, false);
+  for (const key of ['morePets', 'homePets', 'homeRoom']) assert.equal(key in bad.saved, false);
 });
 
 test('a saved balance from before buildings reads as no extra buildings', () => {

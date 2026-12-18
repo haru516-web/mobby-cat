@@ -2,6 +2,9 @@ import { CATS } from '../data/catalog';
 import { isBgKey } from '../data/homeBg';
 import { GOODS_PER_ROOM, isGoodsId } from '../data/goods';
 import type { DayRecord, GameState, Notice, Owned } from './game';
+import { MESS_CAP, MESS_KINDS, type MessItem, type MessMap, type RoomMess } from './care';
+import { NYAAN_MAX } from './nyaan';
+import { BOND_MAX, cleanName, type Pet, type Pets } from './pets';
 
 /*
  * 保存された記録（端末の中のもの、クラウドから戻したもの）の形を確かめる（B-02）。
@@ -31,6 +34,46 @@ function owned(v: unknown): Record<string, Owned> | null {
   }
   return out;
 }
+
+// 住民（1匹ずつ）。形の合わない1匹は捨てる（owned の数に足りない分は、読み込みのときに作り直す）。知らない種類の猫も、そのまま残す
+function pets(v: unknown): Pets | undefined {
+  if (!isObj(v)) return undefined;
+  const out: Pets = {};
+  for (const [uid, p] of Object.entries(v)) {
+    if (!uid || !isObj(p) || !isStr(p.catId) || !isStr(p.adoptedAt)) continue;
+    const pet: Pet = {
+      catId: p.catId,
+      name: isStr(p.name) ? cleanName(p.name) : '',
+      adoptedAt: p.adoptedAt,
+      bond: isNum(p.bond) ? Math.max(0, Math.min(BOND_MAX, p.bond)) : 0,
+      nameAsked: isBool(p.nameAsked) ? p.nameAsked : true,
+      ...(p.origin === 'visitor' ? { origin: 'visitor' as const } : {}),
+    };
+    out[uid] = pet;
+  }
+  return out;
+}
+// 汚れ。形の合わない1個・1部屋は捨てる（捨てても、次に開いたときに時間の経過から溜め直す）。上限を超える分も切る
+function mess(v: unknown): MessMap | undefined {
+  if (!isObj(v)) return undefined;
+  const out: MessMap = {};
+  for (const [room, r] of Object.entries(v)) {
+    if (!isCount(Number(room)) || !isObj(r) || !isNum(r.lastTick) || !Array.isArray(r.items)) continue;
+    const items: MessItem[] = [];
+    const seen = new Set<number>();
+    for (const it of r.items) {
+      if (!isObj(it) || !isCount(it.id) || seen.has(it.id) || !isStr(it.kind) || !(MESS_KINDS as readonly string[]).includes(it.kind) || !isNum(it.x) || !isNum(it.y) || !isStr(it.uid)) continue;
+      seen.add(it.id);
+      items.push({ id: it.id, kind: it.kind as MessItem['kind'], x: Math.max(0, Math.min(1, it.x)), y: Math.max(0, Math.min(1, it.y)), uid: it.uid });
+    }
+    const kept = items.slice(0, MESS_CAP);
+    const seq = Math.max(isCount(r.seq) ? r.seq : 0, ...kept.map((it) => it.id));
+    const one: RoomMess = { items: kept, lastTick: r.lastTick, seq, ...(r.idle === true ? { idle: true } : {}) };
+    out[room] = one;
+  }
+  return out;
+}
+const isMore = (v: unknown): v is { slots: (string | null)[][]; known: number } => isObj(v) && isCount(v.known) && Array.isArray(v.slots) && v.slots.every(isSlots);
 
 function day(v: unknown): DayRecord | null {
   if (!isObj(v) || !strList(v.candidates) || !isObj(v.reasons) || !isCount(v.baseCount) || !strList(v.extraPicks)) return null;
@@ -80,8 +123,12 @@ const FIELDS: { [K in keyof GameState]?: Checker } = {
   catalogVersion: (v) => (isStr(v) ? v : undefined),
   birthday: (v) => (v === null ? null : isObj(v) && isCount(v.m) && isCount(v.d) && v.m >= 1 && v.m <= 12 && v.d >= 1 && v.d <= 31 ? { m: v.m, d: v.d } : undefined),
   starterChosen: (v) => (isBool(v) ? v : undefined),
+  // 旧い版の部屋の並び（種類 id）。読み込みのときに住民の並びへ移す（pets が無い記録だけ）
   homeSlots: (v) => (v === null ? null : isSlots(v) ? knownSlots(v) : undefined),
   moreRooms: (v) => (v === null ? null : isObj(v) && isCount(v.known) && Array.isArray(v.slots) && v.slots.every(isSlots) ? { slots: v.slots.map(knownSlots), known: v.known } : undefined),
+  pets: pets,
+  homePets: (v) => (v === null ? null : isSlots(v) ? v : undefined),
+  morePets: (v) => (v === null ? null : isMore(v) ? { slots: v.slots, known: v.known } : undefined),
   homeRoom: (v) => (isCount(v) ? v : undefined),
   goods: (v) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([id, n]) => (isGoodsId(id) || isBgKey(id)) && isCount(n) && n > 0)) : undefined),
   homeGoods: (v) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([room, list]) => isCount(Number(room)) && strList(list)).map(([room, list]) => [room, (list as string[]).filter(isGoodsId).slice(0, GOODS_PER_ROOM)])) : undefined),
@@ -98,6 +145,12 @@ const FIELDS: { [K in keyof GameState]?: Checker } = {
   pendingSpend: (v) => (isObj(v) && v.kind === 'extra' && isStr(v.day) && strList(v.ids) && isStr(v.id) && v.currency === 'tickets' && isCount(v.fromPaid) && isCount(v.fromFree) ? { kind: v.kind, day: v.day, ids: v.ids, id: v.id, currency: v.currency, fromPaid: v.fromPaid, fromFree: v.fromFree, ...(v.record !== undefined && day(v.record) ? { record: day(v.record)! } : {}), ...(v.applied === true ? { applied: true } : {}) } : undefined),
   spendSalt: (v) => (isStr(v) && v.length > 0 ? v : undefined),
   paid: (v) => (isObj(v) && isCount(v.tickets) ? { tickets: v.tickets, buildings: isCount(v.buildings) ? v.buildings : 0, ...(isObj(v.items) ? { items: Object.fromEntries(Object.entries(v.items).filter(([id, n]) => (isGoodsId(id) || isBgKey(id)) && isCount(n) && n > 0)) as Record<string, number> } : {}) } : undefined),
+  // ニヤーン：残高と、今日の獲得記録。項目が無い旧い記録は 0（読み込みの側が初期値で埋める）
+  nyaan: (v) => (isCount(v) ? Math.min(v, NYAAN_MAX) : undefined),
+  nyaanDay: (v) => (isObj(v) && isStr(v.day) && isObj(v.earned) && Object.values(v.earned).every(isCount) ? { day: v.day, earned: v.earned as Record<string, number> } : undefined),
+  // お世話：汚れ（部屋の番号 → 汚れ）と、掃除の通知（任意。既定はオフ）
+  mess: mess,
+  messNotify: (v) => (isBool(v) ? v : undefined),
   clockSkewMs: (v) => (isNum(v) ? v : undefined),
 };
 

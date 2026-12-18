@@ -1,4 +1,5 @@
 import type { GameState, PendingSpend, SpendResult } from './game';
+import { addPet } from './pets';
 
 export const spendBlocked = (s: Pick<GameState, 'pendingSpend'>, busy: boolean) => busy || !!s.pendingSpend;
 // アカウントを切り替えられるか。鍵が失効した端末では、切り替えないと消費を確かめられないので、未解決の消費があっても止めない
@@ -29,14 +30,11 @@ export function applySpend(s: GameState, p: PendingSpend): GameState {
   const r = s.days[p.day] ?? p.record;
   // 古い版のジャーナルには日がない。対象日も失われていれば、買った分を端末のアイテムとして補償する。
   if (!r) return { ...s, [p.currency]: s[p.currency] + p.fromPaid, pendingSpend: undefined };
-  let next = { ...s, [p.currency]: Math.max(0, s[p.currency] - p.fromFree), pendingSpend: undefined };
+  let next: GameState = { ...s, [p.currency]: Math.max(0, s[p.currency] - p.fromFree), pendingSpend: undefined };
   const ids = p.ids.filter((id) => !r.extraPicks.includes(id));
-  const owned = { ...s.owned };
-  for (const id of ids) {
-    const o = owned[id];
-    owned[id] = o ? { ...o, count: o.count + 1 } : { count: 1, firstDay: p.day, firstReason: r.reasons[id] ?? '' };
-  }
-  next = { ...next, owned, days: { ...s.days, [p.day]: { ...r, extraPicks: [...r.extraPicks, ...ids] } } };
+  // 買った分で迎えた猫も、1匹ずつの住民になる（名前は、迎えたあとに聞く）
+  for (const id of ids) next = addPet(next, id, p.day, r.reasons[id] ?? '');
+  next = { ...next, days: { ...s.days, [p.day]: { ...r, extraPicks: [...r.extraPicks, ...ids] } } };
   return next;
 }
 

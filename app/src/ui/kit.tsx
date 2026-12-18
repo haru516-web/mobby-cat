@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { shownRarity } from '../core/recipes';
-import { Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { Animated, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CatDef } from '../data/catalog';
-import { ticketsOf, useGame } from '../core/game';
+import { homeRoomsOf, ticketsOf, useGame } from '../core/game';
+import { isAway, needsClean, roomsNeedingClean } from '../core/care';
+import { fmtNyaan } from '../core/nyaan';
 import { SfxId } from '../data/audioAssets';
 import { playSfx } from '../services/audio';
 import { hapticTap } from '../services/haptics';
@@ -84,6 +86,34 @@ export function InfoPill({ icon, label, value, onPress, style }: { icon: string;
   );
 }
 
+// ニヤーンのアイコン。Codex が本物の絵（docs/codex/CARE_UI_ASSETS_PROMPT.md）を作るまでは、肉球で代用する。差し替えはここだけ
+const NYAAN_ICON = UI['icon/nyaan'] ? 'icon/nyaan' : 'icon/ticket-paw';
+
+// ニヤーンの残高。増えたら数字の上に「+N」が浮かんで消える
+export function NyaanPill() {
+  const { state, nyaanGain } = useGame();
+  const [rise] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!nyaanGain) return;
+    rise.setValue(0);
+    Animated.timing(rise, { toValue: 1, duration: 1400, useNativeDriver: true }).start();
+  }, [nyaanGain, rise]);
+  return (
+    <View accessible accessibilityLabel={`所持 ${fmtNyaan(state.nyaan)}`}>
+      <Slice name="panel/pill-currency" style={k.currency}>
+        <Icon name={NYAAN_ICON} size={20} />
+        <T w="x" size={14} style={{ marginLeft: 3 }} numberOfLines={1}>{state.nyaan.toLocaleString('en-US')}</T>
+        <T w="m" size={10} color={C.sub} style={{ marginLeft: 3 }}>ニヤーン</T>
+      </Slice>
+      {nyaanGain && (
+        <Animated.View pointerEvents="none" style={[k.gain, { opacity: rise.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [6, -10] }) }] }]}>
+          <T w="x" size={13} color={C.accent}>{`+${nyaanGain.n}`}</T>
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
 // 左に所持品、右にベルと設定。いまの画面は下のタブで分かるので、ロゴや画面の名前は出さない
 export function Header({ onShop, onBell, onSettings }: { onShop: () => void; onBell: () => void; onSettings: () => void }) {
   const { state } = useGame();
@@ -102,6 +132,7 @@ export function Header({ onShop, onBell, onSettings }: { onShop: () => void; onB
           </Slice>
         </Tap>
       </TourAnchor>
+      <View style={{ marginLeft: 6 }}><NyaanPill /></View>
       <View style={{ flex: 1 }} />
       <TourAnchor id="header-bell">
         <Tap onPress={onBell} accessibilityLabel="お知らせ">
@@ -203,6 +234,8 @@ export const useTabPad = () => React.useContext(TabPadCtx);
 export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: (t: TabKey) => void; bottomInset: number }) {
   const { state, availableDays } = useGame();
   // 今日か、まだ受け取れるきのうに、候補がいて無料のお迎えがまだなら「出会い」に赤い点
+  // 掃除が必要な部屋の数（ホームのボタンにバッジ）
+  const cleanRooms = roomsNeedingClean(state.mess, homeRoomsOf(state).length);
   const waiting = availableDays.some((k) => !!state.days[k]?.candidates.length && !state.days[k].freePick);
   // 独立したボタンが画面下に浮かぶ。選択中は光を敷いて、少し大きく上に出す
   return (
@@ -220,6 +253,12 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: 
               <Pic name={`navbtn/${t.key === 'mansion' || t.key === 'shop' ? 'home' : t.key}-${on ? 'on' : 'off'}`} width={NAV_SIZE} />
               <Pic name={`icon/nav-${t.key}`} height={26} style={k.navIcon} />
               {t.key === 'deai' && waiting && <Pic name="button/bell-badge" height={16} style={k.navDot} />}
+              {t.key === 'home' && cleanRooms > 0 && (
+                <View style={k.navCount} accessible accessibilityLabel={`掃除が必要な部屋 ${cleanRooms}`}>
+                  <Pic name="button/bell-badge" height={20} />
+                  <T w="x" size={11} color={C.card} style={k.navCountText}>{String(cleanRooms)}</T>
+                </View>
+              )}
             </View>
             {/* 選んでいるタブは、ボタンが光って浮くことで見せる。文字はどれも同じ濃い色（オレンジの床の上でも読めるように） */}
             <T w="x" size={12} color={C.ink} style={k.navLabel}>{t.label}</T>
@@ -239,6 +278,7 @@ const k = StyleSheet.create({
   pill: { height: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 20 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 6, paddingBottom: 6 },
   currency: { height: 40, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22 },
+  gain: { position: 'absolute', right: 10, top: -4 },
   badge: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   card: { padding: 14 },
   tabbar: { flexDirection: 'row', paddingTop: 10, paddingHorizontal: 10 },
@@ -248,7 +288,23 @@ const k = StyleSheet.create({
   navGlow: { position: 'absolute', left: -NAV_SIZE * 0.15, top: -NAV_SIZE * 0.15 },
   navIcon: { position: 'absolute' },
   navDot: { position: 'absolute', right: 2, top: 2 },
+  navCount: { position: 'absolute', right: 0, top: 0, width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
+  navCountText: { position: 'absolute', lineHeight: 14, textAlign: 'center' },
   navLabel: { marginTop: 1 },
+  awayPill: { height: 24, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   gearFallback: { height: 36, minWidth: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   bellBadge: { position: 'absolute', right: 2, top: 2 },
 });
+
+// 部屋の掃除の目印（マンションの窓に重ねる）：お出かけ中なら札、汚れが溜まっていれば赤い点。何もなければ出さない
+export function MessMark({ room, size = 20 }: { room: number; size?: number }) {
+  const { state } = useGame();
+  if (isAway(state.mess, room)) {
+    return (
+      <Slice name="panel/pill-info" style={k.awayPill}>
+        <T w="x" size={11}>おでかけ中</T>
+      </Slice>
+    );
+  }
+  return needsClean(state.mess, room) ? <Pic name="button/bell-badge" height={size} /> : null;
+}
