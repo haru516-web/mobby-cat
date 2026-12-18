@@ -21,6 +21,7 @@ type Props = {
 };
 
 const PETALS = 9;
+const ZOOM_MS = 500; // 猫が画面の中央へ来るまで
 
 // 夕暮れの通り。横にスワイプして見渡せる。背景の3枚は、ずれないように一緒に動く
 export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId, bottomInset, children }: Props) {
@@ -72,7 +73,7 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
       return () => clearTimeout(t);
     }
     zoom.setValue(0);
-    Animated.timing(zoom, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(zoom, { toValue: 1, duration: ZOOM_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [focusId, zoom]);
 
   const pressCat = (c: CatTap) => {
@@ -140,6 +141,10 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
           )}
         </>
       )}
+      {/* タップしてすぐ動かせるように、通りにいる猫の肉球と仕草のシートを、先に読み込んでおく */}
+      <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }}>
+        {cats.flatMap((id) => [CAT_ACT[id]?.cover, CAT_ACT[id]?.peekaboo].map((src, i) => (src ? <Image key={`${id}-${i}`} source={src} style={{ width: 1, height: 1 }} /> : null)))}
+      </View>
       {children}
     </View>
   );
@@ -158,7 +163,7 @@ function Approach({ c, scrollX, cw, ch, zoom, id, bottomInset }: { c: CatTap; sc
   const scale = zoom.interpolate({ inputRange: [0, 1], outputRange: [s0, 1] });
   const [arrived, setArrived] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setArrived(true), 900);
+    const t = setTimeout(() => setArrived(true), ZOOM_MS);
     return () => clearTimeout(t);
   }, []);
   const [pawDone, setPawDone] = useState(false);
@@ -177,16 +182,18 @@ function Approach({ c, scrollX, cw, ch, zoom, id, bottomInset }: { c: CatTap; sc
 // 「肉球で画面を覆う」のシート（4列×2行・8コマ）を、両手の肉球を出すコマ（5コマ目。顔が隠れない）まで再生して止める。
 // 残りの3コマは肉球が顔や画面を覆うので、ここでは使わない。少し止めて onDone（次の仕草がある猫は、そこで切り替わる。無い猫は、そのまま上下する）
 const PAW_LAST = 4;
-const PAW_STEP_MS = 220;
-const PAW_HOLD_MS = 700;
+const PAW_FIRST_MS = 60; // タップしてすぐ動き出す
+const PAW_STEP_MS = 320;
+const PAW_HOLD_MS = 1600; // 肉球を出したまま見せる時間
 function PawReach({ src, id, size, onDone }: { src: number; id: string; size: number; onDone: () => void }) {
   const [pose, setPose] = useState(0);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     if (!loaded) return;
-    const t = setInterval(() => setPose((p) => Math.min(p + 1, PAW_LAST)), PAW_STEP_MS);
-    return () => clearInterval(t);
-  }, [loaded]);
+    if (pose >= PAW_LAST) return;
+    const t = setTimeout(() => setPose(pose + 1), pose === 0 ? PAW_FIRST_MS : PAW_STEP_MS);
+    return () => clearTimeout(t);
+  }, [loaded, pose]);
   const done = useRef(onDone);
   useEffect(() => { done.current = onDone; });
   useEffect(() => {
