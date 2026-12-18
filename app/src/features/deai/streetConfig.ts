@@ -1,9 +1,9 @@
 // 通りの画面の寸法と素材を、ここ1か所にまとめる。
 // 素材は docs/codex/STREET_ASSETS_PROMPT.md の規格（assets/street/）。寸法が変わったら LAYERS と WALK_BAND も直す。
 export const LAYERS = {
-  far: { w: 2900, h: 2868, speed: 0.5 }, // 空・遠景。ゆっくり動く
-  mid: { w: 2900, h: 1500, speed: 1 }, // 歩道と通り。猫が歩く層（スクロールと同じ速さ）。画面の下端に合わせる
-  fore: { w: 2900, h: 420, speed: 1.15 }, // 手前の草花。少し速く動く。画面の下端に合わせる
+  far: { w: 2900, h: 2868 }, // 空・建物
+  mid: { w: 2900, h: 1500 }, // 歩道と通り。猫が歩く層。画面の下端に合わせる
+  fore: { w: 2900, h: 420 }, // 手前の草花。画面の下端に合わせる
 } as const;
 
 export const STREET_SRC: { far: number; mid: number; fore: number | null } = {

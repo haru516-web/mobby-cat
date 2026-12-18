@@ -22,7 +22,7 @@ type Props = {
 
 const PETALS = 9;
 
-// 夕暮れの通り。横にスワイプして見渡せる。奥・中・手前の3層で、奥ほどゆっくり動く
+// 夕暮れの通り。横にスワイプして見渡せる。背景の3枚は、ずれないように一緒に動く
 export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId, bottomInset, children }: Props) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => {
@@ -80,12 +80,6 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
     onPickCat(c.id);
   };
 
-  // 仮の素材は、そのまま引き伸ばす（素材が届いたら、寸法どおりの画像が入る）
-  const farDraw = worldW; // 奥は、スクロールの半分の速さで、画像の一部を見せる
-  const farOff = Math.max(0, (worldW - (cw + (worldW - cw) * LAYERS.far.speed)) / 2);
-  const foreW = cw + (worldW - cw) * LAYERS.fore.speed;
-  const farX = Animated.multiply(scrollX, -LAYERS.far.speed);
-  const foreX = Animated.multiply(scrollX, -LAYERS.fore.speed);
   const camScale = zoom.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
 
   return (
@@ -93,9 +87,6 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
       {ready && (
         <>
           <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scale: camScale }] }]}>
-            <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -farOff, top: 0, width: farDraw, height: ch, transform: [{ translateX: farX }] }}>
-              <Image source={STREET_SRC.far} contentFit="cover" style={{ width: farDraw, height: ch }} />
-            </Animated.View>
             <Animated.ScrollView
               horizontal
               scrollEnabled={!focusId}
@@ -105,6 +96,8 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
               contentContainerStyle={{ width: worldW, height: ch }}
               onScroll={onScroll}
             >
+              {/* 空と建物・地面・手前の草花は、同じスクロールの中に同じ横幅で置く（スワイプしても、ずれないように） */}
+              <Image source={STREET_SRC.far} contentFit="fill" style={{ position: 'absolute', left: 0, top: 0, width: worldW, height: ch }} />
               <Image source={STREET_SRC.mid} contentFit="fill" style={{ position: 'absolute', left: 0, top: midTop, width: worldW, height: midH }} />
               {!cats.length && LAMPS.map((l, i) => <LampGlow key={i} x={l.x * worldW} y={midTop + l.y * f} still={still} delay={i * 700} />)}
               {!cats.length && shadowCatId && (
@@ -125,12 +118,12 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
                   onPress={pressCat}
                 />
               ))}
+              {STREET_SRC.fore != null && (
+                <View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, width: worldW, height: LAYERS.fore.h * f, zIndex: 100000 }}>
+                  <Image source={STREET_SRC.fore} contentFit="fill" style={{ width: worldW, height: LAYERS.fore.h * f }} />
+                </View>
+              )}
             </Animated.ScrollView>
-            {STREET_SRC.fore != null && (
-              <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, width: foreW, height: LAYERS.fore.h * f, transform: [{ translateX: foreX }] }}>
-                <Image source={STREET_SRC.fore} contentFit="fill" style={{ width: foreW, height: LAYERS.fore.h * f }} />
-              </Animated.View>
-            )}
             {!still && <Petals w={cw} h={ch} />}
           </Animated.View>
 
