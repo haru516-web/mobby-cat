@@ -11,7 +11,7 @@ import { playSfx } from '../services/audio';
 import { hapticTap } from '../services/haptics';
 import { C, T } from './base';
 import { AwaySign, BADGE_CLEAN } from './careArt';
-import { NYAAN_FLY_MS, nyaanTarget } from './NyaanFx';
+import { nyaanTarget, nyaanWait } from './NyaanFx';
 import { Pic, Slice } from './Slice';
 import { TourAnchor } from './TourAnchor';
 import { UI } from './uiAssets';
@@ -103,7 +103,7 @@ export function NyaanPill() {
     rise.setValue(0);
     bump.setValue(1);
     const anim = Animated.sequence([
-      Animated.delay(NYAAN_FLY_MS),
+      Animated.delay(nyaanWait()),
       Animated.parallel([
         Animated.sequence([
           Animated.timing(bump, { toValue: 1.35, duration: 130, useNativeDriver: true }),
@@ -129,7 +129,7 @@ export function NyaanPill() {
         show(Math.round(from + ((to - from) * k) / 10));
         if (k >= 10) clearInterval(step);
       }, 35);
-    }, to > from ? NYAAN_FLY_MS : 0);
+    }, to > from ? nyaanWait() : 0);
     return () => { clearTimeout(start); if (step) clearInterval(step); };
   }, [state.nyaan]);
   return (

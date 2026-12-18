@@ -11,6 +11,11 @@ export const NYAAN_FLY_MS = 750;
 /** 飛んでいく先（残高の表示）。NyaanPill が入れる */
 export const nyaanTarget: { current: ComponentRef<typeof View> | null } = { current: null };
 
+/** コインが飛んでいるあいだだけ、残高の表示は着くのを待つ（なでて増える分は、すぐ出す） */
+let landsAt = 0;
+export const launchNyaan = () => { landsAt = Date.now() + NYAAN_FLY_MS; };
+export const nyaanWait = () => Math.max(0, landsAt - Date.now());
+
 const COIN = 30;
 const BURST = [[-46, -30], [-20, -56], [14, -60], [44, -34], [30, -6], [-30, -2]]; // いったん散らばる先
 const STAGGER = 45;

@@ -7,7 +7,7 @@ import { homeBgOf } from '../../data/homeBg';
 import { extentOf, fitOf, footAct, footRoll, footStill, shapeOf, Foot } from '../../data/catFeet';
 import { Image as GoodImage } from 'expo-image';
 import { GOODS_BY_ID } from '../../data/goods';
-import { NyaanBurst } from '../../ui/NyaanFx';
+import { NyaanBurst, launchNyaan } from '../../ui/NyaanFx';
 import { Box, placeMess, Spot } from '../../ui/messSpots';
 import { fitHome, spreadFit } from '../../ui/homeFit';
 import { upcoming } from '../../core/conditions';
@@ -319,6 +319,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             playSfx('sfx_clean');
             hapticTap();
             setVanishing((v) => [...v, { key: it.id, item: it, size, left, top }]);
+            launchNyaan();
             setBursts((v) => [...v, { key: it.id, x: roomPos.x + left + size / 2 - panAt.current, y: roomPos.y + top + size / 2, n: NYAAN_RULES.clean.amount }]);
             const owner = state.pets[it.uid];
             if (it.kind === 'poop' && owner) setSaid({ key: it.id, text: `${petLabel(owner, CAT_BY_ID[owner.catId]?.name ?? '')}の…`, left: Math.max(4, Math.min(worldW - 124, left + size / 2 - 60)), top: Math.max(4, top - 36) });
