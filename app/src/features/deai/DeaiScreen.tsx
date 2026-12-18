@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Linking, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AppState, Linking, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { cardReason, conditionTotal } from '../../core/conditions';
 import { REVEAL_HOUR, prevDayKey } from '../../core/encounter';
 import { HASHTAG, saveView, shareView, ViewRef } from '../../services/share';
+import { runAdoptHandler } from '../../core/adoptHook';
 import { DiscoveryCard } from './DiscoveryCard';
+import { StreetScene } from './StreetScene';
 import { WelcomeFx } from './WelcomeFx';
 import { homeCatIdsOf, ticketsOf, useGame } from '../../core/game';
 import { notice } from '../../services/dialog';
@@ -11,7 +13,7 @@ import { Bobbing, C, CAT_BY_ID, CatImage, T, catNo } from '../../ui/base';
 import { Card, Header, ImgButton, RarityBadge, useTabPad, Tap } from '../../ui/kit';
 import { useConfirm } from '../../ui/ConfirmPopup';
 import { Overlay } from '../../ui/Overlay';
-import { Backdrop, Pic, Slice, Stretch } from '../../ui/Slice';
+import { Pic, Slice, Stretch } from '../../ui/Slice';
 import { TourAnchor } from '../../ui/TourAnchor';
 import { ScreenProps } from '../../navigation';
 import { playSfx } from '../../services/audio';
@@ -29,7 +31,6 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
   const [detail, setDetail] = useState<string | null>(null);
   const [welcome, setWelcome] = useState<string | null>(null); // 迎えた直後に出す発見カード
   const card = useRef<ViewRef>(null);
-  const [barH, setBarH] = useState(0);
   const [confirm, confirmEl] = useConfirm(); // 迎える・使うは、対象を大きく見せるポップで最終決定する
   // 背の低い端末（iPhone SE など）では、下の操作エリアを小さくする（2段目の猫が隠れすぎないように）
   const winH = useWindowDimensions().height;
@@ -88,42 +89,31 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
     </Tap>
   ) : null;
   const partner = homeCatIdsOf(state).find((id) => !!id) ?? null; // 最初に選んだ相棒（ホームに出ている猫）
-  // 20時の切り替わり直後などで、その日の候補をまだ作っている間
+  // 20時の切り替わり直後などで、その日の候補をまだ作っている間。猫のいない夕暮れの通りで待たせる
   if (!rec) {
+    const firstWait = day === todayKey && todayKey === state.installDay && now.getHours() < REVEAL_HOUR;
     return (
       <View style={{ flex: 1 }}>
-        <Backdrop name="bg/room-deai-full" bleed />
-        <Header onShop={openShop} onBell={() => openNotice()} onSettings={openSettings} />
-        <EncounterTitle width={width} />
-        {dayTabsEl}
-        {permBannerEl}
-        <View style={s.preparing}>
-          {day === todayKey && todayKey === state.installDay && now.getHours() < REVEAL_HOUR ? (
-            <>
-              <View style={s.waitStage}>
-                <View style={s.bagRow}>
-                  {[0, 1, 2].map((i) => (
-                    <Bobbing key={i} delay={i * 180} style={s.waitBag}>
-                      <Pic name="deai/fukuro" height={70} />
-                    </Bobbing>
-                  ))}
-                </View>
-                <Slice name="panel/speech-bubble-up" style={s.speechBubble}>
-                  <T w="x" size={14} style={s.speechText}>どの子に会えるかな…</T>
-                  <T w="b" size={11} color={C.sub} style={s.speechText}>少しだけ、気配がしてるよ。</T>
-                </Slice>
-              </View>
-              {partner && <View style={[s.counterCat, { bottom: pad + 28 }]}><Bobbing><CatImage id={partner} size={142} /></Bobbing></View>}
-              <Pic name="deai/counter-front" width={width} style={[s.counterFront, { bottom: pad }]} />
-            </>
-          ) : (
-            <>
+        <StreetScene cats={[]} day={day} focusId={null} onPickCat={() => {}} onBack={() => {}} shadowCatId={partner} bottomInset={pad}>
+          <View pointerEvents="none" style={s.waitStage}>
+            {firstWait ? (
+              <Slice name="panel/speech-bubble-up" style={s.speechBubble}>
+                <T w="x" size={14} style={s.speechText}>どの子に会えるかな…</T>
+                <T w="b" size={11} color={C.sub} style={s.speechText}>少しだけ、気配がしてるよ。</T>
+              </Slice>
+            ) : (
               <Slice name="panel/card-parchment" style={s.preparingCard}>
                 <Bobbing><Pic name="icon/paw" height={36} /></Bobbing>
                 <T w="b" size={13} color={C.sub}>今日の出会いを準備しています…</T>
               </Slice>
-            </>
-          )}
+            )}
+          </View>
+        </StreetScene>
+        <View style={s.top} pointerEvents="box-none">
+          <Header onShop={openShop} onBell={() => openNotice()} onSettings={openSettings} />
+          <EncounterTitle width={width} />
+          {dayTabsEl}
+          {permBannerEl}
         </View>
       </View>
     );
@@ -134,7 +124,6 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
   const rest = rec.candidates.filter((id) => !isPicked(id));
   const empty = rec.candidates.length === 0;
   const nextWord = now.getHours() >= REVEAL_HOUR ? 'あす' : '今日';
-  const colW = (width - 32 - 2 * 8) / 3; // 候補が何匹でも、3匹ならぶときの大きさ
   const selCat = sel ? CAT_BY_ID[sel] : null;
   // お迎えは取り消せないので、かならず確認してから行う
   const askPick = () => {
@@ -154,8 +143,11 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
     else if (!(await g.pickExtra(day, sel))) return notEnough();
     playSfx(rec.reasons[sel] ? 'sfx_pick_special' : hasFree ? 'sfx_pick_extra' : 'sfx_pick_free');
     hapticSuccess();
-    setWelcome(sel);
+    const id = sel;
     setSel(null);
+    // 迎えた直後の差し込み口（名前をつけるポップなど）。終わってから発見カードを出す
+    await runAdoptHandler({ catId: id, day, extra: hasFree });
+    setWelcome(id);
   };
   const shareCard = (id: string) => {
     const reason = rec.reasons[id];
@@ -167,73 +159,39 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
 
   return (
     <View style={{ flex: 1 }}>
-    <Backdrop name="bg/room-deai-full" bleed />
-    {/* 見出しと「今日・きのう」の切り替えは固定する（もび道と同じく、中身がノッチの裏に入り込まない）。その下の候補だけスクロールする */}
-    <Header onShop={openShop} onBell={() => openNotice()} onSettings={openSettings} />
-    <EncounterTitle width={width} />
-    {/* 「今日・きのう」はいつも出す。きのうの分が無い日（アプリを入れた日など）は、薄く出して、押すと理由を伝える */}
-    {dayTabsEl}
-    {permBannerEl}
-    <ScrollView style={{ flex: 1, marginBottom: pad + (empty ? 0 : barH) }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
-
+    {/* 通り：候補の猫が歩いている。タップすると、その子がこちらへ来る。迎えた子は、通りから家に入る */}
+    <TourAnchor id="deai-grid" style={StyleSheet.absoluteFill}>
+      <StreetScene cats={rest} day={day} focusId={sel} onPickCat={setSel} onBack={() => setSel(null)} bottomInset={pad} />
+    </TourAnchor>
+    {/* 見出しと「今日・きのう」は通りの上に重ねる。空いたところは、通りのスワイプに通す */}
+    <View style={s.top} pointerEvents="box-none">
+      <Header onShop={openShop} onBell={() => openNotice()} onSettings={openSettings} />
+      <EncounterTitle width={width} />
+      {/* 「今日・きのう」はいつも出す。きのうの分が無い日（アプリを入れた日など）は、薄く出して、押すと理由を伝える */}
+      {dayTabsEl}
+      {permBannerEl}
       {/* いまできることを1行で */}
       <TourAnchor id="deai-hero" style={s.hero}>
         <Card skin="white" style={s.heroNote}>
-          <T w="x" size={16} style={{ textAlign: 'center' }}>
-            {empty ? `${day === todayKey ? '今日' : 'きのう'}は出会える子がいません` : hasFree ? '無料のお迎えが完了しました' : '1匹を無料でお迎え'}
+          <T w="x" size={14} style={{ textAlign: 'center' }}>
+            {empty ? `${day === todayKey ? '今日' : 'きのう'}は出会える子がいません` : hasFree ? '無料のお迎えが完了しました' : '通りの猫をタップして、1匹を無料でお迎え'}
           </T>
           {/* 迎え終えたら、次にいつ来ればよいかだけ伝える（20時に届くことは、通知と毎日の習慣で分かる） */}
-          {hasFree && day === todayKey && <T w="b" size={12} color={C.sub} style={{ textAlign: 'center' }}>次の出会いは、{nextWord}の20時に届きます</T>}
+          {hasFree && day === todayKey && <T w="b" size={11} color={C.sub} style={{ textAlign: 'center' }}>次の出会いは、{nextWord}の20時に届きます</T>}
         </Card>
       </TourAnchor>
-
-
       {empty && (
         <Card style={{ marginHorizontal: 16, marginTop: 12 }}>
           <T w="b" size={13} style={{ textAlign: 'center' }}>{day === todayKey ? '今日' : 'きのう'}は、出会いの条件がそろった子がいません</T>
           <T w="m" size={11} color={C.sub} style={{ textAlign: 'center', marginTop: 4 }}>歩いたり、天気や曜日がかわったりすると、あしたは会えるかも。歩数と位置情報を許可していないと、ほとんど会えません（設定で確認できます）</T>
         </Card>
       )}
+    </View>
 
-      {/* 1匹・2匹のときは、中央に寄せる */}
-      <TourAnchor id="deai-grid" style={[s.grid, rec.candidates.length < 3 && s.gridCenter]}>
-        {rec.candidates.map((id, i) => {
-          const cat = CAT_BY_ID[id];
-          const picked = isPicked(id);
-          const own = state.owned[id];
-          const ownLabel = own ? `所持×${own.count}` : '未所持';
-          return (
-            <Tap key={id} style={{ width: colW }} disabled={picked} onPress={() => setSel(sel === id ? null : id)} accessibilityLabel={`${cat.name}、${ownLabel}`}>
-              <View style={{ alignItems: 'center', height: colW * 0.95, justifyContent: 'flex-end', zIndex: 2 }}>
-                {sel === id && <Pic name="cat/halo-select" width={colW * 1.1} style={{ position: 'absolute', bottom: -colW * 0.08 }} />}
-                <Bobbing delay={i * 180}>
-                  <CatImage id={id} size={colW * 1.02} />
-                </Bobbing>
-                {picked && <Pic name="badge/picked-stamp" width={colW * 0.36} style={{ position: 'absolute', right: -2, top: 2, opacity: 0.9 }} />}
-              </View>
-              <View style={s.badgeRow}><RarityBadge cat={cat} /></View>
-              <Card skin={sel === id ? 'selected' : 'white'} style={s.candCard}>
-                {/* 迎える子を選ぶ前に、持っている子かどうかを見分けられるようにする */}
-                <Slice name={own ? 'badge/unlinked' : 'badge/linked'} style={s.ownTag}>
-                  <T w="x" size={10} color={own ? C.ink : '#fff'}>{ownLabel}</T>
-                </Slice>
-                {/* 長い名前（「〜モビー」など）は、末尾が切れないよう小さめの文字で2行まで */}
-                <T w="x" size={11} numberOfLines={2} style={{ textAlign: 'center', minHeight: 28 }}>{cat.name}</T>
-                {/* 誰をいくらで迎えるかを、押す前に見せる */}
-                <Slice name="badge/owned-count" style={s.cost}>
-                  <T w="x" size={11} color={picked ? C.sub : C.accent}>{picked ? 'お迎え済み' : hasFree ? 'お迎え券1枚' : '無料'}</T>
-                </Slice>
-              </Card>
-            </Tap>
-          );
-        })}
-      </TourAnchor>
-    </ScrollView>
-
-    {/* 操作はナビボタンのすぐ上に固定する。スクロールしても押せる */}
+    {/* 操作はナビボタンのすぐ上に固定する。猫を選ぶと、その子の説明と「迎える」ボタンが出る */}
     {!empty && (
-      <View style={[s.bar, { bottom: pad }]} onLayout={(e) => setBarH(e.nativeEvent.layout.height)} pointerEvents="box-none">
-        {selCat && (
+      <View style={[s.bar, { bottom: pad }]} pointerEvents="box-none">
+        {selCat ? (
           <Card skin="white" style={[s.selInfo, compact && s.selInfoCompact]}>
             <View style={{ flex: 1 }}>
               <T w="x" size={13}>{selCat.name}</T>
@@ -243,41 +201,34 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
                   : state.owned[selCat.id] ? `おうちに ${state.owned[selCat.id].count}匹いる子` : 'はじめて会う子'}
               </T>
             </View>
+            <RarityBadge cat={selCat} />
             <Tap onPress={() => setDetail(selCat.id)}>
               <Slice name="button/chip-detail" style={s.chip}>
                 <T w="b" size={11} numberOfLines={1}>くわしく</T>
               </Slice>
             </Tap>
           </Card>
-        )}
+        ) : rest.length > 0 ? (
+          <View pointerEvents="none" style={s.hint}>
+            <Slice name="panel/card-parchment" style={s.hintCard}>
+              <T w="b" size={12} color={C.sub}>左右にスワイプして、猫をさがそう（{rest.length}匹）</T>
+            </Slice>
+          </View>
+        ) : null}
 
-        {!hasFree && (
-          <ImgButton
-            label={selCat ? '無料でお迎えする' : '迎える子をえらんでね'}
-            disabled={!selCat}
-            height={compact ? 44 : 50}
-            icon="icon/paw"
-            onPress={askPick}
-          />
+        {!hasFree && !!selCat && (
+          <ImgButton label="無料でお迎えする" height={compact ? 44 : 50} icon="icon/paw" onPress={askPick} />
         )}
-        {hasFree && rest.length > 0 && (
+        {hasFree && rest.length > 0 && !!selCat && (
           <View style={{ gap: 8 }}>
             {/* 券が足りないときは、そのままショップへ。買いたくなる場面なので最短で案内する */}
-            {selCat && ticketsOf(state) < 1 ? (
+            {ticketsOf(state) < 1 ? (
               <ImgButton label="お迎え券を買う" icon="icon/ticket-paw" height={compact ? 44 : 50} fontSize={14} onPress={openShop} />
             ) : (
-              <ImgButton
-                label={selCat ? '券1枚で迎える' : '迎える子をえらぶ'}
-                disabled={!selCat}
-                height={compact ? 44 : 50}
-                fontSize={14}
-                badge={selCat ? `所持${ticketsOf(state)}枚` : undefined}
-                onPress={askPick}
-              />
+              <ImgButton label="券1枚で迎える" height={compact ? 44 : 50} fontSize={14} badge={`所持${ticketsOf(state)}枚`} onPress={askPick} />
             )}
           </View>
         )}
-
       </View>
     )}
 
@@ -352,34 +303,25 @@ const s = StyleSheet.create({
   titleText: { alignItems: 'center', justifyContent: 'center', marginTop: 21 },
   titleMain: { textAlign: 'center' },
   titleSub: { textAlign: 'center', marginTop: -1 },
-  waitStage: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 8 },
-  bagRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 },
-  waitBag: { alignItems: 'center' },
+  top: { position: 'absolute', left: 0, right: 0, top: 0 },
+  waitStage: { position: 'absolute', left: 0, right: 0, top: '38%', alignItems: 'center' },
+  hint: { alignItems: 'center' },
+  hintCard: { paddingVertical: 8, paddingHorizontal: 22, alignItems: 'center' },
   speechBubble: { width: '88%', height: 112, alignItems: 'center', justifyContent: 'center', paddingTop: 22, gap: 3 },
   speechText: { textAlign: 'center' },
-  counterCat: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'flex-end', height: 148 },
-  counterFront: { position: 'absolute', left: 0 },
   preparingCard: { minHeight: 104, alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: 18 },
   centerText: { textAlign: 'center' },
   hero: { alignItems: 'stretch', paddingTop: 6, paddingHorizontal: 16 },
   heroNote: { paddingVertical: 8, paddingHorizontal: 14, gap: 2 },
-  cost: { alignSelf: 'center', marginTop: 4, height: 22, minWidth: 74, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  ownTag: { alignSelf: 'center', marginTop: 3, marginBottom: 2, height: 22, minWidth: 64, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   // 和紙のカードは、枠と四隅の飾りがあるので、中身はその内側に置く
   selInfo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 22 },
   selInfoCompact: { paddingVertical: 9 },
-  shopRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bar: { position: 'absolute', left: 0, right: 0, paddingHorizontal: 16, gap: 8 },
   dayTabs: { flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 10 },
   permBanner: { minHeight: 54, marginHorizontal: 16, marginTop: 8, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
   dayTab: { height: 36, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   tabDot: { position: 'absolute', right: 4, top: 2 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, marginTop: 4 },
-  gridCenter: { justifyContent: 'center' },
-  badgeRow: { alignItems: 'center', marginTop: -14, marginBottom: -11, zIndex: 3 },
-  candCard: { alignItems: 'center', paddingHorizontal: 6, paddingTop: 14, paddingBottom: 8 },
   // 左の虫めがね（40pt）と右の花の飾りを避けて、文字を置く。高さは素材の実寸
   chip: { height: 36, paddingLeft: 40, paddingRight: 20, alignItems: 'center', justifyContent: 'center' },
   overlay: { flex: 1, justifyContent: 'center', padding: 24 },
-  preparing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingBottom: 120 },
 });

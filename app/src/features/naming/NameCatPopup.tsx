@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
+import { setAdoptHandler } from '../../core/adoptHook';
 import { useGame } from '../../core/game';
 import { NAME_MAX } from '../../core/pets';
 import { Bobbing, C, CAT_BY_ID, CatImage, T } from '../../ui/base';
@@ -10,12 +11,19 @@ import { Slice } from '../../ui/Slice';
 // 迎えた直後の名前つけ（仮の入力画面）。名前をまだ聞いていない猫（namingQueue）を、迎えた順に1匹ずつ聞く。
 // 相棒選びのあとのチュートリアルを見終えるまでは出さない（チュートリアルと重ならないように）。
 // 空欄のまま決めるか「あとで」を選ぶと、名前は未設定（カタログの名前）になる。名前は nameCat(uid, name) でつく。
-// 通りのお迎えの画面（別の作業）が、同じ nameCat を使って、本番の見た目に置き換える。
 export default function NameCatPopup() {
   const { state, namingQueue, nameCat } = useGame();
   const uid = namingQueue[0];
   const pet = uid ? state.pets[uid] : undefined;
   const cat = pet ? CAT_BY_ID[pet.catId] : undefined;
+  // 出会い画面（通り）で迎えたときは、名前を決め終わるまで、家に入る演出と発見カードを待たせる
+  const waiting = useRef<(() => void) | null>(null);
+  useEffect(() => setAdoptHandler(state.tutorialDone ? () => new Promise<void>((done) => { waiting.current = done; }) : null), [state.tutorialDone]);
+  useEffect(() => {
+    if (namingQueue.length > 0) return;
+    waiting.current?.();
+    waiting.current = null;
+  }, [namingQueue]);
   return (
     <Popup visible={!!uid && !!cat && state.tutorialDone} onClose={() => uid && nameCat(uid, '')} maxWidth={340} heightRatio={0.62}>
       {pet && cat && uid && <NameForm key={uid} uid={uid} catId={pet.catId} catName={cat.name} />}
