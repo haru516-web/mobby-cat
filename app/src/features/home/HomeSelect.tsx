@@ -56,9 +56,10 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
           {HOME_BGS.filter((b) => !b.paid || goodsCountOf(state, bgKey(b.id)) > 0 || bg.id === b.id).map((b) => (
             <Tap key={b.id} style={{ width: bgW, alignItems: 'center' }} onPress={() => setRoomBg(room, b.id)} accessibilityLabel={`背景：${b.name}`}>
               <View style={{ width: bgW, height: bgW * 1.3, borderRadius: 8, overflow: 'hidden', borderWidth: 2, borderColor: bg.id === b.id ? C.accent : 'transparent' }}>
-                <Image source={b.src} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+                {/* 上の景色が見えるように、上にそろえて下の床を切る */}
+                <Image source={b.src} resizeMode="cover" style={{ width: '100%', height: bgW * (1831 / 859) }} />
               </View>
-              <T w="m" size={10} color={bg.id === b.id ? C.accent : C.sub} numberOfLines={1}>{b.name}</T>
+              <T w="m" size={10} color={bg.id === b.id ? C.accent : C.sub} numberOfLines={2} style={{ textAlign: 'center' }}>{b.name}</T>
             </Tap>
           ))}
         </View>
