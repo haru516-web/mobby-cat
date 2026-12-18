@@ -11,9 +11,12 @@ import { fitHome } from '../../ui/homeFit';
 import { upcoming } from '../../core/conditions';
 import { daysBetween } from '../../core/dates';
 import { homeRoomsOf, useGame } from '../../core/game';
+import { MessItem, isAway, messOf } from '../../core/care';
+import { petLabel } from '../../core/pets';
+import { MessPic } from '../../ui/careArt';
 import HomeSelect from './HomeSelect';
 import { playSfx } from '../../services/audio';
-import { hapticLight } from '../../services/haptics';
+import { hapticLight, hapticTap } from '../../services/haptics';
 import { Bobbing, C, CAT_BY_ID, CatImage, T } from '../../ui/base';
 import { Card, Header, useTabPad, Tap, WORLD_ON } from '../../ui/kit';
 import { tapReaction } from '../../data/catPersonality';
@@ -120,8 +123,21 @@ function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, on
   );
 }
 
+// そうじで消える汚れ：ふくらんで、すっと消える（本物の「消える」コマ絵 mess-vanish ができるまでの代わり）
+function Vanish({ item, size, left, top, onDone }: { item: MessItem; size: number; left: number; top: number; onDone: () => void }) {
+  const t = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    Animated.timing(t, { toValue: 1, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(onDone);
+  }, [t, onDone]);
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left, top, zIndex: 99000, opacity: t.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }, { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.25] }) }] }}>
+      <MessPic kind={item.kind} size={size} variant={item.id} />
+    </Animated.View>
+  );
+}
+
 export default function HomeScreen({ go, openShop, openSettings, openLoginRecord, openNotice, openCamera, width }: ScreenProps) {
-  const { state, todayKey, pet } = useGame();
+  const { state, todayKey, pet, cleanMess } = useGame();
   const pad = useTabPad();
   const bgOf = useRoomBgs();
   const bleed = Math.max(0, (useWindowDimensions().width - width) / 2); // 画面が幅の上限より広いとき、背景だけは端まで敷く
@@ -131,7 +147,17 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   // 画面を開くたびに、猫の並びを入れ替える（ホームを離れて戻ると、場所が変わる）
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const roomUids = useMemo(() => shuffled(rooms[room], seed), [rooms, room, seed]);
-  const roomSlots = useMemo(() => roomUids.map((uid) => (uid ? state.pets[uid]?.catId ?? null : null)), [roomUids, state.pets]);
+  // 汚れが上限に達した部屋は、猫が「お出かけ中」（部屋に出ない・なでられない）。掃除するとすぐ帰ってくる
+  const away = isAway(state.mess, room);
+  const roomSlots = useMemo(() => roomUids.map((uid) => (!away && uid ? state.pets[uid]?.catId ?? null : null)), [roomUids, state.pets, away]);
+  const mess = messOf(state.mess, room);
+  const [vanishing, setVanishing] = useState<{ key: number; item: MessItem; size: number; left: number; top: number }[]>([]);
+  const [said, setSaid] = useState<{ key: number; text: string; left: number; top: number } | null>(null);
+  useEffect(() => {
+    if (!said) return;
+    const t = setTimeout(() => setSaid(null), 1800);
+    return () => clearTimeout(t);
+  }, [said]);
   const bg = bgOf(room);
   const [selecting, setSelecting] = useState(false);
   // 3日以上たち、3体以上迎えていたら、ホームでレビューをお願いする（回数と間隔は services/review.ts が見る）（落ち着いてから出すため少し待つ）
@@ -209,7 +235,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         {roomSlots.every((id) => !id) && (
           <View style={s.empty}>
             <T w="b" size={14} style={{ textAlign: 'center' }}>
-              {Object.keys(state.pets).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
+              {away ? 'みんな、おでかけ中…\nお部屋をそうじすると、帰ってくるよ' : Object.keys(state.pets).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
             </T>
           </View>
         )}
@@ -231,6 +257,34 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             </View>
           );
         })}
+        {/* 汚れ：床の上に落ちる。タップで消える（1個ずつ。うんちは、した子の名前を言う） */}
+        {mess.map((it) => {
+          const size = Math.round(40 + it.y * 24); // 奥は小さく、手前は大きく
+          const floorTop = topFrac * roomH + 6;
+          const left = it.x * (width - size);
+          const top = floorTop + it.y * Math.max(0, roomH - floorTop - size - 8);
+          const clean = () => {
+            if (!cleanMess(room, it.id)) return;
+            playSfx('sfx_clean');
+            hapticTap();
+            setVanishing((v) => [...v, { key: it.id, item: it, size, left, top }]);
+            const owner = state.pets[it.uid];
+            if (it.kind === 'poop' && owner) setSaid({ key: it.id, text: `${petLabel(owner, CAT_BY_ID[owner.catId]?.name ?? '')}の…`, left: Math.max(4, Math.min(width - 124, left + size / 2 - 60)), top: Math.max(4, top - 36) });
+          };
+          return (
+            <Tap key={it.id} sfx={null} onPress={clean} accessibilityLabel="汚れをそうじする" style={{ position: 'absolute', left, top, width: size, height: size, zIndex: Math.round(top + size) * 10 + 5 }}>
+              <MessPic kind={it.kind} size={size} variant={it.id} />
+            </Tap>
+          );
+        })}
+        {vanishing.map((v) => <Vanish key={v.key} item={v.item} size={v.size} left={v.left} top={v.top} onDone={() => setVanishing((list) => list.filter((x) => x.key !== v.key))} />)}
+        {said && (
+          <View pointerEvents="none" style={{ position: 'absolute', left: said.left, top: said.top, zIndex: 99500 }}>
+            <Slice name="panel/speech-bubble" style={s.bubbleFixed}>
+              <T w="x" size={12} numberOfLines={1}>{said.text}</T>
+            </Slice>
+          </View>
+        )}
         {/* 右上の丸いボタン：ホームに出す子を選ぶ、ログイン記録。見出しのベル・設定と同じく、絵だけで見せる（名前は読み上げで伝える） */}
         <View style={s.sideBtns}>
           <Tap onPress={() => setSelecting(true)} accessibilityLabel="ホームに出す子をえらぶ">
@@ -299,6 +353,7 @@ const SIDE_BOTTOM = 8 + SIDE_BTN * 2 + 12 + 8; // 2つのボタンの下端（�
 const s = StyleSheet.create({
   empty: { position: 'absolute', left: 0, right: 0, top: '40%', alignItems: 'center' },
   bubble: { position: 'absolute', top: -40, width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
+  bubbleFixed: { width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
   heart: { position: 'absolute', top: 0 },
   camera: { alignItems: 'center' },
   sideBtns: { position: 'absolute', right: SIDE_RIGHT, top: 8, gap: 12, alignItems: 'center', zIndex: 100000 },

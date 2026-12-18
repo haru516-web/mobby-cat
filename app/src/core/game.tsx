@@ -8,7 +8,7 @@ import { MAX_CANDIDATES, REVEAL_HOUR, buildDay, encounterDayKey, fmtDay, prevDay
 import { readBattery, readLaunchSteps, readSteps } from '../services/signals';
 import { readWeather } from '../services/weather';
 import { readWorldStats } from '../services/world';
-import { ensureDailyNotification } from '../services/notify';
+import { ensureDailyNotification, scheduleMessReminder } from '../services/notify';
 import { notice } from '../services/dialog';
 import { readServerClockOffset } from '../services/clock';
 import { checkSaved } from './saveShape';
@@ -21,6 +21,7 @@ import { Pets, addBond, addPet, setPetName, unnamedQueue, upgradePets } from './
 import { GOODS_BY_ID, GOODS_PER_ROOM, ROW_CAP, isGoodsId } from '../data/goods';
 import { isBgKey } from '../data/homeBg';
 import { NyaanDay, NyaanSource, STREAK_DAYS, earnNyaan as earnNyaanIn, earnSteps, emptyNyaan, spendNyaan as spendNyaanIn } from './nyaan';
+import { MessMap, MessItem, advanceMess, cleanItem, reminderAt } from './care';
 import { accountChangeBlocked, applySpend, runSpend, serializedWriter, spendBlocked, exclusiveAccountChange, withPaid } from './spending';
 
 // アプリ更新で猫が増えたかの判定に使う（増えた最初の日に「しんいりモビー」が来る）
@@ -87,6 +88,8 @@ export type GameState = {
   paid: PaidWallet; // 買った分の残高の写し（正しい値はサーバー。表示と、使う前の確認に使う。クラウドには預けない）
   nyaan: number; // 無料通貨ニヤーンの残高（core/nyaan.ts）。有料の券（tickets / paid）とは別。クラウドに預ける
   nyaanDay: NyaanDay; // 今日のニヤーンの獲得記録（元ごとの日次上限の管理。日が変わると捨てる）
+  mess: MessMap; // 部屋ごとの汚れ（部屋の番号 → 汚れ。core/care.ts）。閉じている間の分は、時間の経過から計算して足す。クラウドに預ける
+  messNotify: boolean; // 掃除の通知（任意。既定はオフ。20時の出会いの通知とは別）
   clockSkewMs: number; // 端末の時計とサーバーの時計の差（端末の時刻を進めて先の日の猫に会えないよう、サーバーの時刻で日を決める。クラウドには預けない）
 };
 
@@ -170,6 +173,8 @@ function initial(now: Date): GameState {
     spendSalt: newSalt(),
     paid: { tickets: 0, buildings: 0 },
     ...emptyNyaan(),
+    mess: {},
+    messNotify: false,
     clockSkewMs: 0,
   };
 }
@@ -261,6 +266,10 @@ type Ctx = {
   /** まだ名前を聞いていない猫の uid（迎えた順） */
   namingQueue: string[];
   pet: () => void;
+  /** 汚れを1個そうじする（ニヤーン・なかよし度つき）。消した汚れを返す（無ければ null）。上限の部屋は、猫がすぐ帰ってくる */
+  cleanMess: (room: number, itemId: number) => MessItem | null;
+  /** 掃除の通知のオン・オフ（許可を求めるのは設定画面の側） */
+  setMessNotify: (v: boolean) => void;
   /** ニヤーンを稼ぐ（日次上限つき。時刻はサーバー補正の時計）。増えた量を返す。掃除・ごはん・遊びは、後続でここに足す */
   earnNyaan: (source: NyaanSource, amount?: number) => number;
   /** ニヤーンを使う。足りなければ何も減らさず false */
@@ -444,6 +453,45 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (prev !== null && state.nyaan > prev && !quiet.current) setNyaanGain((g) => ({ id: (g?.id ?? 0) + 1, n: state.nyaan - prev }));
     quiet.current = false;
   }, [ready, state.nyaan]);
+
+  // 汚れ：起動したとき・30秒ごと・アプリに戻ってきたときに、前回から経過した分を計算して足す（閉じている間の処理はしない）
+  const advance = useCallback(() => {
+    setState((s) => {
+      const cats = homeRoomsOf(s).map((r) => r.filter((uid): uid is string => !!uid && !!s.pets[uid]));
+      const mess = advanceMess(s.mess, cats, clockNow(s).getTime());
+      return mess === s.mess ? s : { ...s, mess };
+    });
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 時間の経過から計算した汚れを足す（起動時・30秒ごと・並びが変わったとき）
+    advance();
+  }, [ready, tick, debugOffsetDays, clockSkewMs, state.pets, state.homePets, state.morePets, state.paid?.buildings, advance]);
+  useEffect(() => {
+    if (!ready) return;
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') advance(); });
+    return () => sub.remove();
+  }, [ready, advance]);
+
+  // 掃除の通知（任意）：アプリを離れるときに、汚れが溜まっていそうな日の夕方へ1件だけ予約する。使っている間は予約しない。オフなら消す
+  const messNotify = state.messNotify;
+  useEffect(() => {
+    if (!ready) return;
+    const arrange = () => {
+      const s = stateRef.current;
+      if (!s.messNotify) { void scheduleMessReminder(null); return; }
+      const at = clockNow(s);
+      const cats = homeRoomsOf(s).map((r) => r.filter((uid): uid is string => !!uid && !!s.pets[uid]));
+      const when = reminderAt(s.mess, cats, at);
+      void scheduleMessReminder(when === null ? null : Date.now() + (when - at.getTime()));
+    };
+    if (!messNotify) arrange();
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') void scheduleMessReminder(null);
+      else arrange();
+    });
+    return () => sub.remove();
+  }, [ready, messNotify]);
 
   // 通知をオンにしている記録なのに、この端末で予約が無いとき（機種変更で戻したあとなど）は、予約し直す
   useEffect(() => {
@@ -715,6 +763,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const namingQueue = useMemo(() => unnamedQueue(state.pets), [state.pets]);
   const finishTutorial = useCallback(() => setState((s) => (s.tutorialDone ? s : { ...s, tutorialDone: true })), []);
   const markInboxRead = useCallback(() => setState((s) => (s.inboxRead === s.inbox.length ? s : { ...s, inboxRead: s.inbox.length })), []);
+  const cleanMess = useCallback((room: number, itemId: number) => {
+    const found = stateRef.current.mess?.[String(room)]?.items.find((it) => it.id === itemId) ?? null;
+    if (!found) return null;
+    setState((s) => cleanItem(s, room, itemId, fmtDay(clockNow(s))).next);
+    return found;
+  }, []);
+  const setMessNotify = useCallback((v: boolean) => setState((s) => (s.messNotify === v ? s : { ...s, messNotify: v })), []);
   const pet = useCallback(() => setState((s) => ({ ...earnNyaanIn(s, 'pet', undefined, fmtDay(clockNow(s))).next, petCount: s.petCount + 1 })), []);
   const earnNyaan = useCallback((source: NyaanSource, amount?: number) => {
     const { next, gained } = earnNyaanIn(stateRef.current, source, amount, fmtDay(clockNow(stateRef.current)));
@@ -769,7 +824,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const value: Ctx = {
     ready, state, now, todayKey, availableDays,
     earnNyaan, spendNyaan, nyaanGain,
-    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, nameCat, addBondTo, namingQueue, pet, countPhoto, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
+    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, nameCat, addBondTo, namingQueue, pet, countPhoto, cleanMess, setMessNotify, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
     corruptBackup, discardBackup, saveBlocked, saveFailed,
   };
   return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;

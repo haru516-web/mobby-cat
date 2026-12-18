@@ -2,6 +2,7 @@ import { CATS } from '../data/catalog';
 import { isBgKey } from '../data/homeBg';
 import { GOODS_PER_ROOM, isGoodsId } from '../data/goods';
 import type { DayRecord, GameState, Notice, Owned } from './game';
+import { MESS_CAP, MESS_KINDS, type MessItem, type MessMap, type RoomMess } from './care';
 import { NYAAN_MAX } from './nyaan';
 import { BOND_MAX, cleanName, type Pet, type Pets } from './pets';
 
@@ -49,6 +50,26 @@ function pets(v: unknown): Pets | undefined {
       ...(p.origin === 'visitor' ? { origin: 'visitor' as const } : {}),
     };
     out[uid] = pet;
+  }
+  return out;
+}
+// 汚れ。形の合わない1個・1部屋は捨てる（捨てても、次に開いたときに時間の経過から溜め直す）。上限を超える分も切る
+function mess(v: unknown): MessMap | undefined {
+  if (!isObj(v)) return undefined;
+  const out: MessMap = {};
+  for (const [room, r] of Object.entries(v)) {
+    if (!isCount(Number(room)) || !isObj(r) || !isNum(r.lastTick) || !Array.isArray(r.items)) continue;
+    const items: MessItem[] = [];
+    const seen = new Set<number>();
+    for (const it of r.items) {
+      if (!isObj(it) || !isCount(it.id) || seen.has(it.id) || !isStr(it.kind) || !(MESS_KINDS as readonly string[]).includes(it.kind) || !isNum(it.x) || !isNum(it.y) || !isStr(it.uid)) continue;
+      seen.add(it.id);
+      items.push({ id: it.id, kind: it.kind as MessItem['kind'], x: Math.max(0, Math.min(1, it.x)), y: Math.max(0, Math.min(1, it.y)), uid: it.uid });
+    }
+    const kept = items.slice(0, MESS_CAP);
+    const seq = Math.max(isCount(r.seq) ? r.seq : 0, ...kept.map((it) => it.id));
+    const one: RoomMess = { items: kept, lastTick: r.lastTick, seq, ...(r.idle === true ? { idle: true } : {}) };
+    out[room] = one;
   }
   return out;
 }
@@ -127,6 +148,9 @@ const FIELDS: { [K in keyof GameState]?: Checker } = {
   // ニヤーン：残高と、今日の獲得記録。項目が無い旧い記録は 0（読み込みの側が初期値で埋める）
   nyaan: (v) => (isCount(v) ? Math.min(v, NYAAN_MAX) : undefined),
   nyaanDay: (v) => (isObj(v) && isStr(v.day) && isObj(v.earned) && Object.values(v.earned).every(isCount) ? { day: v.day, earned: v.earned as Record<string, number> } : undefined),
+  // お世話：汚れ（部屋の番号 → 汚れ）と、掃除の通知（任意。既定はオフ）
+  mess: mess,
+  messNotify: (v) => (isBool(v) ? v : undefined),
   clockSkewMs: (v) => (isNum(v) ? v : undefined),
 };
 

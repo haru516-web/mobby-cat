@@ -3,7 +3,8 @@ import { shownRarity } from '../core/recipes';
 import { Animated, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CatDef } from '../data/catalog';
-import { ticketsOf, useGame } from '../core/game';
+import { homeRoomsOf, ticketsOf, useGame } from '../core/game';
+import { isAway, needsClean, roomsNeedingClean } from '../core/care';
 import { fmtNyaan } from '../core/nyaan';
 import { SfxId } from '../data/audioAssets';
 import { playSfx } from '../services/audio';
@@ -233,6 +234,8 @@ export const useTabPad = () => React.useContext(TabPadCtx);
 export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: (t: TabKey) => void; bottomInset: number }) {
   const { state, availableDays } = useGame();
   // 今日か、まだ受け取れるきのうに、候補がいて無料のお迎えがまだなら「出会い」に赤い点
+  // 掃除が必要な部屋の数（ホームのボタンにバッジ）
+  const cleanRooms = roomsNeedingClean(state.mess, homeRoomsOf(state).length);
   const waiting = availableDays.some((k) => !!state.days[k]?.candidates.length && !state.days[k].freePick);
   // 独立したボタンが画面下に浮かぶ。選択中は光を敷いて、少し大きく上に出す
   return (
@@ -250,6 +253,12 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: 
               <Pic name={`navbtn/${t.key === 'mansion' || t.key === 'shop' ? 'home' : t.key}-${on ? 'on' : 'off'}`} width={NAV_SIZE} />
               <Pic name={`icon/nav-${t.key}`} height={26} style={k.navIcon} />
               {t.key === 'deai' && waiting && <Pic name="button/bell-badge" height={16} style={k.navDot} />}
+              {t.key === 'home' && cleanRooms > 0 && (
+                <View style={k.navCount} accessible accessibilityLabel={`掃除が必要な部屋 ${cleanRooms}`}>
+                  <Pic name="button/bell-badge" height={20} />
+                  <T w="x" size={11} color={C.card} style={k.navCountText}>{String(cleanRooms)}</T>
+                </View>
+              )}
             </View>
             {/* 選んでいるタブは、ボタンが光って浮くことで見せる。文字はどれも同じ濃い色（オレンジの床の上でも読めるように） */}
             <T w="x" size={12} color={C.ink} style={k.navLabel}>{t.label}</T>
@@ -279,7 +288,23 @@ const k = StyleSheet.create({
   navGlow: { position: 'absolute', left: -NAV_SIZE * 0.15, top: -NAV_SIZE * 0.15 },
   navIcon: { position: 'absolute' },
   navDot: { position: 'absolute', right: 2, top: 2 },
+  navCount: { position: 'absolute', right: 0, top: 0, width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
+  navCountText: { position: 'absolute', lineHeight: 14, textAlign: 'center' },
   navLabel: { marginTop: 1 },
+  awayPill: { height: 24, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   gearFallback: { height: 36, minWidth: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   bellBadge: { position: 'absolute', right: 2, top: 2 },
 });
+
+// 部屋の掃除の目印（マンションの窓に重ねる）：お出かけ中なら札、汚れが溜まっていれば赤い点。何もなければ出さない
+export function MessMark({ room, size = 20 }: { room: number; size?: number }) {
+  const { state } = useGame();
+  if (isAway(state.mess, room)) {
+    return (
+      <Slice name="panel/pill-info" style={k.awayPill}>
+        <T w="x" size={11}>おでかけ中</T>
+      </Slice>
+    );
+  }
+  return needsClean(state.mess, room) ? <Pic name="button/bell-badge" height={size} /> : null;
+}

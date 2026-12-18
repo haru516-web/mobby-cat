@@ -9,7 +9,7 @@ import { notice } from '../../services/dialog';
 import { useConfirm } from '../../ui/ConfirmPopup';
 import { hasStepAccess } from '../../services/signals';
 import { hasLocationAccess } from '../../services/weather';
-import { disableDailyNotification, enableDailyNotification, hasNotifyAccess } from '../../services/notify';
+import { disableDailyNotification, enableDailyNotification, enableMessNotification, hasNotifyAccess, scheduleMessReminder } from '../../services/notify';
 import { C, T } from '../../ui/base';
 import { Card, ImgButton, Toggle, Tap } from '../../ui/kit';
 import { Popup } from '../../ui/Popup';
@@ -23,10 +23,10 @@ const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 
 type Category = 'permission' | 'notify' | 'sound' | 'support' | 'about' | 'account' | 'data' | 'dev';
 // 内容の量に合わせたポップの高さ（画面の高さに対する割合）
-const POP_H: Record<Category, number> = { permission: 0.5, notify: 0.5, sound: 0.46, support: 0.4, about: 0.46, account: 0.7, data: 0.38, dev: 0.42 };
+const POP_H: Record<Category, number> = { permission: 0.5, notify: 0.62, sound: 0.46, support: 0.4, about: 0.46, account: 0.7, data: 0.38, dev: 0.42 };
 const CATEGORIES: { key: Category; title: string; desc: string; icon: string; dev?: boolean }[] = [
   { key: 'permission', title: '歩数と天気の許可', desc: '出会いの条件に使う許可の状態', icon: 'icon/shield-check' },
-  { key: 'notify', title: '通知と誕生日', desc: '毎日20時の通知、誕生日の登録', icon: 'icon/calendar-today' },
+  { key: 'notify', title: '通知と誕生日', desc: '毎日20時の通知、そうじの通知、誕生日の登録', icon: 'icon/calendar-today' },
   { key: 'sound', title: '音とバイブ', desc: 'BGM・効果音・バイブ', icon: 'icon/heart-on' },
   { key: 'support', title: '使い方とサポート', desc: 'チュートリアル、お問い合わせ', icon: 'icon/megaphone' },
   { key: 'about', title: 'このアプリについて', desc: '規約・プライバシー・クレジット', icon: 'icon/paw' },
@@ -118,6 +118,12 @@ export default function SettingsScreen({ onClose, onTutorial }: { onClose: () =>
     }
   };
 
+  // 掃除の通知（任意・既定はオフ）。許可が無ければ、入れない
+  const toggleMessNotify = async (v: boolean) => {
+    if (v && !(await enableMessNotification())) return notice('通知が許可されていません', '通知なしでも、アプリ内で掃除できます');
+    g.setMessNotify(v);
+  };
+
   // 誕生日は月・日だけを端末内に保存する（年は持たない）。選んで「登録する」を押し、確認のあとに決まる。一度決めたら変えられない
   const [pickBirthday, setPickBirthday] = useState(false);
   const askBirthday = (m: number, d: number) =>
@@ -137,7 +143,7 @@ export default function SettingsScreen({ onClose, onTutorial }: { onClose: () =>
   useEffect(() => {
     const check = () => {
       void Promise.all([hasStepAccess(), hasLocationAccess()]).then(([steps, location]) => setPerm({ steps, location }));
-      void hasNotifyAccess().then((granted) => { if (!granted) g.setNotify(false); });
+      void hasNotifyAccess().then((granted) => { if (!granted) { g.setNotify(false); g.setMessNotify(false); } });
     };
     check();
     const sub = AppState.addEventListener('change', (next) => { if (next === 'active') check(); });
@@ -257,6 +263,13 @@ export default function SettingsScreen({ onClose, onTutorial }: { onClose: () =>
                   <T w="m" size={11} color={C.sub} style={{ marginTop: 2 }}>通知なしでもアプリ内から受け取れます</T>
                 </View>
                 <Toggle label="毎日の出会いの通知" value={state.notifyEnabled} onChange={toggleNotify} />
+              </Card>
+              <Card style={s.item}>
+                <View style={{ flex: 1 }}>
+                  <T w="x" size={14}>お部屋のそうじの通知</T>
+                  <T w="m" size={11} color={C.sub} style={{ marginTop: 2 }}>お部屋がちらかってきたときだけ、夕方に1回。1日1回まで。通知なしでも、そうじはいつでもできます</T>
+                </View>
+                <Toggle label="お部屋のそうじの通知" value={state.messNotify} onChange={toggleMessNotify} />
               </Card>
               <Card style={s.item}>
                 <View style={{ flex: 1 }}>
@@ -439,7 +452,7 @@ export default function SettingsScreen({ onClose, onTutorial }: { onClose: () =>
               <T w="m" size={11} color={C.sub}>
                 迎えた猫と記録は、この端末の中に保存されます。Appleでサインインしていないと、アプリを削除したり機種変更をしたりしたときに、消えてしまいます。Appleでサインインすると、クラウドにも預けて、機種変更で引き継げます（「アカウント」から）。
               </T>
-              <ImgButton skin="ghost-outline" label="すべての記録を消して、はじめから" height={42} fontSize={13} onPress={() => confirm('すべての記録を消しますか？', '迎えた猫・お迎え券・設定がすべて消えます。元に戻せません。', 'すべて消す', () => { void disableDailyNotification(); g.reset(); }, { cancelLabel: 'やめておく' })} style={{ marginTop: 6 }} />
+              <ImgButton skin="ghost-outline" label="すべての記録を消して、はじめから" height={42} fontSize={13} onPress={() => confirm('すべての記録を消しますか？', '迎えた猫・お迎え券・設定がすべて消えます。元に戻せません。', 'すべて消す', () => { void disableDailyNotification(); void scheduleMessReminder(null); g.reset(); }, { cancelLabel: 'やめておく' })} style={{ marginTop: 6 }} />
             </Card>
           )}
 
