@@ -2,10 +2,12 @@
 // top：背景の奥にいる人や像の足元の高さ（部屋の高さに対する割合）。猫は、遠近をつけて（奥ほど小さく）境目より下に並ぶ。
 // いまは猫の大きさをそろえるため、どの背景でも「提灯の座敷」の top を使う（features/home/HomeScreen.tsx の CAT_TOP）
 // paid：ショップで売る背景（買うまで、背景えらびに出ない）。持っているかどうかは、state.goods の bgKey(id) の個数で持つ
-export type HomeBg = { id: string; name: string; src: number; top: number; paid?: { yen: string; desc: string } };
+// wide：横長の版（左右にスワイプして見渡す）。3層は同じ速さで動かす。寸法は WIDE_BG（依頼書 docs/codex/WIDE_ROOM_BG_PROMPT.md）
+export type HomeBg = { id: string; name: string; src: number; top: number; paid?: { yen: string; desc: string }; wide?: { far: number; mid: number; fore: number } };
+export const WIDE_BG = { w: 1888, h: 1830, midY: 730, midH: 1100, foreY: 1470, foreH: 360 };
 
 export const HOME_BGS: HomeBg[] = [
-  { id: 'lantern', name: '提灯の座敷', src: require('../../assets/ui/bg/room-home-lantern.webp'), top: 0.41 },
+  { id: 'lantern', name: '提灯の座敷', src: require('../../assets/ui/bg/room-home-lantern.webp'), top: 0.41, wide: { far: require('../../assets/ui/bg-wide/lantern-far.webp'), mid: require('../../assets/ui/bg-wide/lantern-mid.webp'), fore: require('../../assets/ui/bg-wide/lantern-fore.webp') } },
   { id: 'room', name: 'おへや', src: require('../../assets/ui/bg/room-home-full.png'), top: 0.27 },
   { id: 'golden', name: '金の本堂', src: require('../../assets/ui/bg/room-home-golden.webp'), top: 0.42 },
   { id: 'monk', name: 'おつとめ', src: require('../../assets/ui/bg/room-home-monk.webp'), top: 0.42 },

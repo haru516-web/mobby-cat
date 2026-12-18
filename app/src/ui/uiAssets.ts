@@ -143,6 +143,7 @@ export const UI: Record<string, UIAsset | undefined> = {
   'icon/nav-shop': { src: require('../../assets/ui/icon/nav-shop.png'), w: 200, h: 200 },
   'icon/nav-world': { src: require('../../assets/ui/icon/nav-world.png'), w: 100, h: 100 },
   'icon/nav-zukan': { src: require('../../assets/ui/icon/nav-zukan.png'), w: 100, h: 100 },
+  'icon/nyaan': { src: require('../../assets/ui/icon/nyaan.png'), w: 192, h: 192 },
   'icon/paw': { src: require('../../assets/ui/icon/paw.png'), w: 150, h: 150 },
   'icon/pin': { src: require('../../assets/ui/icon/pin.png'), w: 150, h: 150 },
   'icon/plus-round': { src: require('../../assets/ui/icon/plus-round.png'), w: 150, h: 150 },

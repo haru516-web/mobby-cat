@@ -1,19 +1,20 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, useCallback, useRef, ComponentRef } from 'react';
 import { shouldAskReview } from '../../core/reviewPrompt';
 import { askReview } from '../../services/review';
-import { Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, StyleSheet, useWindowDimensions, View, NativeScrollEvent, NativeSyntheticEvent, Platform, ScrollView } from 'react-native';
 import { useRoomBgs } from '../../core/homeBg';
 import { homeBgOf } from '../../data/homeBg';
 import { extentOf, fitOf, footAct, footRoll, footStill, shapeOf, Foot } from '../../data/catFeet';
 import { Image as GoodImage } from 'expo-image';
 import { GOODS_BY_ID } from '../../data/goods';
-import { fitHome } from '../../ui/homeFit';
+import { fitHome, spreadFit } from '../../ui/homeFit';
 import { upcoming } from '../../core/conditions';
 import { daysBetween } from '../../core/dates';
 import { homeRoomsOf, useGame } from '../../core/game';
 import { MessItem, isAway, messOf } from '../../core/care';
 import { petLabel } from '../../core/pets';
-import { CleanFx, MessPic } from '../../ui/careArt';
+import { AwaySign, CleanFx, MessPic } from '../../ui/careArt';
+import { RoomBackdrop, widePan } from './RoomBackdrop';
 import HomeSelect from './HomeSelect';
 import { playSfx } from '../../services/audio';
 import { hapticLight, hapticTap } from '../../services/haptics';
@@ -163,12 +164,28 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const topFrac = Math.max(CAT_TOP, SIDE_BOTTOM / roomH);
   const homeGoods = state.homeGoods?.[room];
   // 猫とグッズは、重ならない範囲でいちばん大きく置く（homeFit.ts が、大きさの倍率を探す）
-  const fit = useMemo(() => fitHome({
+  // 横長の背景の部屋は、左右にスワイプして見渡す。猫・グッズ・汚れは、その横幅（worldW）に散らばる
+  const bgW = rootSize.w + bleed * 2 + 4; // 背景を敷く大きさ
+  const bgH = rootSize.h ? rootSize.h + 4 : 0;
+  const { range } = widePan(bg, bgW, bgH);
+  const worldW = width + range;
+  const panX = useState(() => new Animated.Value(0))[0];
+  const panAt = useRef(0); // いまのスワイプ位置
+  const pager = useRef<ComponentRef<typeof ScrollView>>(null);
+  // 開いたとき・部屋や背景が変わったときは、まん中（元の構図）を出す
+  const center = useCallback(() => {
+    panAt.current = range / 2;
+    panX.setValue(range / 2);
+    pager.current?.scrollTo({ x: range / 2, animated: false });
+  }, [range, panX]);
+  useEffect(center, [center, room, bg.id]);
+  const narrowFit = useMemo(() => fitHome({
     roomSlots, goodsIds: homeGoods ?? [], width, roomH, top: topFrac,
     footStill: (id) => [footStill(id)[0], footStill(id)[1]], extentOf, shapeOf,
     tower: { x: width - SIDE_RIGHT - SIDE_BTN - 56, y: 8 + SIDE_BTN * 2 + 12 + 6 },
     isTower: (gid) => GOODS_BY_ID[gid]?.row === 'back',
   }), [homeGoods, roomSlots, width, roomH, topFrac]);
+  const fit = useMemo(() => spreadFit(narrowFit, width, worldW), [narrowFit, width, worldW]);
   const goodsLay = useMemo(() => ({ goods: fit.goods, cats: fit.spot }), [fit]);
   const placed = fit.cats;
   const slotKey = (id: string, i: number) => `${i}-${id}`; // 同じ子が2匹いても、場所ごとに見分ける
@@ -178,6 +195,8 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const coverEntry = [...roll.active].find(([, a]) => a.kind === 'cover');
   const coverIdx = coverEntry ? roomSlots.findIndex((id, i) => !!id && slotKey(id, i) === coverEntry[0]) : -1;
   const cover = coverEntry && coverIdx >= 0 ? { key: coverEntry[0], id: roomSlots[coverIdx]!, run: coverEntry[1].run } : undefined;
+  const [coverPan, setCoverPan] = useState(0); // 肉球を出す猫の、画面上の位置を出すためのスワイプ量
+  useEffect(() => { setCoverPan(panAt.current); }, [cover?.run]); // eslint-disable-line react-hooks/set-state-in-effect
   // 通知の「これから」の、いちばん近い予告（暦や月で決まる特別な猫）
   const next = useMemo(() => upcoming(todayKey, 30, state.birthday)[0], [todayKey, state.birthday]);
   const nextCat = next?.cats[0];
@@ -193,7 +212,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   return (
     <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => setRootSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -bleed - 2, right: -bleed - 2, top: -2, bottom: -2 }]}>
-      <Image source={bg.src} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+      <RoomBackdrop bg={bg} w={bgW} h={bgH} panX={panX} />
     </View>
     <View style={{ flex: 1, paddingBottom: 24 + pad }}>
       <View style={{ zIndex: 2 }}>
@@ -220,12 +239,26 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
 
       <TourAnchor id="home-room" style={{ width, flex: 1, maxHeight: width * 1.6, marginTop: 4, zIndex: 1 }} onLayout={(e) => { setRoomH(e.nativeEvent.layout.height); setRoomPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y }); }}>
         {roomSlots.every((id) => !id) && (
-          <View style={s.empty}>
+          <View style={[s.empty, away && s.emptyAway]} pointerEvents="none">
+            {away && <AwaySign width={180} />}
             <T w="b" size={14} style={{ textAlign: 'center' }}>
-              {away ? 'みんな、おでかけ中…\nお部屋をそうじすると、帰ってくるよ' : Object.keys(state.pets).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
+              {away ? 'お部屋をそうじすると、帰ってくるよ' : Object.keys(state.pets).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
             </T>
           </View>
         )}
+        <Animated.ScrollView
+          ref={pager}
+          horizontal
+          scrollEnabled={range > 0}
+          showsHorizontalScrollIndicator={false}
+          bounces={false}
+          overScrollMode="never"
+          scrollEventThrottle={16}
+          onContentSizeChange={center}
+          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: panX } } }], { useNativeDriver: Platform.OS !== 'web', listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => { panAt.current = e.nativeEvent.contentOffset.x; } })}
+          style={{ position: 'absolute', left: 0, top: 0, width, height: roomH + FLOOR_OVER }}
+        >
+        <View style={{ width: worldW, height: roomH }}>
         {goodsLay.goods.map((gd) => (
           // 猫と重なりの順をそろえるため、絵はどちらも、部屋の直下に置く（RN の zIndex は、同じ親の中でだけ効く）
           <Fragment key={gd.key}>
@@ -248,7 +281,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         {mess.map((it) => {
           const size = Math.round(48 + it.y * 28); // 奥は小さく、手前は大きく
           const floorTop = topFrac * roomH + 6;
-          const left = it.x * (width - size);
+          const left = it.x * (worldW - size);
           const top = floorTop + it.y * Math.max(0, roomH - floorTop - size - 8);
           const clean = () => {
             if (!cleanMess(room, it.id)) return;
@@ -256,7 +289,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             hapticTap();
             setVanishing((v) => [...v, { key: it.id, item: it, size, left, top }]);
             const owner = state.pets[it.uid];
-            if (it.kind === 'poop' && owner) setSaid({ key: it.id, text: `${petLabel(owner, CAT_BY_ID[owner.catId]?.name ?? '')}の…`, left: Math.max(4, Math.min(width - 124, left + size / 2 - 60)), top: Math.max(4, top - 36) });
+            if (it.kind === 'poop' && owner) setSaid({ key: it.id, text: `${petLabel(owner, CAT_BY_ID[owner.catId]?.name ?? '')}の…`, left: Math.max(4, Math.min(worldW - 124, left + size / 2 - 60)), top: Math.max(4, top - 36) });
           };
           return (
             <Tap key={it.id} sfx={null} onPress={clean} accessibilityLabel="汚れをそうじする" style={{ position: 'absolute', left, top, width: size, height: size, zIndex: Math.round(top + size) * 10 + 5 }}>
@@ -272,6 +305,8 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             </Slice>
           </View>
         )}
+        </View>
+        </Animated.ScrollView>
         {/* 右上の丸いボタン：ホームに出す子を選ぶ、ログイン記録。見出しのベル・設定と同じく、絵だけで見せる（名前は読み上げで伝える） */}
         <View style={s.sideBtns}>
           <Tap onPress={() => setSelecting(true)} accessibilityLabel="ホームに出す子をえらぶ">
@@ -320,7 +355,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         key={cover.run}
         id={cover.id}
         size={placed[coverIdx].size}
-        left={roomPos.x + placed[coverIdx].left}
+        left={roomPos.x + placed[coverIdx].left - coverPan}
         top={roomPos.y + placed[coverIdx].top}
         rootW={rootSize.w}
         rootH={rootSize.h}
@@ -333,12 +368,14 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   );
 }
 
+const FLOOR_OVER = 40; // 部屋の下にはみ出すぶん（クッションなど）を切らないための余白
 const SIDE_BTN = 52; // 右上の丸いボタンの大きさ（2つとも同じ）
 const SIDE_RIGHT = 14;
 const SIDE_BOTTOM = 8 + SIDE_BTN * 2 + 12 + 8; // 2つのボタンの下端（上の余白8、ボタンの間12）に、余白8
 
 const s = StyleSheet.create({
   empty: { position: 'absolute', left: 0, right: 0, top: '40%', alignItems: 'center' },
+  emptyAway: { top: '12%' }, // 床の汚れと重ならないように、壁の側に出す
   bubble: { position: 'absolute', top: -40, width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
   bubbleFixed: { width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
   heart: { position: 'absolute', top: 0 },

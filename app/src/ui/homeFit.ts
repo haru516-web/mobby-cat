@@ -91,3 +91,20 @@ export function fitHome(inp: HomeInput): HomeFit {
   }
   return best ?? fallback!;
 }
+
+// 横長の部屋（worldW）へ広げる：大きさはそのままで、横の位置だけを引き伸ばす（間は広がるだけなので、重ならない）。
+// グッズに乗った猫は、そのグッズと一緒に動かす
+export function spreadFit(fit: HomeFit, width: number, worldW: number): HomeFit {
+  if (worldW <= width) return fit;
+  const k = worldW / width;
+  const shift = (left: number, w: number) => (left + w / 2) * (k - 1);
+  const goods = fit.goods.map((g) => ({ ...g, left: g.left + shift(g.left, g.w) }));
+  const cats = fit.cats.map((p, i) => {
+    const spot = fit.spot.get(i);
+    if (!spot) return { ...p, left: p.left + shift(p.left, p.size) };
+    const center = p.left + p.size / 2;
+    const under = fit.goods.filter((g) => g.foot === spot.goodFoot).sort((a, b) => Math.abs(a.left + a.w / 2 - center) - Math.abs(b.left + b.w / 2 - center))[0];
+    return { ...p, left: p.left + (under ? shift(under.left, under.w) : shift(p.left, p.size)) };
+  });
+  return { ...fit, goods, cats };
+}

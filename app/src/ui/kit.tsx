@@ -10,7 +10,7 @@ import { SfxId } from '../data/audioAssets';
 import { playSfx } from '../services/audio';
 import { hapticTap } from '../services/haptics';
 import { C, T } from './base';
-import { BADGE_CLEAN } from './careArt';
+import { AwaySign, BADGE_CLEAN } from './careArt';
 import { Pic, Slice } from './Slice';
 import { TourAnchor } from './TourAnchor';
 import { UI } from './uiAssets';
@@ -292,7 +292,6 @@ const k = StyleSheet.create({
   navCount: { position: 'absolute', right: 0, top: 0, width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
   navCountText: { position: 'absolute', lineHeight: 14, textAlign: 'center' },
   navLabel: { marginTop: 1 },
-  awayPill: { height: 24, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   gearFallback: { height: 36, minWidth: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   bellBadge: { position: 'absolute', right: 2, top: 2 },
 });
@@ -300,12 +299,6 @@ const k = StyleSheet.create({
 // 部屋の掃除の目印（マンションの窓に重ねる）：お出かけ中なら札、汚れが溜まっていれば赤い点。何もなければ出さない
 export function MessMark({ room, size = 20 }: { room: number; size?: number }) {
   const { state } = useGame();
-  if (isAway(state.mess, room)) {
-    return (
-      <Slice name="panel/pill-info" style={k.awayPill}>
-        <T w="x" size={11}>おでかけ中</T>
-      </Slice>
-    );
-  }
+  if (isAway(state.mess, room)) return <AwaySign width={size * 3.2} />;
   return needsClean(state.mess, room) ? <Image source={BADGE_CLEAN} style={{ width: size, height: size }} /> : null;
 }
