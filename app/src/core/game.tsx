@@ -20,6 +20,7 @@ import { ROOM_SIZE, placeCat, roomsOf as roomsFrom, Slots } from './rooms';
 import { Pets, addBond, addPet, setPetName, unnamedQueue, upgradePets } from './pets';
 import { GOODS_BY_ID, GOODS_PER_ROOM, ROW_CAP, isGoodsId } from '../data/goods';
 import { isBgKey } from '../data/homeBg';
+import { NyaanDay, NyaanSource, STREAK_DAYS, earnNyaan as earnNyaanIn, earnSteps, emptyNyaan, spendNyaan as spendNyaanIn } from './nyaan';
 import { accountChangeBlocked, applySpend, runSpend, serializedWriter, spendBlocked, exclusiveAccountChange, withPaid } from './spending';
 
 // アプリ更新で猫が増えたかの判定に使う（増えた最初の日に「しんいりモビー」が来る）
@@ -84,6 +85,8 @@ export type GameState = {
   pendingSpend?: PendingSpend; // 買った分を引く途中の操作（終わると消える。クラウドには預けない）
   spendSalt: string; // 買った分を使う操作の番号に混ぜる、この記録だけの値（記録を消すと変わる。クラウドから戻すと同じ）
   paid: PaidWallet; // 買った分の残高の写し（正しい値はサーバー。表示と、使う前の確認に使う。クラウドには預けない）
+  nyaan: number; // 無料通貨ニヤーンの残高（core/nyaan.ts）。有料の券（tickets / paid）とは別。クラウドに預ける
+  nyaanDay: NyaanDay; // 今日のニヤーンの獲得記録（元ごとの日次上限の管理。日が変わると捨てる）
   clockSkewMs: number; // 端末の時計とサーバーの時計の差（端末の時刻を進めて先の日の猫に会えないよう、サーバーの時刻で日を決める。クラウドには預けない）
 };
 
@@ -121,7 +124,7 @@ export function drawStarters(avoid: string[] = []): string[] {
   }
   return out;
 }
-const STREAK_GIFT_DAYS = 7;
+const STREAK_GIFT_DAYS = STREAK_DAYS;
 
 const KEY = 'mobby-cat/state/v1';
 const BACKUP_KEY = 'mobby-cat/state/v1.corrupt'; // 読み込めなかった記録の退避先
@@ -166,6 +169,7 @@ function initial(now: Date): GameState {
     inboxRead: 0,
     spendSalt: newSalt(),
     paid: { tickets: 0, buildings: 0 },
+    ...emptyNyaan(),
     clockSkewMs: 0,
   };
 }
@@ -257,6 +261,12 @@ type Ctx = {
   /** まだ名前を聞いていない猫の uid（迎えた順） */
   namingQueue: string[];
   pet: () => void;
+  /** ニヤーンを稼ぐ（日次上限つき。時刻はサーバー補正の時計）。増えた量を返す。掃除・ごはん・遊びは、後続でここに足す */
+  earnNyaan: (source: NyaanSource, amount?: number) => number;
+  /** ニヤーンを使う。足りなければ何も減らさず false */
+  spendNyaan: (amount: number) => boolean;
+  /** 直近に増えたニヤーン（獲得の演出用。保存しない。id が変わるたびに演出する） */
+  nyaanGain: { id: number; n: number } | null;
   countPhoto: () => void;
   markInboxRead: () => void;
   /** サーバーの答え：加入中か、いまの期間がいつ終わるか（ms。分からなければ undefined） */
@@ -306,6 +316,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   // eslint-disable-next-line react-hooks/refs -- 非同期の途中で最新の値を読むための写し。描画のたびに必ず更新する
   stateRef.current = state;
   const launchSampleCapture = useRef<Promise<void>>(Promise.resolve());
+  const quiet = useRef(false); // 次の残高の変化を演出しない（クラウドから戻した・初期化したとき）
 
   const writeState = useMemo(() => serializedWriter((s: GameState) => AsyncStorage.setItem(KEY, JSON.stringify(s))), []);
 
@@ -397,6 +408,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         next = notify({ ...next, tickets: next.tickets + 1 }, calendarDay, `${streak}日続けて会いに来てくれたお礼に、お迎え券を1枚どうぞ`);
       }
       if (gap >= 3) next = notify(next, calendarDay, `${gap}日ぶりですね。猫たちが待っていました`);
+      // ニヤーン：毎日初めて開いた分と、連続起動 STREAK_DAYS 日ごとの分
+      next = earnNyaanIn(next, 'open', undefined, calendarDay).next;
+      if (streak % STREAK_DAYS === 0) next = earnNyaanIn(next, 'streak', undefined, calendarDay).next;
       return next;
     });
     let alive = true;
@@ -405,6 +419,31 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       alive = false;
     };
   }, [ready, calendarDay, todayKey, hour]);
+
+  // ニヤーン：今日の歩数（暦日の0時から今まで）1,000歩ごと。起動したときと、アプリに戻ってきたときに受け取る（新しい許可は要らない）
+  useEffect(() => {
+    if (!ready) return;
+    const collect = () => {
+      const at = clockNow(stateRef.current);
+      void readLaunchSteps(at).then((steps) => {
+        if (steps !== null) setState((s) => earnSteps(s, steps, fmtDay(at)).next);
+      });
+    };
+    collect();
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') collect(); });
+    return () => sub.remove();
+  }, [ready]);
+
+  // 増えたニヤーンの演出用（保存しない）。クラウドから戻した・初期化した変化は演出しない
+  const [nyaanGain, setNyaanGain] = useState<{ id: number; n: number } | null>(null);
+  const lastNyaan = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const prev = lastNyaan.current;
+    lastNyaan.current = state.nyaan;
+    if (prev !== null && state.nyaan > prev && !quiet.current) setNyaanGain((g) => ({ id: (g?.id ?? 0) + 1, n: state.nyaan - prev }));
+    quiet.current = false;
+  }, [ready, state.nyaan]);
 
   // 通知をオンにしている記録なのに、この端末で予約が無いとき（機種変更で戻したあとなど）は、予約し直す
   useEffect(() => {
@@ -524,7 +563,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setState((s) => {
       const r = s.days[day];
       if (!r || r.freePick || !r.candidates.includes(id)) return s;
-      const next = addCat(s, id, day, r.reasons[id] ?? '');
+      const added = addCat(s, id, day, r.reasons[id] ?? '');
+      // 出会いの日の猫を迎えた分のニヤーン（日次上限は、サーバー補正した暦日で数える）
+      const next = earnNyaanIn(added, 'meet', undefined, fmtDay(clockNow(s))).next;
       return { ...next, days: { ...next.days, [day]: { ...r, freePick: id } } };
     });
   }, []);
@@ -602,6 +643,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const s = stateRef.current;
     const next = { ...normalizeSaved(saved), debugOffsetDays: s.debugOffsetDays, paid: s.paid, birthday: s.birthday, totalSteps: s.totalSteps, obs: s.obs, clockSkewMs: s.clockSkewMs, pendingSpend: s.pendingSpend };
     stateRef.current = next;
+    quiet.current = true;
     setState(next);
     return true;
   }, [canReplace]);
@@ -673,7 +715,19 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const namingQueue = useMemo(() => unnamedQueue(state.pets), [state.pets]);
   const finishTutorial = useCallback(() => setState((s) => (s.tutorialDone ? s : { ...s, tutorialDone: true })), []);
   const markInboxRead = useCallback(() => setState((s) => (s.inboxRead === s.inbox.length ? s : { ...s, inboxRead: s.inbox.length })), []);
-  const pet = useCallback(() => setState((s) => ({ ...s, petCount: s.petCount + 1 })), []);
+  const pet = useCallback(() => setState((s) => ({ ...earnNyaanIn(s, 'pet', undefined, fmtDay(clockNow(s))).next, petCount: s.petCount + 1 })), []);
+  const earnNyaan = useCallback((source: NyaanSource, amount?: number) => {
+    const { next, gained } = earnNyaanIn(stateRef.current, source, amount, fmtDay(clockNow(stateRef.current)));
+    if (gained) { stateRef.current = next; setState(next); }
+    return gained;
+  }, []);
+  const spendNyaan = useCallback((amount: number) => {
+    const next = spendNyaanIn(stateRef.current, amount);
+    if (!next) return false;
+    stateRef.current = next;
+    setState(next);
+    return true;
+  }, []);
   const countPhoto = useCallback(() => setState((s) => ({ ...s, photoCount: (s.photoCount ?? 0) + 1 })), []);
   const shiftDays = useCallback((n: number) => setState((s) => ({ ...s, debugOffsetDays: s.debugOffsetDays + n })), []);
   // 開発用: 全猫を図鑑に開放する
@@ -703,6 +757,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (!canReplace()) { notice('操作を確認しています', '使ったアイテムの確認が終わってから、もう一度お試しください。'); return false; }
     const next = { ...initial(new Date()), clockSkewMs: stateRef.current.clockSkewMs };
     stateRef.current = next;
+    quiet.current = true;
     setState(next);
     return true;
   }, [canReplace]);
@@ -713,6 +768,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const value: Ctx = {
     ready, state, now, todayKey, availableDays,
+    earnNyaan, spendNyaan, nyaanGain,
     pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, nameCat, addBondTo, namingQueue, pet, countPhoto, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
     corruptBackup, discardBackup, saveBlocked, saveFailed,
   };

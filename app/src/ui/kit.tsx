@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { shownRarity } from '../core/recipes';
-import { Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { Animated, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CatDef } from '../data/catalog';
 import { ticketsOf, useGame } from '../core/game';
+import { fmtNyaan } from '../core/nyaan';
 import { SfxId } from '../data/audioAssets';
 import { playSfx } from '../services/audio';
 import { hapticTap } from '../services/haptics';
@@ -84,6 +85,34 @@ export function InfoPill({ icon, label, value, onPress, style }: { icon: string;
   );
 }
 
+// ニヤーンのアイコン。Codex が本物の絵（docs/codex/CARE_UI_ASSETS_PROMPT.md）を作るまでは、肉球で代用する。差し替えはここだけ
+const NYAAN_ICON = UI['icon/nyaan'] ? 'icon/nyaan' : 'icon/ticket-paw';
+
+// ニヤーンの残高。増えたら数字の上に「+N」が浮かんで消える
+export function NyaanPill() {
+  const { state, nyaanGain } = useGame();
+  const [rise] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!nyaanGain) return;
+    rise.setValue(0);
+    Animated.timing(rise, { toValue: 1, duration: 1400, useNativeDriver: true }).start();
+  }, [nyaanGain, rise]);
+  return (
+    <View accessible accessibilityLabel={`所持 ${fmtNyaan(state.nyaan)}`}>
+      <Slice name="panel/pill-currency" style={k.currency}>
+        <Icon name={NYAAN_ICON} size={20} />
+        <T w="x" size={14} style={{ marginLeft: 3 }} numberOfLines={1}>{state.nyaan.toLocaleString('en-US')}</T>
+        <T w="m" size={10} color={C.sub} style={{ marginLeft: 3 }}>ニヤーン</T>
+      </Slice>
+      {nyaanGain && (
+        <Animated.View pointerEvents="none" style={[k.gain, { opacity: rise.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [6, -10] }) }] }]}>
+          <T w="x" size={13} color={C.accent}>{`+${nyaanGain.n}`}</T>
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
 // 左に所持品、右にベルと設定。いまの画面は下のタブで分かるので、ロゴや画面の名前は出さない
 export function Header({ onShop, onBell, onSettings }: { onShop: () => void; onBell: () => void; onSettings: () => void }) {
   const { state } = useGame();
@@ -102,6 +131,7 @@ export function Header({ onShop, onBell, onSettings }: { onShop: () => void; onB
           </Slice>
         </Tap>
       </TourAnchor>
+      <View style={{ marginLeft: 6 }}><NyaanPill /></View>
       <View style={{ flex: 1 }} />
       <TourAnchor id="header-bell">
         <Tap onPress={onBell} accessibilityLabel="お知らせ">
@@ -239,6 +269,7 @@ const k = StyleSheet.create({
   pill: { height: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 20 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 6, paddingBottom: 6 },
   currency: { height: 40, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22 },
+  gain: { position: 'absolute', right: 10, top: -4 },
   badge: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   card: { padding: 14 },
   tabbar: { flexDirection: 'row', paddingTop: 10, paddingHorizontal: 10 },

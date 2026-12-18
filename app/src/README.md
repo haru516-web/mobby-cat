@@ -19,6 +19,7 @@
 | お知らせ・出会い履歴・これから会える猫 | `features/notice/NoticeScreen.tsx` | 予告の計算 `core/conditions.ts`（`upcoming`） |
 | ホームに出す猫を選ぶ（部屋ごとに、1〜8番の場所） | `features/home/HomeSelect.tsx` | `core/rooms.ts`（部屋の並びは猫1匹ずつの uid）、`core/game.tsx`（`homeRoomsOf`、`placeHomeCat`） |
 | 迎えた猫を1匹ずつ持つ（名前・なかよし度）。名前ポップは仮の画面 | `features/naming/NameCatPopup.tsx` | `core/pets.ts`（`addPet`、`upgradePets`＝旧い記録の移行）、`core/game.tsx`（`pets`、`nameCat`、`addBondTo`、`namingQueue`） |
+| ゲーム内通貨ニヤーン（貯まる元と日次上限の定数はここ。残高はホーム上部の小さな表示） | `ui/kit.tsx`（`NyaanPill`、アイコンの差し替えは `NYAAN_ICON`） | `core/nyaan.ts`（`NYAAN_RULES`、`earnNyaan`、`spendNyaan`）、`core/game.tsx`（`nyaan`、`nyaanDay`、`earnNyaan`、`spendNyaan`） |
 | 部屋を切り替える（マンションの画面） | `features/home/MansionScreen.tsx`（下のボタン「マンション」） | `core/rooms.ts`、`core/homeBg.ts`（部屋ごとの背景） |
 | 起動時のタイトル（猫が降ってきて、タップで始まる） | `features/opening/OpeningScreen.tsx` | `App.tsx`（`opened`） |
 | ログイン記録（月のカレンダー。ホーム右上のボタンから） | `features/login/LoginRecordScreen.tsx` | `core/game.tsx`（`loginDays`） |

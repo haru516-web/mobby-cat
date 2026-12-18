@@ -2,6 +2,7 @@ import { CATS } from '../data/catalog';
 import { isBgKey } from '../data/homeBg';
 import { GOODS_PER_ROOM, isGoodsId } from '../data/goods';
 import type { DayRecord, GameState, Notice, Owned } from './game';
+import { NYAAN_MAX } from './nyaan';
 import { BOND_MAX, cleanName, type Pet, type Pets } from './pets';
 
 /*
@@ -123,6 +124,9 @@ const FIELDS: { [K in keyof GameState]?: Checker } = {
   pendingSpend: (v) => (isObj(v) && v.kind === 'extra' && isStr(v.day) && strList(v.ids) && isStr(v.id) && v.currency === 'tickets' && isCount(v.fromPaid) && isCount(v.fromFree) ? { kind: v.kind, day: v.day, ids: v.ids, id: v.id, currency: v.currency, fromPaid: v.fromPaid, fromFree: v.fromFree, ...(v.record !== undefined && day(v.record) ? { record: day(v.record)! } : {}), ...(v.applied === true ? { applied: true } : {}) } : undefined),
   spendSalt: (v) => (isStr(v) && v.length > 0 ? v : undefined),
   paid: (v) => (isObj(v) && isCount(v.tickets) ? { tickets: v.tickets, buildings: isCount(v.buildings) ? v.buildings : 0, ...(isObj(v.items) ? { items: Object.fromEntries(Object.entries(v.items).filter(([id, n]) => (isGoodsId(id) || isBgKey(id)) && isCount(n) && n > 0)) as Record<string, number> } : {}) } : undefined),
+  // ニヤーン：残高と、今日の獲得記録。項目が無い旧い記録は 0（読み込みの側が初期値で埋める）
+  nyaan: (v) => (isCount(v) ? Math.min(v, NYAAN_MAX) : undefined),
+  nyaanDay: (v) => (isObj(v) && isStr(v.day) && isObj(v.earned) && Object.values(v.earned).every(isCount) ? { day: v.day, earned: v.earned as Record<string, number> } : undefined),
   clockSkewMs: (v) => (isNum(v) ? v : undefined),
 };
 
