@@ -272,7 +272,7 @@ type Ctx = {
   /** まだ名前を聞いていない猫の uid（迎えた順） */
   namingQueue: string[];
   pet: () => void;
-  /** 汚れを1個そうじする（ニヤーン・なかよし度つき）。消した汚れを返す（無ければ null）。上限の部屋は、猫がすぐ帰ってくる */
+  /** 汚れを1個そうじする（ニヤーン・なかよし度つき）。消した汚れを返す（無ければ null）。出ていった猫は、掃除した数に応じて帰ってくる */
   cleanMess: (room: number, itemId: number) => MessItem | null;
   /** お世話アイテムをニヤーンで1つ買う。足りなければ何も減らさず false */
   buyCareItem: (id: string) => boolean;

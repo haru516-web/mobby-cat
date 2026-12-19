@@ -13,7 +13,7 @@ import { fitHome, spreadFit } from '../../ui/homeFit';
 import { fmtDay } from '../../core/dates';
 import { careItem, type CareItemId } from '../../core/items';
 import { homeRoomsOf, useGame } from '../../core/game';
-import { MESS_NEEDS_CLEAN, MessItem, isAway, messOf } from '../../core/care';
+import { MESS_NEEDS_CLEAN, MessItem, atHome, cleansToReturn, isAway, messOf, returned } from '../../core/care';
 import { NYAAN_RULES } from '../../core/nyaan';
 import { BOND_MAX, bondRoom, petLabel, unlocked } from '../../core/pets';
 import { AwaySign, CleanFx, MessPic } from '../../ui/careArt';
@@ -23,7 +23,7 @@ import Follower from './Follower';
 import RoomBug, { BUG_SIZE } from './RoomBug';
 import CareFan from './CareFan';
 import { useChromeHidden, useTuck } from '../../ui/chrome';
-import { BrushFx, EarFx, HeartsFx, TeaserFx, TrimFx, type CatBox } from './CareFx';
+import { BrushFx, EAT_MS, EatFx, EarFx, HeartsFx, TeaserFx, TrimFx, type CatBox } from './CareFx';
 import { hasBug } from '../../core/bugs';
 import { playSfx } from '../../services/audio';
 import { hapticLight, hapticTap } from '../../services/haptics';
@@ -153,9 +153,11 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   // 画面を開くたびに、猫の並びを入れ替える（ホームを離れて戻ると、場所が変わる）
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const roomUids = useMemo(() => shuffled(rooms[room], seed), [rooms, room, seed]);
-  // 汚れが上限に達した部屋は、猫が「お出かけ中」（部屋に出ない・なでられない）。掃除するとすぐ帰ってくる
+  // 汚れが上限に達した部屋は、猫が「お出かけ中」（部屋に出ない・なでられない）。何個か掃除すると、1匹ずつ帰ってくる
   const away = isAway(state.mess, room);
-  const roomSlots = useMemo(() => roomUids.map((uid) => (!away && uid ? state.pets[uid]?.catId ?? null : null)), [roomUids, state.pets, away]);
+  const back = returned(state.mess, room);
+  const recovering = back !== Infinity; // 出ていった子が、まだそろっていない
+  const roomSlots = useMemo(() => atHome(state.mess, room, roomUids).map((uid) => (uid ? state.pets[uid]?.catId ?? null : null)), [roomUids, state.pets, back, room]); // eslint-disable-line react-hooks/exhaustive-deps
   const mess = messOf(state.mess, room);
   // うんちがたまった部屋を開いたときは、それらしい音を鳴らす（掃除の途中で鳴り直さないよう、部屋を開いたときだけ）
   useEffect(() => {
@@ -223,6 +225,27 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   useEffect(() => () => clearTimeout(settle.current), []);
   useEffect(() => { setViewShift(0); }, [room, bg.id, range]); // eslint-disable-line react-hooks/set-state-in-effect -- 部屋が変わると、まん中の構図に戻る
   const bug = hasBug(state.bugs, room);
+  // 虫がいる間（歩き回る虫も、汚れにまじった虫も）は、猫が怒りがちになる
+  const bugOut = bug || mess.some((it) => it.kind === 'bug');
+  const angryKind = (id: string) => (['angry', 'hiss'] as const).find((k) => !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k]);
+  const angry = useRef(() => {});
+  useEffect(() => {
+    angry.current = () => {
+      const can = roomSlots.flatMap((id, i) => {
+        const kind = id ? angryKind(id) : undefined;
+        // グッズの上の子は、そこで出せる動きのときだけ
+        return kind && (!placed[i].acts || placed[i].acts!.includes(kind)) && !roll.active.get(slotKey(id!, i))?.kind.match(/angry|hiss/) ? [{ key: slotKey(id!, i), kind }] : [];
+      });
+      const one = can[Math.floor(Math.random() * can.length)];
+      if (one) roll.force(one.key, [one.kind]);
+    };
+  });
+  useEffect(() => {
+    if (!bugOut) return;
+    const first = setTimeout(() => angry.current(), 600);
+    const t = setInterval(() => angry.current(), 1800);
+    return () => { clearTimeout(first); clearInterval(t); };
+  }, [bugOut, room]);
   const [bugAt, setBugAt] = useState({ x: width / 2, y: 0 });
   useEffect(() => {
     if (!bug) return;
@@ -258,7 +281,8 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
     ...goodsLay.goods.map((g) => ({ l: Math.round(g.left), r: Math.round(g.left + g.w), t: Math.round(g.top), b: Math.round(g.foot), weight: 1 })),
   ];
   // 場所は覚えておく（1個掃除しても、ほかの汚れは動かない）。猫やグッズの置き方が変わったら、置き直す
-  const spotKey = `${room}:${worldW}:${Math.round(roomH)}:${obstacles.map((o) => `${o.l},${o.t},${o.r},${o.b}`).join(';')}`;
+  // 猫が1匹ずつ帰ってくる間は、汚れを置き直さない（掃除のたびに、残りの汚れが動かないように）
+  const spotKey = `${room}:${worldW}:${Math.round(roomH)}:${recovering ? 'recovering' : obstacles.map((o) => `${o.l},${o.t},${o.r},${o.b}`).join(';')}`;
   const messIds = mess.map((it) => it.id).join(',');
   const [spots, setSpots] = useState<{ key: string; ids: string; at: Record<number, Spot> }>({ key: '', ids: '', at: {} });
   if (spots.key !== spotKey || spots.ids !== messIds) {
@@ -274,7 +298,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   useEffect(() => { setCoverPan(panAt.current); }, [cover?.run]); // eslint-disable-line react-hooks/set-state-in-effect
   const hidden = useChromeHidden(); // ホームのボタンとカードを画面の外へしまっているか
   const tuck = useTuck(hidden);
-  const [careFx, setCareFx] = useState<{ key: number; kind: 'brush' | 'teaser' | 'trim' | 'ear' | 'hearts'; box: CatBox }[]>([]);
+  const [careFx, setCareFx] = useState<{ key: number; kind: 'brush' | 'teaser' | 'trim' | 'ear' | 'hearts' | 'food-bonito' | 'food-fish' | 'food-tuna'; box: CatBox }[]>([]);
   const feeding = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [jump, setJump] = useState({ slot: -1, key: 0 }); // お世話のあとに跳ねる子
   useEffect(() => () => feeding.current.forEach(clearTimeout), []);
@@ -307,7 +331,9 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
       // どのアイテムも「♡ が出て、ぴょんと跳ねる」。順番はアイテムで違う
       // ごはん以外は、道具が猫の上で動く
       const tool = ({ 'tool-brush': 'brush', 'tool-nail-clipper': 'trim', 'tool-ear-care': 'ear', 'toy-teaser': 'teaser' } as const)[itemId as 'tool-brush'];
-      if (tool) setCareFx((v) => [...v, { key: Date.now(), kind: tool, box }]);
+      const food = itemId === 'food-bonito' || itemId === 'food-fish' || itemId === 'food-tuna' ? itemId : null;
+      const show = tool ?? food;
+      if (show) setCareFx((v) => [...v, { key: Date.now(), kind: show, box }]);
       const hearts = () => { setCareFx((v) => [...v, { key: Date.now(), kind: 'hearts', box }]); say(text); };
       const hopNow = () => setJump({ slot: hit.i, key: Date.now() });
       const later = (ms: number, run: () => void) => feeding.current.push(setTimeout(run, ms));
@@ -322,12 +348,11 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         // 爪切り・猫じゃらし：怒る → ごろごろを始めたところで ♡ とコメント → 終わったら跳ねる
         perform(200, ['angry'], () => { hearts(); perform(0, ['roll'], hopNow); });
       } else {
-        // 道具のあるものは、動いている途中で ♡ とコメント、終わってから跳ねる
-        if (tool) later(1000, hearts);
-        else hearts();
-        later(tool ? 2400 : 1000, hopNow);
-        // ごはんは、跳ねたあとに、いないいないばあ → ごろごろ
-        if (itemId.startsWith('food-')) perform(1700, ['peekaboo', 'roll']);
+        // 道具やごはんが動いている途中で ♡ とコメント、終わってから跳ねる
+        later(food ? 1500 : 1000, hearts);
+        later(food ? EAT_MS : 2400, hopNow);
+        // ごはんは、食べ終わって跳ねたあとに、いないいないばあ → ごろごろ
+        if (food) perform(EAT_MS + 700, ['peekaboo', 'roll']);
       }
     } else say(full);
   };
@@ -365,7 +390,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           <View style={[s.empty, away && s.emptyAway]} pointerEvents="none">
             {away && <AwaySign width={180} />}
             <T w="b" size={14} style={{ textAlign: 'center' }}>
-              {away ? 'お部屋をそうじすると、帰ってくるよ' : Object.keys(state.pets).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
+              {away ? `あと${cleansToReturn(state.mess, room)}個そうじすると、1匹帰ってくるよ` : Object.keys(state.pets).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
             </T>
           </View>
         )}
@@ -401,7 +426,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           return (
             <View key={slotKey(id, i)} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: z }}>
               <Follower id={id} size={pl.size} to={offsetOf(i)} delay={bug ? i * 120 : i * 220}>
-              <RoomCat id={id} petName={state.pets[roomUids[i] ?? '']?.name ?? ''} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} jump={jump.slot === i ? jump.key : 0} onPet={pet} onReact={() => { if (!spot) roll.play(slotKey(id, i), tapReaction(id, (k) => !(lockedActs(i) as readonly string[]).includes(k) && !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
+              <RoomCat id={id} petName={state.pets[roomUids[i] ?? '']?.name ?? ''} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} jump={jump.slot === i ? jump.key : 0} onPet={pet} onReact={() => { if (!spot) roll.play(slotKey(id, i), (bugOut && angryKind(id)) || tapReaction(id, (k) => !(lockedActs(i) as readonly string[]).includes(k) && !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
               </Follower>
             </View>
           );
@@ -428,10 +453,12 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             </Tap>
           );
         })}
-        {bug && <RoomBug key={room} x={bugAt.x} y={bugAt.y} z={MESS_Z + 9000} onPress={() => { if (squashBug(room)) { playSfx('sfx_clean'); hapticTap(); } }} />}
+        {bug && <RoomBug key={room} since={state.bugs[String(room)]!.since!} x={bugAt.x} y={bugAt.y} z={MESS_Z + 9000} onPress={() => { if (squashBug(room)) { playSfx('sfx_clean'); hapticTap(); } }} />}
         {careFx.map((fx) => {
+          const done = () => setCareFx((list) => list.filter((x) => x.key !== fx.key));
+          if (fx.kind === 'food-bonito' || fx.kind === 'food-fish' || fx.kind === 'food-tuna') return <EatFx key={fx.key} food={fx.kind} box={fx.box} z={99300} onDone={done} />;
           const Fx = { brush: BrushFx, teaser: TeaserFx, trim: TrimFx, ear: EarFx, hearts: HeartsFx }[fx.kind];
-          return <Fx key={fx.key} box={fx.box} z={99400} onDone={() => setCareFx((list) => list.filter((x) => x.key !== fx.key))} />;
+          return <Fx key={fx.key} box={fx.box} z={99400} onDone={done} />;
         })}
         {vanishing.map((v) => <CleanFx key={v.key} kind={v.item.kind} variant={v.item.id} size={v.size} left={v.left} top={v.top} onDone={() => setVanishing((list) => list.filter((x) => x.key !== v.key))} />)}
         {said && (
@@ -494,7 +521,7 @@ const SIDE_BOTTOM = 8 + SIDE_BTN * 2 + 12 + 8; // 2つのボタンの下端（�
 
 const s = StyleSheet.create({
   empty: { position: 'absolute', left: 0, right: 0, top: '40%', alignItems: 'center' },
-  emptyAway: { top: '12%' }, // 床の汚れと重ならないように、壁の側に出す
+  emptyAway: { zIndex: 99700, top: '12%' }, // 床の汚れと重ならないように、壁の側に出す
   bubble: { position: 'absolute', top: -40, width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
   bubbleFixed: { width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
   heart: { position: 'absolute', top: 0 },

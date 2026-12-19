@@ -10,7 +10,7 @@ import { PRODUCTS } from '../../services/account/products';
 import { MANSION as M, windowBgOf } from '../../data/mansionArt';
 import { ScreenProps } from '../../navigation';
 import { C, CatImage, T } from '../../ui/base';
-import { isAway } from '../../core/care';
+import { atHome, isAway } from '../../core/care';
 import CatRoster from './CatRoster';
 import { visitForCare } from '../../ui/chrome';
 import RoomList from './RoomList';
@@ -159,7 +159,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
       );
     }
     const away = isAway(state.mess, i); // お出かけ中：猫は窓から消える
-    const members = away ? [] : rooms[i].flatMap((uid) => (uid && state.pets[uid] ? [state.pets[uid].catId] : []));
+    const members = atHome(state.mess, i, rooms[i]).flatMap((uid) => (uid && state.pets[uid] ? [state.pets[uid].catId] : []));
     const here = i === current;
     const inset = M.frame.inset;
     // 住んでいる子は全員見せる。多いときは2列

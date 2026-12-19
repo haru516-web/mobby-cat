@@ -71,7 +71,7 @@ function mess(v: unknown): MessMap | undefined {
     }
     const kept = items.slice(0, MESS_CAP);
     const seq = Math.max(isCount(r.seq) ? r.seq : 0, ...kept.map((it) => it.id));
-    const one: RoomMess = { items: kept, lastTick: r.lastTick, seq, ...(r.idle === true ? { idle: true } : {}) };
+    const one: RoomMess = { items: kept, lastTick: r.lastTick, seq, ...(r.idle === true ? { idle: true } : {}), ...(isCount(r.back) ? { back: r.back } : {}) };
     out[room] = one;
   }
   return out;

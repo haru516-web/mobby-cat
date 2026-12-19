@@ -4,22 +4,25 @@
  * 「前に数えた時刻（lastTick）からの経過時間 × 部屋の猫の数」から、起動時と画面表示中の一定間隔に、まとめて追加する。
  * 時刻は呼び出し側がサーバー補正した時計（clockNow）で渡す。端末の時計を戻しても増えない。
  * 位置・種類は「部屋の番号＋連番」「した猫の uid＋連番」から決まる乱数（同じ状態なら同じ場所に見える）。
- * 汚れが上限に達した部屋の猫は「お出かけ中」（部屋に出ない）。掃除するとすぐ帰ってくる。猫も、図鑑も、なかよし度も、減らない。
+ * 汚れが上限に達した部屋の猫は「お出かけ中」（部屋に出ない）。何個か掃除すると1匹帰ってきて、そこから1個掃除するごとに1匹ずつ帰ってくる。
+ * 猫も、図鑑も、なかよし度も、減らない。放置して汚れが多い部屋には、虫もまじる。
  * 発生ペース・上限・通知の条件は、ここの定数だけで調整する。
  */
 import { earnNyaan, type NyaanSource } from './nyaan';
 import { addBond, type Pets } from './pets';
+import { ROOM_SIZE } from './rooms';
 
-export type MessKind = 'dust' | 'poop' | 'fur'; // ほこり・うんち・毛玉
-export const MESS_KINDS: readonly MessKind[] = ['dust', 'poop', 'fur'];
+export type MessKind = 'dust' | 'poop' | 'fur' | 'bug'; // ほこり・うんち・毛玉・虫
+export const MESS_KINDS: readonly MessKind[] = ['dust', 'poop', 'fur', 'bug'];
 
 /** 汚れ1個。x・y は床の上の位置（0〜1。y は奥が 0、手前が 1）。uid は、した猫（うんちは、タップで名前を言う） */
 export type MessItem = { id: number; kind: MessKind; x: number; y: number; uid: string };
 /**
  * 1部屋ぶん。lastTick：数え始めの時刻（ms）。seq：これまでに出した汚れの連番（掃除しても戻らない。同じ場所に同じ汚れが出続けないため）。
+ * back：猫が出ていってから掃除した数（全員いるときは無い）。
  * idle：数えるのを止めている（猫がいない・上限に達している）。止めている間は lastTick を書き換えない（保存の無駄な更新を避ける）
  */
-export type RoomMess = { items: MessItem[]; lastTick: number; seq: number; idle?: boolean };
+export type RoomMess = { items: MessItem[]; lastTick: number; seq: number; idle?: boolean; back?: number };
 export type MessMap = Record<string, RoomMess>; // 部屋の番号（0 = 101号室）→
 
 // ---- 調整する定数（ここだけ） ----
@@ -28,7 +31,12 @@ export const HOUR_MS = 3_600_000;
 /** 猫1匹が汚れを1個出すまでの時間。4〜6時間に1個の真ん中（猫が増えると、この時間を匹数で割る） */
 export const MESS_MS_PER_CAT = 12 * HOUR_MS;
 /** 汚れの種類の割合（合計1）。うんちは、およそ2回に1回 */
-export const MESS_WEIGHTS: Record<MessKind, number> = { poop: 0.5, dust: 0.3, fur: 0.2 };
+export const MESS_WEIGHTS: Record<MessKind, number> = { poop: 0.5, dust: 0.3, fur: 0.2, bug: 0 }; // 虫は、下の「放置」の決まりで出る
+/** 汚れがこの数以上ある部屋（放置した部屋）では、次の汚れが MESS_BUG_CHANCE の割合で虫になる */
+export const MESS_BUG_FROM = 5;
+export const MESS_BUG_CHANCE = 0.4;
+/** 出ていった猫は、この数だけ掃除すると1匹目が帰り、そこから1個ごとに1匹ずつ帰る */
+export const MESS_RETURN_FIRST = 4;
 /** 掃除1個ごとのなかよし度（段階は core/pets.ts の BOND_STEPS） */
 export const CLEAN_BOND = 1;
 /** 掃除ニヤーンの元（量と日次上限は core/nyaan.ts の NYAAN_RULES.clean） */
@@ -85,17 +93,21 @@ export function advanceRoom(room: RoomMess | undefined, roomKey: string, cats: s
     if (r.idle) return room;
     return { ...r, idle: true };
   }
-  if (r.idle) return { items: r.items, seq: r.seq, lastTick: now }; // 数え直しの始まり（止めていた間は数えない）
+  if (r.idle) { const { idle: _idle, ...rest } = r; return { ...rest, lastTick: now }; } // 数え直しの始まり（止めていた間は数えない）
   if (now < r.lastTick) return { ...r, lastTick: now }; // 時計が戻った：増やさず、いまから数え直す
   const per = MESS_MS_PER_CAT / cats.length;
   const n = Math.floor((now - r.lastTick) / per);
   if (n <= 0) return room ?? r;
   const add = Math.min(n, MESS_CAP - r.items.length);
   const items = [...r.items];
-  for (let i = 1; i <= add; i++) items.push(makeItem(roomKey, r.seq + i, cats));
+  for (let i = 1; i <= add; i++) {
+    const it = makeItem(roomKey, r.seq + i, cats);
+    const bug = items.length >= MESS_BUG_FROM && rngOf(`bug:${roomKey}:${it.id}`)() < MESS_BUG_CHANCE;
+    items.push(bug ? { ...it, kind: 'bug' } : it);
+  }
   const full = items.length >= MESS_CAP;
   // 上限に達したら止める（余りの時間は貯めない）。そうでなければ、余りの時間は次に持ち越す
-  return full ? { items, seq: r.seq + add, lastTick: now, idle: true } : { items, seq: r.seq + add, lastTick: r.lastTick + n * per };
+  return full ? { items, seq: r.seq + add, lastTick: now, idle: true, back: 0 } : { ...r, items, seq: r.seq + add, lastTick: r.lastTick + n * per };
 }
 
 /** 全部屋を進める。roomCats[i]：i 番目の部屋の猫の uid。変わらなければ同じ参照 */
@@ -115,8 +127,21 @@ export function advanceMess(mess: MessMap | undefined, roomCats: string[][], now
 
 // ---- 見せ方・数え方 ----
 export const messOf = (mess: MessMap | undefined, room: number): MessItem[] => mess?.[String(room)]?.items ?? [];
-/** お出かけ中（汚れが上限に達している）。部屋の猫は出ない・なでられない。掃除するとすぐ戻る */
-export const isAway = (mess: MessMap | undefined, room: number) => messOf(mess, room).length >= MESS_CAP;
+/** 出ていった猫のうち、何匹帰っているか。全員いる部屋は Infinity */
+export function returned(mess: MessMap | undefined, room: number): number {
+  const r = mess?.[String(room)];
+  const back = r?.back ?? (r && r.items.length >= MESS_CAP ? 0 : undefined);
+  return back === undefined ? Infinity : Math.max(0, back - (MESS_RETURN_FIRST - 1));
+}
+/** 次の1匹が帰ってくるまでの掃除の数 */
+export const cleansToReturn = (mess: MessMap | undefined, room: number) => Math.max(1, MESS_RETURN_FIRST - (mess?.[String(room)]?.back ?? 0));
+/** 部屋にいる猫（置き場所の順は保つ。まだ帰っていない子の場所は null） */
+export function atHome(mess: MessMap | undefined, room: number, uids: (string | null)[]): (string | null)[] {
+  let n = returned(mess, room);
+  return uids.map((uid) => (uid && n-- > 0 ? uid : null));
+}
+/** お出かけ中（まだ1匹も帰っていない） */
+export const isAway = (mess: MessMap | undefined, room: number) => returned(mess, room) === 0;
 export const needsClean = (mess: MessMap | undefined, room: number) => messOf(mess, room).length >= MESS_NEEDS_CLEAN;
 /** 掃除が必要な部屋の数（下のボタンのバッジ） */
 export const roomsNeedingClean = (mess: MessMap | undefined, roomCount: number): number => {
@@ -133,14 +158,18 @@ export const messTotal = (mess: MessMap | undefined, roomCount: number): number 
 type Cleaner = { mess: MessMap; pets: Pets; nyaan: number; nyaanDay: { day: string; earned: Record<string, number> } };
 /**
  * 汚れを1個消す。ニヤーンとなかよし度（した猫に）を足す。無い汚れは何もしない（同じ汚れを2回タップしても二重に稼げない）。
- * 上限から下がったら、その部屋は数え直し（idle を外す）。猫はすぐ帰ってくる
+ * 上限から下がったら、その部屋は数え直し（idle を外す）。出ていった猫は、掃除した数に応じて帰ってくる
  */
 export function cleanItem<S extends Cleaner>(s: S, room: number, itemId: number, day: string): { next: S; item: MessItem | null } {
   const key = String(room);
   const r = s.mess?.[key];
   const item = r?.items.find((it) => it.id === itemId) ?? null;
   if (!r || !item) return { next: s, item: null };
-  const mess = { ...s.mess, [key]: { ...r, items: r.items.filter((it) => it.id !== itemId) } };
+  const { back: was = r.items.length >= MESS_CAP ? 0 : undefined, ...rest } = r;
+  const left = r.items.filter((it) => it.id !== itemId);
+  // 全部きれいにするか、部屋の定員ぶん帰ったら、数えるのをやめる
+  const back = was === undefined || !left.length || was + 1 - (MESS_RETURN_FIRST - 1) >= ROOM_SIZE ? undefined : was + 1;
+  const mess = { ...s.mess, [key]: { ...rest, items: left, ...(back === undefined ? {} : { back }) } };
   const earned = earnNyaan({ ...s, mess }, CLEAN_SOURCE, undefined, day).next;
   const pets = addBond(earned.pets, item.uid, CLEAN_BOND, day);
   return { next: { ...earned, pets }, item };

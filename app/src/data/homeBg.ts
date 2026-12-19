@@ -24,6 +24,9 @@ export const HOME_BGS: HomeBg[] = [
   { id: 'undersea', name: '海の中の部屋', src: require('../../assets/ui/bg/room-home-undersea.webp'), top: 0.41 },
   { id: 'sweets', name: 'お菓子の部屋', src: require('../../assets/ui/bg/room-home-sweets.webp'), top: 0.41 },
   { id: 'flowergarden', name: 'お花のサンルーム', src: require('../../assets/ui/bg/room-home-flowergarden.webp'), top: 0.41 },
+  { id: 'kotatsu', name: 'こたつの雪見部屋', src: require('../../assets/ui/bg/room-home-kotatsu.webp'), top: 0.42 },
+  { id: 'knit', name: '毛糸の部屋', src: require('../../assets/ui/bg/room-home-knit.webp'), top: 0.42 },
+  { id: 'catwindow', name: 'ねこ窓の部屋', src: require('../../assets/ui/bg/room-home-catwindow.webp'), top: 0.42 },
   { id: 'xmas', name: 'クリスマスの座敷', src: require('../../assets/ui/bg/room-home-xmas.webp'), top: 0.43, paid: { yen: '¥100', desc: '雪の庭と、リースやツリーを飾った冬の夜の座敷' } },
   { id: 'newyear', name: 'お正月の座敷', src: require('../../assets/ui/bg/room-home-newyear.webp'), top: 0.43, paid: { yen: '¥100', desc: '朝日と鏡餅、しめ縄を飾った元日の朝の座敷' } },
 ];

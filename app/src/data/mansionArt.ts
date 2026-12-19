@@ -28,6 +28,9 @@ export const WINDOW_BGS: Record<string, number> = {
   golden: require('../../assets/mansion/window-bg-golden.webp'),
   monk: require('../../assets/mansion/window-bg-monk.webp'),
   shrine: require('../../assets/mansion/window-bg-shrine.webp'),
+  kotatsu: require('../../assets/mansion/window-bg-kotatsu.webp'),
+  knit: require('../../assets/mansion/window-bg-knit.webp'),
+  catwindow: require('../../assets/mansion/window-bg-catwindow.webp'),
 };
 // 窓の絵が専用に無い背景は、背景そのものを窓に使う（cover で中央が見える）
 export const windowBgOf = (b: { id: string; src: number }): number => WINDOW_BGS[b.id] ?? b.src;

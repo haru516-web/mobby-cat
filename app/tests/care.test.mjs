@@ -93,7 +93,7 @@ test('cleaning: 15 nyaan per mess and bond to the culprit; a missing item change
   assert.deepEqual(item, target);
   assert.equal(next.nyaan, 15);
   assert.equal(next.pets[target.uid].bond, care.CLEAN_BOND);
-  assert.equal(care.isAway(next.mess, 0), false); // すぐ帰ってくる
+  assert.equal(care.isAway(next.mess, 0), true); // 1個では、まだ帰ってこない
   assert.equal(next.mess[0].items.length, care.MESS_CAP - 1);
   const again = care.cleanItem(next, 0, target.id, '2026-12-18');
   assert.equal(again.item, null);
@@ -156,4 +156,27 @@ test('save shape: an old save without mess is fine; bad parts are dropped; it go
   const back = fromRecord(toRecord(state));
   assert.deepEqual(back.mess, state.mess);
   assert.equal(back.messNotify, false);
+});
+
+test("出ていった猫は、4個そうじすると1匹、そこから1個ごとに1匹ずつ帰ってくる", () => {
+  const uids = ["a", null, "b", "c"];
+  const full = adv(adv(undefined, ["a", "b", "c"], 0), ["a", "b", "c"], P * 100);
+  assert.equal(full.back, 0);
+  let s = { mess: { 0: full }, pets: {}, ...emptyNyaan() };
+  const home = [];
+  for (const it of full.items.slice(0, 6)) {
+    s = care.cleanItem(s, 0, it.id, "2026-12-18").next;
+    home.push(care.atHome(s.mess, 0, uids).filter(Boolean).length);
+  }
+  assert.deepEqual(home, [0, 0, 0, 1, 2, 3]);
+  assert.deepEqual(care.atHome(s.mess, 0, uids), uids);
+  for (const it of full.items.slice(6)) s = care.cleanItem(s, 0, it.id, "2026-12-18").next;
+  assert.equal(s.mess[0].back, undefined);
+});
+
+test("放置した部屋には虫もまじる（汚れが少ないうちは出ない）", () => {
+  const full = adv(adv(undefined, ["a", "b"], 0), ["a", "b"], P * 100);
+  assert.ok(full.items.slice(0, care.MESS_BUG_FROM).every((it) => it.kind !== "bug"));
+  const many = Array.from({ length: 20 }, (_, i) => care.advanceRoom(care.advanceRoom(undefined, String(i), ["a", "b"], 0), String(i), ["a", "b"], P * 100));
+  assert.ok(many.some((r) => r.items.some((it) => it.kind === "bug")));
 });

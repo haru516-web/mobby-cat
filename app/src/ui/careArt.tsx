@@ -9,6 +9,7 @@ export const MESS_ART: Record<MessKind, ImageSourcePropType[]> = {
   poop: [require('../../assets/care/mess-poop-1.webp'), require('../../assets/care/mess-poop-2.webp'), require('../../assets/care/mess-poop-3.webp')],
   dust: [require('../../assets/care/mess-dust-1.webp'), require('../../assets/care/mess-dust-2.webp'), require('../../assets/care/mess-dust-3.webp')],
   fur: [require('../../assets/care/mess-hair-1.webp'), require('../../assets/care/mess-hair-2.webp')],
+  bug: [require('../../assets/care/bug-cockroach.webp'), require('../../assets/care/bug-spider.webp'), require('../../assets/care/bug-mouse.webp')],
 };
 export const BADGE_CLEAN: ImageSourcePropType = require('../../assets/care/badge-clean.webp');
 const VANISH: ImageSourcePropType = require('../../assets/care/mess-vanish.webp'); // 4列×2行・8コマ。中心は各コマの (96, 120)/192
@@ -35,7 +36,8 @@ export function MessPic({ kind, size, variant = 0, style }: { kind: MessKind; si
   const list = MESS_ART[kind];
   return (
     <View pointerEvents="none" style={style}>
-      <Image source={list[Math.abs(variant) % list.length]} style={{ width: size, height: size }} resizeMode="contain" />
+      {/* 虫は、みんな同じほうを向かないように回す */}
+      <Image source={list[Math.abs(variant) % list.length]} style={[{ width: size, height: size }, kind === 'bug' && { transform: [{ rotate: `${((variant * 73) % 120) - 60}deg` }] }]} resizeMode="contain" />
     </View>
   );
 }
