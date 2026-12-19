@@ -274,6 +274,7 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: 
   // 掃除が必要な部屋の数（ホームのボタンにバッジ）
   const cleanRooms = roomsNeedingClean(state.mess, homeRoomsOf(state).length);
   const waiting = availableDays.some((k) => !!state.days[k]?.candidates.length && !state.days[k].freePick);
+  const narrow = useWindowDimensions().width < 390;
   const off = useChromeHidden() && tab === 'home'; // ホームでしまっている間は、ナビも下へ出す
   const tuck = useTuck(off);
   // 独立したボタンが画面下に浮かぶ。選択中は光を敷いて、少し大きく上に出す
@@ -300,7 +301,8 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: 
               )}
             </View>
             {/* 選んでいるタブは、ボタンが光って浮くことで見せる。文字はどれも同じ濃い色（オレンジの床の上でも読めるように） */}
-            <T w="x" size={12} color={C.ink} style={k.navLabel}>{t.label}</T>
+            {/* 幅の狭い端末（iPhone SE など）では、「コレクション」が切れないように一回り小さくする */}
+            <T w="x" size={narrow ? 11 : 12} color={C.ink} numberOfLines={1} style={k.navLabel}>{t.label}</T>
           </Pressable>
         );
       })}

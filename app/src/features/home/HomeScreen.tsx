@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState, useCallback, useRef, ComponentRef } from 'react';
 import { shouldAskReview } from '../../core/reviewPrompt';
 import { askReview } from '../../services/review';
-import { Animated, Easing, StyleSheet, useWindowDimensions, View, NativeScrollEvent, NativeSyntheticEvent, Platform, ScrollView } from 'react-native';
+import { Animated, Easing, StyleSheet, useWindowDimensions, View, Platform, ScrollView } from 'react-native';
 import { useRoomBgs } from '../../core/homeBg';
 import { homeBgOf } from '../../data/homeBg';
 import { extentOf, fitOf, footAct, footRoll, footStill, shapeOf, Foot } from '../../data/catFeet';
@@ -224,6 +224,15 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const [viewShift, setViewShift] = useState(0); // まん中からのスワイプ量
   const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(settle.current), []);
+  // スワイプの位置は panX の変化で受け取る（描画中に ref を触らないように、onScroll には値だけ渡す）
+  useEffect(() => {
+    const sub = panX.addListener(({ value }) => {
+      panAt.current = value;
+      clearTimeout(settle.current);
+      settle.current = setTimeout(() => setViewShift(Math.round(value - range / 2)), 200);
+    });
+    return () => panX.removeListener(sub);
+  }, [panX, range]);
   useEffect(() => { setViewShift(0); }, [room, bg.id, range]); // eslint-disable-line react-hooks/set-state-in-effect -- 部屋が変わると、まん中の構図に戻る
   const bug = hasBug(state.bugs, room);
   // 虫がいる間（歩き回る虫も、汚れにまじった虫も）は、猫が怒りがちになる
@@ -415,11 +424,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           overScrollMode="never"
           scrollEventThrottle={16}
           onContentSizeChange={center}
-          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: panX } } }], { useNativeDriver: Platform.OS !== 'web', listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-            panAt.current = e.nativeEvent.contentOffset.x;
-            clearTimeout(settle.current);
-            settle.current = setTimeout(() => setViewShift(Math.round(panAt.current - range / 2)), 200);
-          } })}
+          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: panX } } }], { useNativeDriver: Platform.OS !== 'web' })}
           style={{ position: 'absolute', left: 0, top: 0, width, height: roomH + FLOOR_OVER }}
         >
         <View style={{ width: worldW, height: roomH }}>

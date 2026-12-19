@@ -4,10 +4,11 @@
 
 ## 次の版を出す前に（2026-12-20 時点）
 
-- [ ] 版番号を決める（`app.json` は 1.2.0。お世話の版は 1.3.0 の想定）。
+- [ ] 版番号を決める（`app.json` は 1.2.0。App Store Connect の下書きは 1.2.0 のまま）。
 - [ ] 出会いの通りの確認用の一時コード（`streetPlan.ts`、`streetConfig.ts`）を戻す。
 - [ ] 公開ページ（ポリシー・サポート）の変更をデプロイする（`server/` で `npx wrangler deploy`。頼まれたときだけ）。
-- [ ] App Store Connect の掲載文・審査メモを差し替える。
+- [x] App Store Connect の 1.2.0 下書きの説明文・新機能・審査メモを差し替えた（2026-12-20）。
+- [ ] 掲載のスクリーンショットを、お世話と通りの画面に更新する。
 - [ ] 実機で確認する：掃除と虫、お世話、撮影の親密度、通りのお迎え、下のナビの文字（幅375で「コレクション」が切れる）。
 - [ ] ビルドと提出（頼まれたときだけ）。
 
@@ -90,7 +91,7 @@ App Store Connect → マイApp → 新規App。プラットフォーム iOS、�
 ### D6. アプリ内課金の商品
 アプリ → 収益化 → アプリ内課金 / サブスクリプションで登録する。商品 ID は、`server/wrangler.toml` の `PRODUCT_CATALOG_JSON` と**完全に一致**させる。
 
-> いまの商品は、下の表の3点と、グッズの19点（`com.mobbycat.app.item.*`。一覧は `app/src/services/account/products.ts`）。すべて消耗型。サブスクリプションはない。背景2点（`bg_xmas`、`bg_newyear`）は無料にしたので、App Store Connect では販売を止める。
+> いまの商品は、下の表の3点と、グッズの19点（`com.mobbycat.app.item.*`。一覧は `app/src/services/account/products.ts`）。すべて消耗型。サブスクリプションはない。背景2点（`bg_xmas`、`bg_newyear`）は無料にしたので、App Store Connect で配信から削除した（2026-12-20）。
 
 | 商品 | 種類 | 商品 ID（仮） | 価格 |
 |---|---|---|---|

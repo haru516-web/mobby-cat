@@ -72,16 +72,20 @@ function Root() {
   useEffect(() => {
     initAudio();
   }, []);
-  // 記録を消して最初からやり直したときは、開いていたポップを閉じる（相棒を選んだあとにホームで残らないように）
-  useEffect(() => {
-    if (ready && !state.starterChosen) {
+  // 記録を消して最初からやり直したときは、開いていたポップを閉じる（相棒を選んだあとにホームで残らないように）。
+  // 切り替わった瞬間だけ、描画の途中で直す（effect で直すと、もう一度描き直しになる）
+  const noStarter = ready && !state.starterChosen;
+  const [wasNoStarter, setWasNoStarter] = useState(false);
+  if (noStarter !== wasNoStarter) {
+    setWasNoStarter(noStarter);
+    if (noStarter) {
       setSettings(false);
       setShop(false);
       setNotice(null);
       setLoginRecord(false);
       setCamera(false);
     }
-  }, [ready, state.starterChosen]);
+  }
   // 場面に合う BGM を伝える（音源が無いあいだは何も起きない）
   const welcome = ready && (!state.starterChosen || tour);
   useEffect(() => {
