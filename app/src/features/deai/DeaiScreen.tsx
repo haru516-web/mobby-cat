@@ -152,7 +152,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
   const shareCard = (id: string) => {
     const reason = rec.reasons[id];
     const msg = reason
-      ? `${conditionTotal(id) > 1 ? `「${cardReason(id, reason)}」（条件の1つ）` : `「${cardReason(id, reason)}」`}に${CAT_BY_ID[id].name}に出会えた！ ${HASHTAG}`
+      ? `${conditionTotal(id, reason) > 1 ? `「${cardReason(id, reason)}」（条件の1つ）` : `「${cardReason(id, reason)}」`}に${CAT_BY_ID[id].name}に出会えた！ ${HASHTAG}`
       : `今日は${CAT_BY_ID[id].name}がおうちに来てくれました ${HASHTAG}`;
     shareView(card, msg);
   };
@@ -197,7 +197,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
               <T w="x" size={13}>{selCat.name}</T>
               <T w="b" size={11} color={sel && rec.reasons[sel] ? '#C9822B' : C.sub}>
                 {sel && rec.reasons[sel]
-                  ? (conditionTotal(sel) > 1 ? `条件の1つ「${rec.reasons[sel]}」で出会えた` : `「${rec.reasons[sel]}」で出会えた`)
+                  ? (conditionTotal(sel, rec.reasons[sel]) > 1 ? `条件の1つ「${rec.reasons[sel]}」で出会えた` : `「${rec.reasons[sel]}」で出会えた`)
                   : state.owned[selCat.id] ? `おうちに ${state.owned[selCat.id].count}匹いる子` : 'はじめて会う子'}
               </T>
             </View>
@@ -216,17 +216,20 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
           </View>
         ) : null}
 
-        {!hasFree && !!selCat && (
-          <ImgButton label="無料でお迎えする" height={compact ? 44 : 50} icon="icon/paw" onPress={askPick} />
-        )}
-        {hasFree && rest.length > 0 && !!selCat && (
-          <View style={{ gap: 8 }}>
-            {/* 券が足りないときは、そのままショップへ。買いたくなる場面なので最短で案内する */}
-            {ticketsOf(state) < 1 ? (
-              <ImgButton label="お迎え券を買う" icon="icon/ticket-paw" height={compact ? 44 : 50} fontSize={14} onPress={openShop} />
-            ) : (
-              <ImgButton label="券1枚で迎える" height={compact ? 44 : 50} fontSize={14} badge={`所持${ticketsOf(state)}枚`} onPress={askPick} />
-            )}
+        {/* 「考え直す」は、関係ないところをタップするのと同じで、通りに戻る */}
+        {!!selCat && (!hasFree || rest.length > 0) && (
+          <View style={s.pickRow}>
+            <ImgButton skin="ghost-outline" label="考え直す" height={compact ? 44 : 50} fontSize={14} onPress={() => setSel(null)} style={{ flex: 1 }} />
+            <View style={{ flex: 1.6 }}>
+              {!hasFree ? (
+                <ImgButton label="無料でお迎えする" height={compact ? 44 : 50} fontSize={14} icon="icon/paw" onPress={askPick} />
+              ) : ticketsOf(state) < 1 ? (
+                // 券が足りないときは、そのままショップへ。買いたくなる場面なので最短で案内する
+                <ImgButton label="お迎え券を買う" icon="icon/ticket-paw" height={compact ? 44 : 50} fontSize={14} onPress={openShop} />
+              ) : (
+                <ImgButton label="券1枚で迎える" height={compact ? 44 : 50} fontSize={14} badge={`所持${ticketsOf(state)}枚`} onPress={askPick} />
+              )}
+            </View>
           </View>
         )}
       </View>
@@ -271,7 +274,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
               <RarityBadge cat={CAT_BY_ID[detail]} />
               <T w="m" size={13} style={{ marginTop: 10, textAlign: 'center' }}>
                 {rec.reasons[detail] ? `「${rec.reasons[detail]}」の条件で現れました` : 'ふらりと遊びに来た子です'}
-                {rec.reasons[detail] && conditionTotal(detail) > 1 ? `
+                {rec.reasons[detail] && conditionTotal(detail, rec.reasons[detail]) > 1 ? `
 （条件は全部で${conditionTotal(detail)}つ。これはそのうちの1つです）` : ''}
                 {state.owned[detail] ? `\nおうちに ${state.owned[detail].count}匹います` : '\nまだおうちにはいません'}
               </T>
@@ -317,6 +320,7 @@ const s = StyleSheet.create({
   selInfo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 22 },
   selInfoCompact: { paddingVertical: 9 },
   bar: { position: 'absolute', left: 0, right: 0, paddingHorizontal: 16, gap: 8 },
+  pickRow: { flexDirection: 'row', gap: 8 },
   dayTabs: { flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 10 },
   permBanner: { minHeight: 54, marginHorizontal: 16, marginTop: 8, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
   dayTab: { height: 36, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },

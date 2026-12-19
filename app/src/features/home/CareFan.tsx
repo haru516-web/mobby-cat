@@ -9,6 +9,7 @@ import { CARE_ITEM_ART } from '../../data/careItemArt';
 import { T } from '../../ui/base';
 import { Tap, withSfx } from '../../ui/kit';
 import { Pic, Slice } from '../../ui/Slice';
+import { TourAnchor } from '../../ui/TourAnchor';
 
 // ホームの丸ボタン（はじめは右下。ドラッグで好きな場所へ動かせる）。押すと、そのボタンを中心に弧を描いて、
 // 持っているお世話アイテムと「さつえい」が開く。数が多いときは二重の弧にする。
@@ -143,6 +144,7 @@ export default function CareFan({ hidden, stock, width, height, bottom: navBotto
         onAccessibilityTap={toggle}
         style={[s.main, s.noSelect, { left: cx - MAIN / 2, top: cy - MAIN / 2 }]}
       >
+        <TourAnchor id="care-fan" style={StyleSheet.absoluteFill}>{null}</TourAnchor>
         <View pointerEvents="none" style={s.main0}>
           <Pic name="button/account-round" height={MAIN} style={StyleSheet.absoluteFill} />
           {open ? <Pic name="button/close-round" height={MAIN * 0.5} /> : <Image source={CARE_ITEM_ART['tool-brush']} contentFit="contain" style={s.mainArt} />}

@@ -28,7 +28,7 @@ export default function CatRoster({ visible, title, uids, onClose, onVisit }: { 
       <Popup visible={visible} onClose={onClose} maxWidth={420} heightRatio={0.82}>
         <View style={s.body}>
           <T w="x" size={18} style={s.center}>{title}</T>
-          <T w="m" size={11} color={C.sub} style={s.center}>お世話アイテムを使うと、親密度が上がります</T>
+          <T w="m" size={11} color={C.sub} style={s.center}>お世話アイテムを使ったり、一緒に写真を撮ったりすると、親密度が上がります</T>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingVertical: 8 }}>
             {list.map((uid) => {
               const p = state.pets[uid];

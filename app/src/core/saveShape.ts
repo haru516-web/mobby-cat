@@ -50,6 +50,7 @@ function pets(v: unknown): Pets | undefined {
       nameAsked: isBool(p.nameAsked) ? p.nameAsked : true,
       ...(p.origin === 'visitor' ? { origin: 'visitor' as const } : {}),
       ...(isStr(p.bondDay) && isCount(p.bondToday) ? { bondDay: p.bondDay, bondToday: p.bondToday } : {}),
+      ...(isStr(p.photoDay) && isCount(p.photoToday) ? { photoDay: p.photoDay, photoToday: p.photoToday } : {}),
       ...(p.gifted === true ? { gifted: true } : {}),
     };
     out[uid] = pet;

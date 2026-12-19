@@ -23,13 +23,14 @@ import Follower from './Follower';
 import RoomBug, { BUG_SIZE } from './RoomBug';
 import CareFan from './CareFan';
 import { useChromeHidden, useTuck } from '../../ui/chrome';
+import { HomeHint, useHomeHint } from './HomeHint';
 import { BrushFx, EAT_MS, EatFx, EarFx, HeartsFx, TeaserFx, TrimFx, type CatBox } from './CareFx';
 import { hasBug } from '../../core/bugs';
 import { playSfx } from '../../services/audio';
 import { hapticLight, hapticTap } from '../../services/haptics';
 import { Bobbing, C, CAT_BY_ID, CatImage, T } from '../../ui/base';
 import { Card, Header, useTabPad, Tap, WORLD_ON } from '../../ui/kit';
-import { tapReaction } from '../../data/catPersonality';
+import { signatureOf, tapReaction } from '../../data/catPersonality';
 import { CAT_ACT } from '../../data/catAct';
 import { ActSprite, RollSprite, useRollDirector, CatAction } from '../../ui/CatRoll';
 import { PawCover } from '../../ui/PawCover';
@@ -157,7 +158,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const away = isAway(state.mess, room);
   const back = returned(state.mess, room);
   const recovering = back !== Infinity; // 出ていった子が、まだそろっていない
-  const roomSlots = useMemo(() => atHome(state.mess, room, roomUids).map((uid) => (uid ? state.pets[uid]?.catId ?? null : null)), [roomUids, state.pets, back, room]); // eslint-disable-line react-hooks/exhaustive-deps
+  const roomSlots = useMemo(() => atHome(state.mess, room, roomUids).map(uid => uid ? state.pets[uid]?.catId ?? null : null), [state.mess, roomUids, state.pets, room]);
   const mess = messOf(state.mess, room);
   // うんちがたまった部屋を開いたときは、それらしい音を鳴らす（掃除の途中で鳴り直さないよう、部屋を開いたときだけ）
   useEffect(() => {
@@ -254,6 +255,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
     const t = setInterval(move, 2600);
     return () => clearInterval(t);
   }, [bug, width, roomH, topFrac]);
+  const hint = useHomeHint({ mess: mess.length > 0 && !away, bug });
   // i 番目の猫の、元の場所からの横のずれ。グッズに乗っている子は動かない
   const offsetOf = (i: number) => {
     const p = placed[i];
@@ -333,6 +335,8 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
       const tool = ({ 'tool-brush': 'brush', 'tool-nail-clipper': 'trim', 'tool-ear-care': 'ear', 'toy-teaser': 'teaser' } as const)[itemId as 'tool-brush'];
       const food = itemId === 'food-bonito' || itemId === 'food-fish' || itemId === 'food-tuna' ? itemId : null;
       const show = tool ?? food;
+      // ごはんは、食べ終わって仕草が済むまで怒らせない
+      if (food) roll.calm(slotKey(target.catId, hit.i), EAT_MS + 6000);
       if (show) setCareFx((v) => [...v, { key: Date.now(), kind: show, box }]);
       const hearts = () => { setCareFx((v) => [...v, { key: Date.now(), kind: 'hearts', box }]); say(text); };
       const hopNow = () => setJump({ slot: hit.i, key: Date.now() });
@@ -389,11 +393,19 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         {roomSlots.every((id) => !id) && (
           <View style={[s.empty, away && s.emptyAway]} pointerEvents="none">
             {away && <AwaySign width={180} />}
-            <T w="b" size={14} style={{ textAlign: 'center' }}>
-              {away ? `あと${cleansToReturn(state.mess, room)}個そうじすると、1匹帰ってくるよ` : Object.keys(state.pets).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
-            </T>
+            {away ? (
+              // 背景が暗い部屋でも読めるように、札に載せる
+              <Slice name="panel/pill-info" style={s.awayNote}>
+                <T w="x" size={12}>{`あと${cleansToReturn(state.mess, room)}個そうじすると、1匹帰ってくるよ`}</T>
+              </Slice>
+            ) : (
+              <T w="b" size={14} style={{ textAlign: 'center' }}>
+                {Object.keys(state.pets).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
+              </T>
+            )}
           </View>
         )}
+        {hint.show && <HomeHint hint={hint.show} top={roomH * 0.3} />}
         <Animated.ScrollView
           ref={pager}
           horizontal
@@ -426,7 +438,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           return (
             <View key={slotKey(id, i)} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: z }}>
               <Follower id={id} size={pl.size} to={offsetOf(i)} delay={bug ? i * 120 : i * 220}>
-              <RoomCat id={id} petName={state.pets[roomUids[i] ?? '']?.name ?? ''} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} jump={jump.slot === i ? jump.key : 0} onPet={pet} onReact={() => { if (!spot) roll.play(slotKey(id, i), (bugOut && angryKind(id)) || tapReaction(id, (k) => !(lockedActs(i) as readonly string[]).includes(k) && !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
+              <RoomCat id={id} petName={state.pets[roomUids[i] ?? '']?.name ?? ''} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} jump={jump.slot === i ? jump.key : 0} onPet={pet} onReact={() => { if (!spot) roll.play(slotKey(id, i), (bugOut && angryKind(id)) || tapReaction(id, (k) => (k === signatureOf(id) || !(lockedActs(i) as readonly string[]).includes(k)) && !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
               </Follower>
             </View>
           );
@@ -439,6 +451,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           const { left, top } = at;
           const clean = () => {
             if (!cleanMess(room, it.id)) return;
+            hint.done('mess');
             playSfx('sfx_clean');
             hapticTap();
             setVanishing((v) => [...v, { key: it.id, item: it, size, left, top }]);
@@ -453,7 +466,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             </Tap>
           );
         })}
-        {bug && <RoomBug key={room} since={state.bugs[String(room)]!.since!} x={bugAt.x} y={bugAt.y} z={MESS_Z + 9000} onPress={() => { if (squashBug(room)) { playSfx('sfx_clean'); hapticTap(); } }} />}
+        {bug && <RoomBug key={room} since={state.bugs[String(room)]!.since!} x={bugAt.x} y={bugAt.y} z={MESS_Z + 9000} onPress={() => { if (squashBug(room)) { hint.done('bug'); playSfx('sfx_clean'); hapticTap(); } }} />}
         {careFx.map((fx) => {
           const done = () => setCareFx((list) => list.filter((x) => x.key !== fx.key));
           if (fx.kind === 'food-bonito' || fx.kind === 'food-fish' || fx.kind === 'food-tuna') return <EatFx key={fx.key} food={fx.kind} box={fx.box} z={99300} onDone={done} />;
@@ -521,6 +534,7 @@ const SIDE_BOTTOM = 8 + SIDE_BTN * 2 + 12 + 8; // 2つのボタンの下端（�
 
 const s = StyleSheet.create({
   empty: { position: 'absolute', left: 0, right: 0, top: '40%', alignItems: 'center' },
+  awayNote: { minHeight: 36, marginTop: 6, paddingHorizontal: 18, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
   emptyAway: { zIndex: 99700, top: '12%' }, // 床の汚れと重ならないように、壁の側に出す
   bubble: { position: 'absolute', top: -40, width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
   bubbleFixed: { width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },

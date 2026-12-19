@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccount } from '../../core/account';
-import { buildingCountOf, goodsCountOf, ticketsOf, useGame } from '../../core/game';
+import { buildingCountOf, goodsCountOf, useGame } from '../../core/game';
 import { CARE_ITEMS, type CareItem } from '../../core/items';
 import { fmtNyaan } from '../../core/nyaan';
 import { BUILDING_ROOMS } from '../../core/rooms';
@@ -22,6 +22,7 @@ import { Popup } from '../../ui/Popup';
 import { Backdrop, Pic, Slice } from '../../ui/Slice';
 import BuildingArt from '../home/BuildingArt';
 import { AgePopup } from './AgePopup';
+import { OwnedPopup, OwnedSummary } from './OwnedPopup';
 import TicketArt from './TicketArt';
 
 // 売る商品。価格は設計書（docs/game-design.md 4.3）のとおり。実際に請求される金額は、App Store が表示する価格。
@@ -128,6 +129,7 @@ export default function ShopScreen({ onClose }: { onClose?: () => void }) {
   const [odds, setOdds] = useState(false);
   const [tab, setTab] = useState<ShopTab>('all');
   const [busy, setBusy] = useState(false);
+  const [ownedOpen, setOwnedOpen] = useState(false);
   const [askAge, setAskAge] = useState<ProductKey | null>(null);
   const [confirm, confirmEl] = useConfirm();
 
@@ -270,19 +272,7 @@ ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () =>
           )}
         </View>
         <View style={s.body}>
-          <View style={s.ownsWrap} accessible accessibilityLabel={`もっている数。お迎え券 ${ticketsOf(state)}枚、マンション ${buildingCountOf(state)}棟`}>
-            <T w="b" size={11} color={C.sub} style={{ marginBottom: 2 }}>いま もっているもの</T>
-            <Slice name="panel/pill-currency" style={s.owns}>
-              <Icon name="icon/shop-ticket-1" size={24} />
-              <T w="b" size={12} style={{ marginLeft: 4 }}>お迎え券</T>
-              <T w="x" size={20} color={C.accent} style={{ marginLeft: 6 }}>{ticketsOf(state)}</T>
-              <T w="b" size={12} style={{ marginLeft: 2, marginRight: 14 }}>枚</T>
-              <Icon name="icon/shop-building" size={24} />
-              <T w="b" size={12} style={{ marginLeft: 4 }}>マンション</T>
-              <T w="x" size={20} color={C.accent} style={{ marginLeft: 6 }}>{buildingCountOf(state)}</T>
-              <T w="b" size={12} style={{ marginLeft: 2 }}>棟</T>
-            </Slice>
-          </View>
+          <OwnedSummary onPress={() => setOwnedOpen(true)} />
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 6 }} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
             {TABS.map((t) => (
@@ -401,6 +391,7 @@ ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () =>
         </View>
       </ScrollView>
       <AgePopup visible={!!askAge} onPick={pickAge} onClose={() => setAskAge(null)} />
+      <OwnedPopup visible={ownedOpen} onClose={() => setOwnedOpen(false)} />
       {confirmEl}
     </View>
   );
@@ -408,8 +399,6 @@ ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () =>
 
 const s = StyleSheet.create({
   body: { alignSelf: 'center', width: '100%', maxWidth: 600, paddingHorizontal: 16, paddingTop: 4 },
-  ownsWrap: { alignSelf: 'center', alignItems: 'center', marginBottom: 8 },
-  owns: { height: 44, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22 },
   chip: { height: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
   ribbon: { height: 40, alignItems: 'center', justifyContent: 'center', marginTop: 10, marginBottom: 6 },
   cardWrap: { marginBottom: 12 },

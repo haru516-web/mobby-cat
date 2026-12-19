@@ -96,7 +96,7 @@ export function ActSprite({ id, kind, size, stepMs, once, onReady, onPose, onDon
 // key は場所の名前。同じ子が2匹いても、1匹ずつ別に動く（active と done は key でやりとりする。省くと id）
 // loop を付けた猫（タワー・座布団などで寝ている子）は、すき間なく、寝る（鼻ちょうちん）とごろごろをずっとくり返す（立ち姿を見せない）。
 // play(key, kind) は、タップなどで、その場でその動きをさせる（いま動いている間は無視）
-export function useRollDirector(cats: { id: string; key?: string; acts?: string[]; locked?: string[]; loop?: boolean }[]): { active: Map<string, { run: number; kind: CatAction }>; done: (key: string) => void; play: (key: string, kind: CatAction) => void; force: (key: string, kinds: CatAction[], onEnd?: () => void) => void } {
+export function useRollDirector(cats: { id: string; key?: string; acts?: string[]; locked?: string[]; loop?: boolean }[]): { active: Map<string, { run: number; kind: CatAction }>; done: (key: string) => void; play: (key: string, kind: CatAction) => void; force: (key: string, kinds: CatAction[], onEnd?: () => void) => void; calm: (key: string, ms: number) => void } {
   // Webは開発用の確認画面なので、端末の「視差効果を減らす」に関係なく動かす（実機ではこの設定に従う）
   const reduce = useReduceMotion();
   const still = reduce && Platform.OS !== 'web';
@@ -106,6 +106,10 @@ export function useRollDirector(cats: { id: string; key?: string; acts?: string[
   const key = cats.filter((c) => hasRoll(c.id)).map((c) => `${c.key ?? c.id}:${c.id}:${actionsOf(c.id).filter((k) => !c.locked?.includes(k) && (k === 'cover' || !c.acts || c.acts.includes(k))).join(',')}:${c.loop ? 'L' : ''}`).join('|');
 
   const forceRef = useRef<(id: string, kinds: CatAction[], onEnd?: () => void) => void>(() => {});
+
+  // calm：この時刻まで、その猫は怒らない・威嚇しない（ごはんの間）。予定を組み直しても残るように ref に持つ
+  const calmUntil = useRef(new Map<string, number>());
+  const calmRef = useRef<(id: string) => void>(() => {});
 
   useEffect(() => {
     const parts = (key ? key.split('|') : []).map((part) => part.split(':'));
@@ -120,9 +124,12 @@ export function useRollDirector(cats: { id: string; key?: string; acts?: string[
     const timers = new Set<ReturnType<typeof setTimeout>>();
     let dead = false;
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+    const isCalm = (id: string) => (calmUntil.current.get(id) ?? 0) > Date.now();
+    const cross = (k: CatAction) => k === 'angry' || k === 'hiss';
     const start = (id: string, forced?: CatAction) => {
       if (dead || running.has(id)) return;
-      const acts = allowed.get(id)!;
+      const acts = isCalm(id) ? allowed.get(id)!.filter((k) => !cross(k)) : allowed.get(id)!;
+      if (forced && isCalm(id) && cross(forced)) forced = 'roll';
       // ごろごろを半分、残りはその猫が持っている動きからランダムに（肉球カバーは別の予定で出すので、ここでは選ばない）
       const others = acts.filter((k) => k !== 'roll' && k !== 'cover');
       const canRoll = acts.includes('roll');
@@ -175,11 +182,22 @@ export function useRollDirector(cats: { id: string; key?: string; acts?: string[
     // force：いまの動きをやめて、順に再生する（ごはんのお礼など。解放していない動きも出る）
     forceRef.current = (id, kinds, onEnd) => {
       if (still || !allowed.has(id) || !kinds.length) { onEnd?.(); return; }
+      // ごはんの間は、虫に怒る動きなどで食事のあとの仕草を上書きしない
+      if (isCalm(id) && kinds.every(cross)) return;
       if (onEnd) ends.set(id, onEnd);
       else ends.delete(id);
       running.delete(id);
       queue.set(id, kinds.slice(1));
       start(id, kinds[0]);
+    };
+    // いま怒っていたら、その場でやめる
+    calmRef.current = (id) => {
+      const now = running.get(id);
+      if (!now || !cross(now.kind)) return;
+      running.delete(id);
+      queue.delete(id);
+      setActive(new Map(running));
+      wait(id, 0);
     };
     if (!still && pool.length > 0) {
       const first = movers[Math.floor(Math.random() * movers.length)];
@@ -194,5 +212,5 @@ export function useRollDirector(cats: { id: string; key?: string; acts?: string[
     };
   }, [key, still]);
 
-  return { active, done: (id) => finish.current(id), play: (id, kind) => playRef.current(id, kind), force: (id, kinds, onEnd) => forceRef.current(id, kinds, onEnd) };
+  return { active, done: (id) => finish.current(id), play: (id, kind) => playRef.current(id, kind), force: (id, kinds, onEnd) => forceRef.current(id, kinds, onEnd), calm: (id, ms) => { calmUntil.current.set(id, Date.now() + ms); calmRef.current(id); } };
 }

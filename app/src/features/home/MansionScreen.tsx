@@ -169,7 +169,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
     const residents = rooms[i].some((uid) => uid && state.pets[uid]);
     return (
       <Fragment key={i}>
-      <Tap style={slot} onPress={() => enter(i)} accessibilityLabel={`${roomName(i)}号室。${away ? 'おでかけ中。掃除すると帰ってきます' : members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
+      <Tap style={slot} onPress={() => enter(i)} accessibilityLabel={`${roomName(i)}号室。${away ? 'おでかけ中。掃除を進めると、少しずつ帰ってきます' : members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
         <View ref={(v) => { windowRefs.current[i] = v; }} pointerEvents="none" style={at(0, 0, M.room.w, M.room.windowH)} />
         <Image source={windowBgOf(bgOf(i))} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
         <View style={[at(inset, 0, M.room.w - inset * 2, M.room.windowH - inset - 6), s.members]}>

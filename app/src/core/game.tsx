@@ -18,7 +18,7 @@ import { retainDays } from './history';
 import { canRegisterBirthday } from './birthday';
 import { ROOM_SIZE, placeCat, roomsOf as roomsFrom, Slots } from './rooms';
 import { BugMap, advanceBugs, squashBug as squashBugIn } from './bugs';
-import { Pets, addBond, addPet, giftFromBond, setPetName, unnamedQueue, upgradePets } from './pets';
+import { Pets, addBond, addPet, addPhotoBond, giftFromBond, setPetName, unnamedQueue, upgradePets } from './pets';
 import { GOODS_BY_ID, GOODS_PER_ROOM, ROW_CAP, isGoodsId } from '../data/goods';
 import { isBgKey } from '../data/homeBg';
 import { NyaanDay, NyaanSource, STREAK_DAYS, earnNyaan as earnNyaanIn, earnSteps, emptyNyaan, spendNyaan as spendNyaanIn } from './nyaan';
@@ -290,7 +290,8 @@ type Ctx = {
   spendNyaan: (amount: number) => boolean;
   /** 直近に増えたニヤーン（獲得の演出用。保存しない。id が変わるたびに演出する） */
   nyaanGain: { id: number; n: number } | null;
-  countPhoto: () => void;
+  /** 写真を1枚撮った。uid の子の親密度が上がれば、その点数を返す（上がらなければ 0） */
+  countPhoto: (uid?: string) => number;
   markInboxRead: () => void;
   /** サーバーの答え：加入中か、いまの期間がいつ終わるか（ms。分からなければ undefined） */
   shiftDays: (n: number) => void;
@@ -837,7 +838,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return true;
   }, []);
   const devSpawnBug = useCallback(() => setState((s) => ({ ...s, bugs: { ...s.bugs, [String(s.homeRoom)]: { next: clockNow(s).getTime(), dust: 0 } } })), []);
-  const countPhoto = useCallback(() => setState((s) => ({ ...s, photoCount: (s.photoCount ?? 0) + 1 })), []);
+  const countPhoto = useCallback((uid?: string) => {
+    const s = stateRef.current;
+    const bonded = uid ? addPhotoBond(s.pets, uid, fmtDay(clockNow(s))) : { pets: s.pets, gain: 0 };
+    const next = { ...s, pets: bonded.pets, photoCount: (s.photoCount ?? 0) + 1 };
+    stateRef.current = next;
+    setState(next);
+    return bonded.gain;
+  }, []);
   const shiftDays = useCallback((n: number) => setState((s) => ({ ...s, debugOffsetDays: s.debugOffsetDays + n })), []);
   // 開発用: 全猫を図鑑に開放する
   const devFillToday = useCallback(

@@ -1,0 +1,1064 @@
+diff --git a/app/App.tsx b/app/App.tsx
+index 633e8eef..343c0249 100644
+--- a/app/App.tsx
++++ b/app/App.tsx
+@@ -11,6 +11,7 @@ import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
+ import { MAX_W } from './src/ui/layout';
+ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+ import CameraScreen from './src/features/camera/CameraScreen';
++import CatMakerScreen from './src/features/maker/CatMakerScreen';
+ import DeaiScreen from './src/features/deai/DeaiScreen';
+ import HomeScreen from './src/features/home/HomeScreen';
+ import MansionScreen from './src/features/home/MansionScreen';
+@@ -49,6 +50,7 @@ function Root() {
+   const [opened, setOpened] = useState(false); // 起動時のタイトルを抜けたか
+   const [notice, setNotice] = useState<NoticeTab | null>(null);
+   const [camera, setCamera] = useState(false);
++  const [maker, setMaker] = useState(false);
+   const [replay, setReplay] = useState(false); // 設定から見返すチュートリアル
+   const [tabH, setTabH] = useState(0);
+   const veil = useState(() => new Animated.Value(0))[0]; // 画面をまたぐ暗転（ScreenProps.veil）
+@@ -80,6 +82,7 @@ function Root() {
+       setNotice(null);
+       setLoginRecord(false);
+       setCamera(false);
++      setMaker(false);
+     }
+   }, [ready, state.starterChosen]);
+   // 場面に合う BGM を伝える（音源が無いあいだは何も起きない）
+@@ -127,6 +130,7 @@ function Root() {
+               openLoginRecord={() => setLoginRecord(true)}
+               openNotice={(t = 'notice') => setNotice(t)}
+               openCamera={() => setCamera(true)}
++              openMaker={() => setMaker(true)}
+               width={width}
+               veil={veil}
+             />
+@@ -177,6 +181,14 @@ function Root() {
+         {notice && <NoticeScreen initialTab={notice} onClose={closeNotice} />}
+         <TourCoach kind="notice" />
+       </Popup>
++      <Overlay visible={maker} onRequestClose={() => setMaker(false)}>
++        <View style={[s.fill, { alignItems: 'center' }]}>
++          <Backdrop name="bg/app-cream" />
++          <View style={[s.fill, { width }]}>
++            {maker && <CatMakerScreen onClose={() => setMaker(false)} />}
++          </View>
++        </View>
++      </Overlay>
+       <Overlay visible={camera} onRequestClose={() => setCamera(false)}>
+         <View style={[s.fill, { alignItems: 'center' }]}>
+           <Backdrop name="bg/app-cream" />
+diff --git a/app/package-lock.json b/app/package-lock.json
+index 1e45330a..d690543f 100644
+--- a/app/package-lock.json
++++ b/app/package-lock.json
+@@ -10,6 +10,7 @@
+       "dependencies": {
+         "@expo-google-fonts/m-plus-rounded-1c": "^0.4.4",
+         "@expo-google-fonts/mochiy-pop-one": "^0.4.1",
++        "@expo/dom-webview": "~58.0.2",
+         "@react-native-async-storage/async-storage": "2.2.0",
+         "expo": "~58.0.25",
+         "expo-apple-authentication": "~58.0.3",
+@@ -19,6 +20,7 @@
+         "expo-camera": "~58.0.14",
+         "expo-constants": "~58.0.13",
+         "expo-dev-client": "~58.0.20",
++        "expo-file-system": "~58.0.13",
+         "expo-font": "~58.0.10",
+         "expo-haptics": "~58.0.8",
+         "expo-iap": "^6.3.0",
+diff --git a/app/package.json b/app/package.json
+index 1ad5f104..15eb7fa6 100644
+--- a/app/package.json
++++ b/app/package.json
+@@ -5,6 +5,7 @@
+   "dependencies": {
+     "@expo-google-fonts/m-plus-rounded-1c": "^0.4.4",
+     "@expo-google-fonts/mochiy-pop-one": "^0.4.1",
++    "@expo/dom-webview": "~58.0.2",
+     "@react-native-async-storage/async-storage": "2.2.0",
+     "expo": "~58.0.25",
+     "expo-apple-authentication": "~58.0.3",
+@@ -14,6 +15,7 @@
+     "expo-camera": "~58.0.14",
+     "expo-constants": "~58.0.13",
+     "expo-dev-client": "~58.0.20",
++    "expo-file-system": "~58.0.13",
+     "expo-font": "~58.0.10",
+     "expo-haptics": "~58.0.8",
+     "expo-iap": "^6.3.0",
+diff --git a/app/src/README.md b/app/src/README.md
+index bb718625..8294b40e 100644
+--- a/app/src/README.md
++++ b/app/src/README.md
+@@ -28,6 +28,7 @@
+ | 起動時のタイトル（猫が降ってきて、タップで始まる） | `features/opening/OpeningScreen.tsx` | `App.tsx`（`opened`） |
+ | ログイン記録（月のカレンダー。ホーム右上のボタンから） | `features/login/LoginRecordScreen.tsx` | `core/game.tsx`（`loginDays`） |
+ | ホーム右下の扇状ボタン（持っているお世話アイテムを猫へドラッグ。撮影もここから） | `features/home/CareFan.tsx`、当たり判定は `features/home/HomeScreen.tsx`（`give`）、演出は `features/home/CareFx.tsx`。ボタンはドラッグで移動でき、ホームタブの上の開閉ボタン（`ui/chrome.tsx`）で、見出し・丸ボタン・下のナビをしまう（お世話ボタンは残る） | `core/items.ts` |
++| はじめての場面の一言案内（掃除・虫） | `features/home/HomeHint.tsx`。はじめの説明（`features/tutorial/steps.ts`）は4段だけ | 端末の `mobby-cat/hints/v1` |
+ | 撮影（カメラ合成） | `features/camera/CameraScreen.tsx` | `services/share.ts` |
+ | 電池・歩数の取得 | — | `services/signals.ts` |
+ | 毎日20時の通知 | — | `services/notify.ts` |
+diff --git a/app/src/core/game.tsx b/app/src/core/game.tsx
+index 49aee151..ae2e239c 100644
+--- a/app/src/core/game.tsx
++++ b/app/src/core/game.tsx
+@@ -18,7 +18,11 @@ import { retainDays } from './history';
+ import { canRegisterBirthday } from './birthday';
+ import { ROOM_SIZE, placeCat, roomsOf as roomsFrom, Slots } from './rooms';
+ import { BugMap, advanceBugs, squashBug as squashBugIn } from './bugs';
+-import { Pets, addBond, addPet, giftFromBond, setPetName, unnamedQueue, upgradePets } from './pets';
++import { Pets, addBond, addPet, addPhotoBond, giftFromBond, setPetName, unnamedQueue, upgradePets } from './pets';
++import { type PetAppearance } from './pets';
++import { PERSONAL_CAT_UID, keepLocalPersonalCat, savePersonalCat as applyPersonalCat, stripPersonalCat } from './personalCat';
++import { validProfile } from '../features/maker/profile';
++import { readCat as readLegacyCat, writeCat as clearLegacyCat } from '../features/maker/storage';
+ import { GOODS_BY_ID, GOODS_PER_ROOM, ROW_CAP, isGoodsId } from '../data/goods';
+ import { isBgKey } from '../data/homeBg';
+ import { NyaanDay, NyaanSource, STREAK_DAYS, earnNyaan as earnNyaanIn, earnSteps, emptyNyaan, spendNyaan as spendNyaanIn } from './nyaan';
+@@ -254,6 +258,7 @@ type Ctx = {
+   rerollStarter: () => void;
+   /** room 番目の部屋（0 = 101号室）の slot 番目に猫を置く（null なら空ける）。uid は迎えた1匹ずつの番号。すでにほかの場所にいる子は、その場所と入れ替える */
+   placeHomeCat: (room: number, slot: number, uid: string | null) => void;
++  savePersonalCat: (appearance: PetAppearance | null) => Promise<boolean>;
+   /** グッズを1つ手に入れる（いまは、開発中の環境のボタンから。製品の購入は、サーバーが検証してから足す） */
+   buyGood: (id: string) => void;
+   /** room 番目の部屋にグッズを置く。持っている数を置ききっているとき、1部屋の上限のときは、何もしない */
+@@ -290,7 +295,8 @@ type Ctx = {
+   spendNyaan: (amount: number) => boolean;
+   /** 直近に増えたニヤーン（獲得の演出用。保存しない。id が変わるたびに演出する） */
+   nyaanGain: { id: number; n: number } | null;
+-  countPhoto: () => void;
++  /** 写真を1枚撮った。uid の子の親密度が上がれば、その点数を返す（上がらなければ 0） */
++  countPhoto: (uid?: string) => number;
+   markInboxRead: () => void;
+   /** サーバーの答え：加入中か、いまの期間がいつ終わるか（ms。分からなければ undefined） */
+   shiftDays: (n: number) => void;
+@@ -356,12 +362,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
+         setReady(true);
+         return;
+       }
++      let checked: ReturnType<typeof checkSaved> = null;
++      let loaded = initial(new Date());
+       if (raw) {
+-        let checked: ReturnType<typeof checkSaved> = null;
+         try {
+           checked = checkSaved(JSON.parse(raw));
+         } catch {}
+-        if (checked) setState(normalizeSaved(checked.saved));
++        if (checked) loaded = normalizeSaved(checked.saved);
+         if (!checked || checked.repaired) {
+           try {
+             await AsyncStorage.setItem(BACKUP_KEY, raw);
+@@ -370,13 +377,30 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
+           }
+         }
+       }
++      // 以前の「うちの子」の端末内データを、住民の記録へ一度だけ移す。
++      if (!raw || checked) {
++        try {
++          const legacy = await readLegacyCat();
++          if (legacy && !loaded.pets[PERSONAL_CAT_UID]) {
++            const migrated = applyPersonalCat(loaded, legacy, fmtDay(clockNow(loaded)));
++            await writeState(migrated);
++            loaded = migrated;
++            await clearLegacyCat(null);
++          } else if (legacy && loaded.pets[PERSONAL_CAT_UID]?.appearance?.recipe === legacy.recipe) {
++            await clearLegacyCat(null);
++          }
++        } catch {
++          // 旧データは消さず、次の起動時にもう一度移行を試す。
++        }
++      }
++      if (raw || loaded.pets[PERSONAL_CAT_UID]) setState(loaded);
+       // 退避した記録があるかは、毎回の起動で調べる（退避したあとの起動でも、設定に案内を出し続ける）
+       try {
+         setCorruptBackup(await AsyncStorage.getItem(BACKUP_KEY));
+       } catch {}
+       setReady(true);
+     })();
+-  }, []);
++  }, [writeState]);
+ 
+   useEffect(() => {
+     const t = setInterval(() => setTick((x) => x + 1), 30000);
+@@ -721,7 +745,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
+     if (!canReplace()) { notice('操作を確認しています', '使ったアイテムの確認が終わってから、もう一度お試しください。'); return false; }
+     // クラウドに預けない（端末の中だけの）情報は、この端末の値を残す
+     const s = stateRef.current;
+-    const next = { ...normalizeSaved(saved), debugOffsetDays: s.debugOffsetDays, paid: s.paid, birthday: s.birthday, totalSteps: s.totalSteps, obs: s.obs, clockSkewMs: s.clockSkewMs, pendingSpend: s.pendingSpend };
++    const next = keepLocalPersonalCat({ ...normalizeSaved(saved), debugOffsetDays: s.debugOffsetDays, paid: s.paid, birthday: s.birthday, totalSteps: s.totalSteps, obs: s.obs, clockSkewMs: s.clockSkewMs, pendingSpend: s.pendingSpend }, s);
+     stateRef.current = next;
+     quiet.current = true;
+     setState(next);
+@@ -776,6 +800,24 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
+     return { ...s, homeGoods: { ...s.homeGoods, [room]: here.filter((_, i) => i !== index) } };
+   }), []);
+   const resetRooms = useCallback(() => setState((s) => ({ ...s, homePets: null, morePets: null })), []);
++  const savePersonalCat = useCallback(async (appearance: PetAppearance | null) => {
++    if (!ready || saveBlocked || spending.current || accountChanging.current || (appearance && !validProfile(appearance))) return false;
++    const before = stateRef.current;
++    const next = appearance ? applyPersonalCat(before, appearance, fmtDay(clockNow(before))) : stripPersonalCat(before);
++    if (next === before) return true;
++    stateRef.current = next;
++    setState(next);
++    try {
++      await writeState(next);
++      return true;
++    } catch {
++      if (stateRef.current === next) {
++        stateRef.current = before;
++        setState(before);
++      }
++      return false;
++    }
++  }, [ready, saveBlocked, writeState]);
+   const setHomeRoom = useCallback((room: number) => setState((s) => (s.homeRoom === room ? s : { ...s, homeRoom: room })), []);
+ 
+   const chooseStarter = useCallback(
+@@ -837,7 +879,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
+     return true;
+   }, []);
+   const devSpawnBug = useCallback(() => setState((s) => ({ ...s, bugs: { ...s.bugs, [String(s.homeRoom)]: { next: clockNow(s).getTime(), dust: 0 } } })), []);
+-  const countPhoto = useCallback(() => setState((s) => ({ ...s, photoCount: (s.photoCount ?? 0) + 1 })), []);
++  const countPhoto = useCallback((uid?: string) => {
++    const s = stateRef.current;
++    const bonded = uid ? addPhotoBond(s.pets, uid, fmtDay(clockNow(s))) : { pets: s.pets, gain: 0 };
++    const next = { ...s, pets: bonded.pets, photoCount: (s.photoCount ?? 0) + 1 };
++    stateRef.current = next;
++    setState(next);
++    return bonded.gain;
++  }, []);
+   const shiftDays = useCallback((n: number) => setState((s) => ({ ...s, debugOffsetDays: s.debugOffsetDays + n })), []);
+   // 開発用: 全猫を図鑑に開放する
+   const devFillToday = useCallback(
+@@ -878,7 +927,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
+   const value: Ctx = {
+     ready, state, now, todayKey, availableDays,
+     earnNyaan, spendNyaan, nyaanGain,
+-    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, nameCat, addBondTo, namingQueue, pet, countPhoto, cleanMess, buyCareItem, useCareItem, squashBug, devSpawnBug, setMessNotify, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
++    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, savePersonalCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, nameCat, addBondTo, namingQueue, pet, countPhoto, cleanMess, buyCareItem, useCareItem, squashBug, devSpawnBug, setMessNotify, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
+     corruptBackup, discardBackup, saveBlocked, saveFailed,
+   };
+   return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;
+diff --git a/app/src/core/pets.ts b/app/src/core/pets.ts
+index eb33948f..a86b3037 100644
+--- a/app/src/core/pets.ts
++++ b/app/src/core/pets.ts
+@@ -1,8 +1,10 @@
+ // 迎えた猫を1匹ずつ別の存在（住民）として持つ。画面に依存しない計算だけを置く（テストできるように）。
+-// 図鑑・条件判定のための owned（種類ごとの数）は残し、count は pets から数えた値と一致させる。
++// 図鑑・条件判定の owned は通常の猫の数。自作の子は別の住民として扱う。
+ 
+ import type { Owned } from './game';
+ 
++export type PetAppearance = { id: string; recipe: string; still: string; roll: string };
++export const PERSONAL_CAT_UID = 'personal-cat-v1';
+ export type Pet = {
+   catId: string; // 猫の種類（data/catalog.ts の id）
+   name: string; // つけた名前。空（未設定）のときはカタログの名前を使う
+@@ -10,9 +12,12 @@ export type Pet = {
+   bond: number; // 親密度の点数（段階は bondLevel）
+   bondDay?: string; // 親密度が最後に増えた暦日
+   bondToday?: number; // その日に増えた点数（1日の上限 BOND_DAILY）
++  photoDay?: string; // 最後に一緒に写真を撮った暦日
++  photoToday?: number; // その日に撮って親密度が上がった枚数（上限 PHOTO_DAILY）
+   gifted?: boolean; // 親密度マックスのお礼（新しい子を連れてくる）を済ませた
+   nameAsked: boolean; // 名前をつけるか聞いたか（false の間は、名前ポップを出す。移行した猫・贈られた猫は true）
+   origin?: 'own' | 'visitor'; // 将来の「友達の猫の訪問」のための余地。いまは 'own' だけ
++  appearance?: PetAppearance; // 自分で作った子の絵と編集内容。端末内だけに保存する
+ };
+ export type Pets = Record<string, Pet>;
+ 
+@@ -41,7 +46,7 @@ export const bondLevel = (bond: number) => BOND_STEPS.reduce((lv, from, i) => (b
+ export const cleanName = (raw: string) => Array.from(raw.replace(/[\r\n\t]+/g, ' ').trim()).slice(0, NAME_MAX).join('');
+ 
+ /** 表示する名前。つけていなければ、カタログの名前 */
+-export const petLabel = (pet: Pick<Pet, 'name' | 'catId'>, catalogName: string) => pet.name || catalogName;
++export const petLabel = (pet: Pick<Pet, 'name' | 'catId' | 'appearance'>, catalogName: string) => pet.name || (pet.appearance ? 'うちの子' : catalogName);
+ 
+ const rand = () => Math.random().toString(36).slice(2, 8);
+ /** 新しく迎えた1匹の uid。端末ごとに別になる（移行で作る uid は migratedUid で、同じ記録からは同じになる） */
+@@ -80,6 +85,21 @@ export function setPetName(pets: Pets, uid: string, name: string): Pets {
+ /** 今日、あと何点上がるか */
+ export const bondRoom = (p: Pick<Pet, 'bond' | 'bondDay' | 'bondToday'>, day: string) => Math.max(0, Math.min(BOND_MAX - p.bond, BOND_DAILY - (p.bondDay === day ? p.bondToday ?? 0 : 0)));
+ 
++/** 一緒に写真を撮ると上がる点数。どのお世話アイテム（最大10）よりも多い */
++export const PHOTO_BOND = 12;
++/** 1匹につき、1日に親密度が上がる写真の枚数。お世話の1日の上限（BOND_DAILY）とは別に数える */
++export const PHOTO_DAILY = 3;
++export const photosLeft = (p: Pick<Pet, 'photoDay' | 'photoToday'>, day: string) => Math.max(0, PHOTO_DAILY - (p.photoDay === day ? p.photoToday ?? 0 : 0));
++
++/** その子と写真を1枚撮った。親密度が上がらないとき（今日の3枚を使い切った・マックス・いない子）は gain が 0 */
++export function addPhotoBond(pets: Pets, uid: string, day: string): { pets: Pets; gain: number } {
++  const p = pets[uid];
++  if (!p || !photosLeft(p, day)) return { pets, gain: 0 };
++  const gain = Math.max(0, Math.min(PHOTO_BOND, BOND_MAX - p.bond));
++  if (!gain) return { pets, gain: 0 };
++  return { pets: { ...pets, [uid]: { ...p, bond: p.bond + gain, photoDay: day, photoToday: PHOTO_DAILY - photosLeft(p, day) + 1 } }, gain };
++}
++
+ /** 親密度を足す。1日の上限と BOND_MAX を超える分は切り捨て */
+ export function addBond(pets: Pets, uid: string, amount: number, day: string): Pets {
+   const p = pets[uid];
+@@ -129,7 +149,9 @@ export function reconcilePets(owned: Record<string, Owned>, pets: Pets): { owned
+   const outPets: Pets = { ...pets };
+   const outOwned: Record<string, Owned> = { ...owned };
+   const have = new Map<string, number>();
+-  for (const p of Object.values(outPets)) have.set(p.catId, (have.get(p.catId) ?? 0) + 1);
++  for (const [uid, p] of Object.entries(outPets)) {
++    if (uid !== PERSONAL_CAT_UID) have.set(p.catId, (have.get(p.catId) ?? 0) + 1);
++  }
+   for (const [catId, o] of Object.entries(outOwned)) {
+     let n = have.get(catId) ?? 0;
+     let k = 0;
+@@ -141,9 +163,12 @@ export function reconcilePets(owned: Record<string, Owned>, pets: Pets): { owned
+     }
+   }
+   const counts = new Map<string, number>();
+-  for (const p of Object.values(outPets)) counts.set(p.catId, (counts.get(p.catId) ?? 0) + 1);
++  for (const [uid, p] of Object.entries(outPets)) {
++    if (uid !== PERSONAL_CAT_UID) counts.set(p.catId, (counts.get(p.catId) ?? 0) + 1);
++  }
+   for (const [catId, count] of counts) {
+-    const first = Object.values(outPets).filter((p) => p.catId === catId).map((p) => p.adoptedAt).sort()[0] ?? '';
++    const first = Object.entries(outPets).filter(([uid, p]) => uid !== PERSONAL_CAT_UID && p.catId === catId)
++      .map(([, p]) => p.adoptedAt).sort()[0] ?? '';
+     outOwned[catId] = outOwned[catId] ? { ...outOwned[catId], count } : { count, firstDay: first, firstReason: '' };
+   }
+   return { owned: outOwned, pets: outPets };
+diff --git a/app/src/core/saveShape.ts b/app/src/core/saveShape.ts
+index 4298ec95..650997f4 100644
+--- a/app/src/core/saveShape.ts
++++ b/app/src/core/saveShape.ts
+@@ -6,6 +6,8 @@ import { MESS_CAP, MESS_KINDS, type MessItem, type MessMap, type RoomMess } from
+ import { NYAAN_MAX } from './nyaan';
+ import { CARE_STOCK_MAX, careItem } from './items';
+ import { BOND_MAX, cleanName, type Pet, type Pets } from './pets';
++import { PERSONAL_CAT_UID } from './personalCat';
++import { validProfile } from '../features/maker/profile';
+ 
+ /*
+  * 保存された記録（端末の中のもの、クラウドから戻したもの）の形を確かめる（B-02）。
+@@ -50,7 +52,10 @@ function pets(v: unknown): Pets | undefined {
+       nameAsked: isBool(p.nameAsked) ? p.nameAsked : true,
+       ...(p.origin === 'visitor' ? { origin: 'visitor' as const } : {}),
+       ...(isStr(p.bondDay) && isCount(p.bondToday) ? { bondDay: p.bondDay, bondToday: p.bondToday } : {}),
++      ...(isStr(p.photoDay) && isCount(p.photoToday) ? { photoDay: p.photoDay, photoToday: p.photoToday } : {}),
+       ...(p.gifted === true ? { gifted: true } : {}),
++      ...(uid === PERSONAL_CAT_UID && validProfile(p.appearance) && p.appearance.id === p.catId
++        ? { appearance: p.appearance } : {}),
+     };
+     out[uid] = pet;
+   }
+diff --git a/app/src/data/appInfo.ts b/app/src/data/appInfo.ts
+index 382a5ace..6b24ecc0 100644
+--- a/app/src/data/appInfo.ts
++++ b/app/src/data/appInfo.ts
+@@ -37,7 +37,7 @@ export const INFO_BODY: Record<InfoKind, string> = {
+   terms: [
+     'にゃっコレ（以下「本アプリ」）をご利用になる前に、次の内容をお読みください。本アプリを使うと、これらに同意したものとみなします。',
+     '1. 本アプリに登場するにゃこモビーは、すべて創作のキャラクターです。実在の動物・人物・団体とは関係ありません。',
+-    '2. 「お迎え券」、マンションの追加の棟、グッズ、背景は、本アプリの中でだけ使える仮想のアイテムです。現金や、ほかの価値と交換することはできません。購入と返金は、Apple の規約に従います。',
++    '2. 「お迎え券」、マンションの追加の棟、グッズ、背景、ゲーム内通貨「ニヤーン」、お世話アイテムは、本アプリの中でだけ使える仮想のアイテムです。現金や、ほかの価値と交換することはできません。購入と返金は、Apple の規約に従います。',
+     '3. 本アプリは、予告なく内容を変更・追加・終了することがあります。猫の出会いの条件や確率も、更新で変わることがあります。',
+     '4. 歩きながらの画面の操作は危険です。立ち止まって、周りの安全を確かめてから遊んでください。',
+     '5. 本アプリの画像・文章・音などの権利は、制作者に帰属します。無断での複製や配布はできません。',
+diff --git a/app/src/features/camera/CameraScreen.tsx b/app/src/features/camera/CameraScreen.tsx
+index e2ffd5cb..d763f190 100644
+--- a/app/src/features/camera/CameraScreen.tsx
++++ b/app/src/features/camera/CameraScreen.tsx
+@@ -2,14 +2,17 @@ import { adjustZoom, zoomValue } from './zoom';
+ import { CameraView, useCameraPermissions } from 'expo-camera';
+ import { useEffect, useMemo, useRef, useState } from 'react';
+ import { GestureResponderEvent, Image, Linking, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
++import { Image as CatArt } from 'expo-image';
+ import { useSafeAreaInsets } from 'react-native-safe-area-context';
+-import { CATS } from '../../data/catalog';
+ import { SfxId } from '../../data/audioAssets';
+ import { playSfx } from '../../services/audio';
+ import { hapticTap } from '../../services/haptics';
+ import { notice } from '../../services/dialog';
+ import { HASHTAG, saveView, shareView, ViewRef } from '../../services/share';
+-import { homeCatIdsOf, useGame } from '../../core/game';
++import { homeRoomsOf, useGame } from '../../core/game';
++import { atHome } from '../../core/care';
++import { petLabel, photosLeft } from '../../core/pets';
++import { fmtDay } from '../../core/dates';
+ import { CAT_BY_ID, CatImage, T } from '../../ui/base';
+ import { ImgButton, Tap } from '../../ui/kit';
+ import { Backdrop, Pic, Slice, Stretch } from '../../ui/Slice';
+@@ -31,12 +34,20 @@ const snap = (v: number, to: number, within: number) => (Math.abs(v - to) < with
+ // 撮影（企画書 8.1 のカメラ合成）。猫はドラッグで移動、2本指で拡大・回転。
+ // 指は猫の上でなくてもよい（画面のどこでも、猫に効く）。カメラのズームは、右の縦のバーで変える
+ export default function CameraScreen({ onClose, width, height }: { onClose: () => void; width: number; height: number }) {
+-  const { state, countPhoto } = useGame();
++  const { state, countPhoto, now } = useGame();
+   const insets = useSafeAreaInsets();
+   const [perm, requestPerm] = useCameraPermissions();
+-  const owned = useMemo(() => CATS.filter((c) => state.owned[c.id]), [state.owned]);
+-  // 最初は、ホームの1番目に置いている猫。置いていなければ、迎えた猫の先頭
+-  const [catId, setCatId] = useState<string | null>(() => homeCatIdsOf(state).find((id) => !!id) ?? owned[0]?.id ?? null);
++  // 一緒に撮れるのは、いまホームで開いている部屋にいる子（おでかけ中の子は出ない）。最初は先頭の子
++  const rooms = homeRoomsOf(state);
++  const room = Math.min(state.homeRoom, rooms.length - 1);
++  const here = atHome(state.mess, room, rooms[room]).filter((u): u is string => !!u && !!state.pets[u]);
++  const [picked, setPicked] = useState<string | null>(null);
++  const uid = picked && here.includes(picked) ? picked : here[0] ?? null;
++  const pet = uid ? state.pets[uid] : null;
++  const catId = pet?.catId ?? null;
++  const nameOf = (u: string) => petLabel(state.pets[u], CAT_BY_ID[state.pets[u].catId]?.name ?? '');
++  const today = fmtDay(now);
++  const [gain, setGain] = useState(0); // 撮った写真で上がった親密度
+   const [facing, setFacing] = useState<'back' | 'front'>('back');
+   const [flash, setFlash] = useState(false);
+   const [photo, setPhoto] = useState<string | null>(null);
+@@ -94,7 +105,7 @@ export default function CameraScreen({ onClose, width, height }: { onClose: () =
+       }}
+     >
+       <Pic name="camera/shadow-soft" width={size} style={{ position: 'absolute', top: size * 0.78 }} />
+-      <CatImage id={catId} size={size} />
++      {pet?.appearance ? <CatArt source={{ uri: pet.appearance.still }} contentFit="contain" style={{ width: size, height: size }} /> : <CatImage id={catId} size={size} />}
+     </View>
+   );
+ 
+@@ -107,7 +118,7 @@ export default function CameraScreen({ onClose, width, height }: { onClose: () =
+       const pic = await cam.current?.takePictureAsync({ quality: 0.9, exif: false });
+       if (pic?.uri) {
+         playSfx('sfx_shutter');
+-        countPhoto();
++        setGain(countPhoto(uid ?? undefined));
+         setPhoto(pic.uri);
+       } else notice('撮影できませんでした', 'もう一度お試しください');
+     } catch {
+@@ -126,7 +137,7 @@ export default function CameraScreen({ onClose, width, height }: { onClose: () =
+         <Pic name="button/camera-round" height={96} />
+         <T w="x" size={18} style={{ marginTop: 16, textAlign: 'center' }}>にゃこモビーと写真を撮ろう</T>
+         <T w="m" size={13} style={{ marginTop: 8, textAlign: 'center' }}>
+-          {denied ? 'カメラの許可がオフになっています。設定アプリで、にゃっコレのカメラをオンにしてください' : 'カメラの映像に、迎えた猫を重ねて、一緒に写真を撮れます。猫はドラッグで動かし、2本指で大きさと向きを変えられます。写真は、保存か共有を選んだときだけ端末の外に出ます'}
++          {denied ? 'カメラの許可がオフになっています。設定アプリで、にゃっコレのカメラをオンにしてください' : 'カメラの映像に、ホームの部屋にいる猫を重ねて、一緒に写真を撮れます。猫はドラッグで動かし、2本指で大きさと向きを変えられます。写真は、保存か共有を選んだときだけ端末の外に出ます'}
+         </T>
+         {denied ? (
+           <ImgButton
+@@ -183,35 +194,38 @@ export default function CameraScreen({ onClose, width, height }: { onClose: () =
+       <View style={[s.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
+         {photo ? (
+           <>
++          {!!uid && gain > 0 && <T w="x" size={14} color="#fff" style={{ textAlign: 'center', marginBottom: 4 }}>{`${nameOf(uid)}と、なかよしになった！親密度 +${gain}`}</T>}
+           <T w="b" size={12} color="#fff" style={{ textAlign: 'center' }}>「保存」で写真アプリに入ります。「共有」で友だちに送れます</T>
+           <View style={s.actions}>
+-            <Action icon="camera/btn-retake" label="撮り直す" onPress={() => setPhoto(null)} />
++            <Action icon="camera/btn-retake" label="撮り直す" onPress={() => { setPhoto(null); setGain(0); }} />
+             <Action icon="camera/btn-save" label="保存" sfx="sfx_saved" onPress={() => saveView(shot)} />
+             <Action
+               icon="camera/btn-share"
+               label="共有"
+-              onPress={() => shareView(shot, `${catId ? CAT_BY_ID[catId].name : 'にゃこモビー'}と写真を撮りました ${HASHTAG}`)}
++              onPress={() => shareView(shot, (uid ? nameOf(uid) : 'にゃこモビー') + 'と写真を撮りました ' + HASHTAG)}
+             />
+           </View>
+           </>
+         ) : (
+           <>
+-            {owned.length > 0 && (
+-              <T w="b" size={12} color="#fff" style={{ textAlign: 'center', marginBottom: 6 }}>下の猫をタップで切りかえ。ドラッグで移動、2本指で大きさと向き、右のバーでズーム</T>
++            {pet && (
++              <T w="b" size={12} color="#fff" style={{ textAlign: 'center', marginBottom: 6 }}>{photosLeft(pet, today) ? `${nameOf(uid!)}と撮ると親密度アップ（今日あと${photosLeft(pet, today)}枚）` : `${nameOf(uid!)}の写真の親密度は、また明日`}</T>
+             )}
+-            {owned.length > 0 ? (
++            {here.length > 0 ? (
+               <Slice name="camera/cat-tray" style={s.tray}>
+                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12, alignItems: 'center' }}>
+-                  {owned.map((c) => (
+-                    <Tap key={c.id} onPress={() => setCatId(c.id)} accessibilityLabel={c.name}>
+-                      <Pic name={catId === c.id ? 'camera/cat-tray-slot-on' : 'camera/cat-tray-slot'} height={60} />
+-                      <View style={StyleSheet.absoluteFill}><View style={s.slotCat}><CatImage id={c.id} size={50} /></View></View>
++                  {here.map((u) => (
++                    <Tap key={u} onPress={() => setPicked(u)} accessibilityLabel={nameOf(u)}>
++                      <Pic name={uid === u ? 'camera/cat-tray-slot-on' : 'camera/cat-tray-slot'} height={60} />
++                      <View style={StyleSheet.absoluteFill}><View style={s.slotCat}>{state.pets[u].appearance
++                        ? <CatArt source={{ uri: state.pets[u].appearance!.still }} contentFit="contain" style={{ width: 50, height: 50 }} />
++                        : <CatImage id={state.pets[u].catId} size={50} />}</View></View>
+                     </Tap>
+                   ))}
+                 </ScrollView>
+               </Slice>
+             ) : (
+-              <T w="b" size={13} color="#fff" style={{ textAlign: 'center' }}>猫を迎えると、一緒に写真を撮れます</T>
++              <T w="b" size={13} color="#fff" style={{ textAlign: 'center' }}>このお部屋には、いま猫がいません</T>
+             )}
+             <Tap sfx={null} onPress={takePhoto} accessibilityLabel="撮影" style={{ alignSelf: 'center', marginTop: 12 }}>
+               {({ pressed }) => <Pic name={pressed ? 'camera/shutter-pressed' : 'camera/shutter'} height={80} />}
+diff --git a/app/src/features/deai/streetConfig.ts b/app/src/features/deai/streetConfig.ts
+index 65139642..694592fc 100644
+--- a/app/src/features/deai/streetConfig.ts
++++ b/app/src/features/deai/streetConfig.ts
+@@ -24,7 +24,7 @@ export const LANES = [
+ ] as const;
+ 
+ // 画面の幅に対する、通り全体の幅の最小の倍率（約2.2倍）
+-export const WORLD_MIN_RATIO = 2.2;
++export const WORLD_MIN_RATIO = 1; // 一時：歩きの確認用（元は 2.2）
+ // 街灯の灯り（待機の画面で、ゆらゆら光らせる）。x は通り全体の幅に対する位置、y は mid の画像の y。mid の左右の街灯の位置
+ export const LAMPS = [
+   { x: 0.034, y: 110 },
+diff --git a/app/src/features/deai/streetPlan.ts b/app/src/features/deai/streetPlan.ts
+index 96ccfd3d..9333a317 100644
+--- a/app/src/features/deai/streetPlan.ts
++++ b/app/src/features/deai/streetPlan.ts
+@@ -63,7 +63,7 @@ export function buildSchedule(opts: { id: string; day: string; range: number; sp
+       segs.push({ kind, ms, u0: u, u1: u, face });
+       total += ms; last = kind;
+     }
+-    wantWalk = !wantWalk;
++    wantWalk = true; // 一時：歩きの確認用（コミットしない）
+   }
+   // 最後は出発点に戻って、1周をなめらかにつなぐ
+   if (Math.abs(u - u0) > 0.02 && range >= 8) {
+diff --git a/app/src/features/home/CareFan.tsx b/app/src/features/home/CareFan.tsx
+index 9a424138..5fce88d7 100644
+--- a/app/src/features/home/CareFan.tsx
++++ b/app/src/features/home/CareFan.tsx
+@@ -9,6 +9,7 @@ import { CARE_ITEM_ART } from '../../data/careItemArt';
+ import { T } from '../../ui/base';
+ import { Tap, withSfx } from '../../ui/kit';
+ import { Pic, Slice } from '../../ui/Slice';
++import { TourAnchor } from '../../ui/TourAnchor';
+ 
+ // ホームの丸ボタン（はじめは右下。ドラッグで好きな場所へ動かせる）。押すと、そのボタンを中心に弧を描いて、
+ // 持っているお世話アイテムと「さつえい」が開く。数が多いときは二重の弧にする。
+@@ -143,6 +144,7 @@ export default function CareFan({ hidden, stock, width, height, bottom: navBotto
+         onAccessibilityTap={toggle}
+         style={[s.main, s.noSelect, { left: cx - MAIN / 2, top: cy - MAIN / 2 }]}
+       >
++        <TourAnchor id="care-fan" style={StyleSheet.absoluteFill}>{null}</TourAnchor>
+         <View pointerEvents="none" style={s.main0}>
+           <Pic name="button/account-round" height={MAIN} style={StyleSheet.absoluteFill} />
+           {open ? <Pic name="button/close-round" height={MAIN * 0.5} /> : <Image source={CARE_ITEM_ART['tool-brush']} contentFit="contain" style={s.mainArt} />}
+diff --git a/app/src/features/home/CatRoster.tsx b/app/src/features/home/CatRoster.tsx
+index f30b8d6e..2a978b6a 100644
+--- a/app/src/features/home/CatRoster.tsx
++++ b/app/src/features/home/CatRoster.tsx
+@@ -28,7 +28,7 @@ export default function CatRoster({ visible, title, uids, onClose, onVisit }: {
+       <Popup visible={visible} onClose={onClose} maxWidth={420} heightRatio={0.82}>
+         <View style={s.body}>
+           <T w="x" size={18} style={s.center}>{title}</T>
+-          <T w="m" size={11} color={C.sub} style={s.center}>お世話アイテムを使うと、親密度が上がります</T>
++          <T w="m" size={11} color={C.sub} style={s.center}>お世話アイテムを使ったり、一緒に写真を撮ったりすると、親密度が上がります</T>
+           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingVertical: 8 }}>
+             {list.map((uid) => {
+               const p = state.pets[uid];
+@@ -37,7 +37,7 @@ export default function CatRoster({ visible, title, uids, onClose, onVisit }: {
+               return (
+                 <Slice key={uid} name="panel/card-cream" style={s.card}>
+                   <View style={s.row}>
+-                    <CatImage id={p.catId} size={72} />
++                    {p.appearance ? <Image source={{ uri: p.appearance.still }} contentFit="contain" style={{ width: 72, height: 72 }} /> : <CatImage id={p.catId} size={72} />}
+                     <View style={{ flex: 1, gap: 3 }}>
+                       <T w="x" size={15}>{petLabel(p, breed)}</T>
+                       {!!p.name && <T w="m" size={10} color={C.sub}>{breed}</T>}
+@@ -111,7 +111,7 @@ function CareBody({ uid, onClose }: { uid: string; onClose: () => void }) {
+     <View style={s.body}>
+       <T w="x" size={18} style={s.center}>{`${name}のお世話`}</T>
+       <View style={s.row}>
+-        <CatImage id={p.catId} size={88} />
++        {p.appearance ? <Image source={{ uri: p.appearance.still }} contentFit="contain" style={{ width: 88, height: 88 }} /> : <CatImage id={p.catId} size={88} />}
+         <View style={{ flex: 1 }}><Bond pet={p} /></View>
+       </View>
+       <T w="b" size={12} color={C.accent} style={[s.center, s.message]} accessibilityLiveRegion="polite">{p.bond >= BOND_MAX ? '親密度は、もういっぱいです' : full ? `${message ? `${message}。` : ''}今日はもう十分。また明日ね` : message}</T>
+diff --git a/app/src/features/home/HomeScreen.tsx b/app/src/features/home/HomeScreen.tsx
+index af8ced61..3358e3cb 100644
+--- a/app/src/features/home/HomeScreen.tsx
++++ b/app/src/features/home/HomeScreen.tsx
+@@ -1,4 +1,7 @@
+ import { Fragment, useEffect, useMemo, useState, useCallback, useRef, ComponentRef } from 'react';
++import Maker from '../maker/Maker';
++import type { Profile } from '../maker/profile';
++import { PERSONAL_CAT_UID } from '../../core/personalCat';
+ import { shouldAskReview } from '../../core/reviewPrompt';
+ import { askReview } from '../../services/review';
+ import { Animated, Easing, StyleSheet, useWindowDimensions, View, NativeScrollEvent, NativeSyntheticEvent, Platform, ScrollView } from 'react-native';
+@@ -23,6 +26,7 @@ import Follower from './Follower';
+ import RoomBug, { BUG_SIZE } from './RoomBug';
+ import CareFan from './CareFan';
+ import { useChromeHidden, useTuck } from '../../ui/chrome';
++import { HomeHint, useHomeHint } from './HomeHint';
+ import { BrushFx, EAT_MS, EatFx, EarFx, HeartsFx, TeaserFx, TrimFx, type CatBox } from './CareFx';
+ import { hasBug } from '../../core/bugs';
+ import { playSfx } from '../../services/audio';
+@@ -56,7 +60,7 @@ function shuffled<T>(list: T[], seed: number): T[] {
+   return out;
+ }
+ 
+-function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, onPet, onReact, jump }: { id: string; petName: string; size: number; delay: number; act: { run: number; kind: CatAction } | undefined; covered: boolean; onRollDone: () => void; onPet: () => void; jump?: number; onReact?: () => void }) {
++function RoomCat({ custom, id, petName, size, delay, act: actIn, covered, onRollDone, onPet, onReact, jump }: { custom?: Profile; id: string; petName: string; size: number; delay: number; act: { run: number; kind: CatAction } | undefined; covered: boolean; onRollDone: () => void; onPet: () => void; jump?: number; onReact?: () => void }) {
+   // 肉球カバーは画面いっぱいに描くので、ここでは描かない（HomeScreen の PawCover が描く）
+   const act = actIn?.kind === 'cover' ? undefined : actIn;
+   const rollRun = act?.run;
+@@ -114,11 +118,11 @@ function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, on
+           <View style={{ width: size, height: size }}>
+             {/* ごろごろの最初のコマが描けるまで静止画を残す（つなぎ目で一瞬消えないように） */}
+             <View style={{ opacity: covered || (rollRun !== undefined && rollReady) ? 0 : 1 }}>
+-              <CatImage id={id} size={size} />
++              {custom ? <GoodImage source={{ uri: custom.still }} style={{ width: size, height: size }} contentFit="contain" /> : <CatImage id={id} size={size} />}
+             </View>
+             <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, transform: [{ translateX: tx }, { translateY: ty }, { scale: sc }] }}>
+             {act && act.kind === 'roll' && (
+-              <RollSprite key={act.run} id={id} size={size} onReady={() => setReadyRun(act.run)} onPose={setPose} onDone={() => { setReadyRun(null); setPose(null); onRollDone(); }} />
++              <RollSprite customSheet={custom?.roll} key={act.run} id={id} size={size} onReady={() => setReadyRun(act.run)} onPose={setPose} onDone={() => { setReadyRun(null); setPose(null); onRollDone(); }} />
+             )}
+             {act && act.kind !== 'roll' && (
+               <ActSprite key={act.run} id={id} kind={act.kind} size={size} onReady={() => setReadyRun(act.run)} onPose={setPose} onDone={() => { setReadyRun(null); setPose(null); onRollDone(); }} />
+@@ -143,7 +147,7 @@ function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, on
+ }
+ 
+ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord, openNotice, openCamera, width }: ScreenProps) {
+-  const { state, now, todayKey, pet, cleanMess, squashBug, useCareItem: applyItem } = useGame();
++  const { ready, state, now, todayKey, pet, cleanMess, squashBug, useCareItem: applyItem } = useGame();
+   const pad = useTabPad();
+   const bgOf = useRoomBgs();
+   const bleed = Math.max(0, (useWindowDimensions().width - width) / 2); // 画面が幅の上限より広いとき、背景だけは端まで敷く
+@@ -157,7 +161,10 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
+   const away = isAway(state.mess, room);
+   const back = returned(state.mess, room);
+   const recovering = back !== Infinity; // 出ていった子が、まだそろっていない
+-  const roomSlots = useMemo(() => atHome(state.mess, room, roomUids).map((uid) => (uid ? state.pets[uid]?.catId ?? null : null)), [roomUids, state.pets, back, room]); // eslint-disable-line react-hooks/exhaustive-deps
++  const [making, setMaking] = useState(false);
++  const myCat = state.pets[PERSONAL_CAT_UID]?.appearance;
++  const mySlot = myCat ? roomUids.indexOf(PERSONAL_CAT_UID) : -1;
++  const roomSlots = useMemo(() => atHome(state.mess, room, roomUids).map(uid => uid ? state.pets[uid]?.catId ?? null : null), [state.mess, roomUids, state.pets, room]);
+   const mess = messOf(state.mess, room);
+   // うんちがたまった部屋を開いたときは、それらしい音を鳴らす（掃除の途中で鳴り直さないよう、部屋を開いたときだけ）
+   useEffect(() => {
+@@ -214,11 +221,11 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
+   const fit = useMemo(() => spreadFit(narrowFit, width, worldW), [narrowFit, width, worldW]);
+   const goodsLay = useMemo(() => ({ goods: fit.goods, cats: fit.spot }), [fit]);
+   const placed = fit.cats;
+-  const slotKey = (id: string, i: number) => `${i}-${id}`; // 同じ子が2匹いても、場所ごとに見分ける
++  const slotKey = (id: string, i: number) => `${i === mySlot ? 'mine-' : ''}${i}-${id}`; // 同じ子が2匹いても、場所ごとに見分ける
+   const bondOf = (i: number) => state.pets[roomUids[i] ?? '']?.bond ?? 0;
+   // 親密度が足りない子は、まだその動きをしない
+   const lockedActs = (i: number) => (['sleep', 'peekaboo', 'fall', 'cover'] as const).filter((k) => !unlocked(bondOf(i), k));
+-  const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, key: slotKey(id, i), acts: placed[i].acts, locked: lockedActs(i), loop: goodsLay.cats.has(i) }] : [])));
++  const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, key: slotKey(id, i), acts: placed[i].acts, locked: lockedActs(i), rollOnly: i === mySlot, loop: goodsLay.cats.has(i) }] : [])));
+   // ついてくる子：スワイプが落ち着いたら、見ているほうへ歩く。虫がいる間は、虫を追いかける
+   const [viewShift, setViewShift] = useState(0); // まん中からのスワイプ量
+   const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+@@ -232,7 +239,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
+   useEffect(() => {
+     angry.current = () => {
+       const can = roomSlots.flatMap((id, i) => {
+-        const kind = id ? angryKind(id) : undefined;
++        const kind = id && i !== mySlot ? angryKind(id) : undefined;
+         // グッズの上の子は、そこで出せる動きのときだけ
+         return kind && (!placed[i].acts || placed[i].acts!.includes(kind)) && !roll.active.get(slotKey(id!, i))?.kind.match(/angry|hiss/) ? [{ key: slotKey(id!, i), kind }] : [];
+       });
+@@ -254,10 +261,11 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
+     const t = setInterval(move, 2600);
+     return () => clearInterval(t);
+   }, [bug, width, roomH, topFrac]);
++  const hint = useHomeHint({ mess: mess.length > 0 && !away, bug });
+   // i 番目の猫の、元の場所からの横のずれ。グッズに乗っている子は動かない
+   const offsetOf = (i: number) => {
+     const p = placed[i];
+-    if (goodsLay.cats.has(i)) return 0;
++    if (goodsLay.cats.has(i) || i === mySlot) return 0; // 自分の子は、歩く絵が無いので動かさない
+     // ついてくる子は、見ている範囲に入るまで歩く。まん中の構図で見えている子は、同じ見え方の位置へ。外にいた子は、並びの割合の位置へ
+     const seen = p.left - range / 2;
+     const room4 = Math.max(0, width - p.size);
+@@ -342,7 +350,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
+         const key = slotKey(target.catId, hit.i);
+         const art = CAT_ACT[target.catId] as Record<string, unknown> | undefined;
+         if (cover?.key === key) setCoverReady(false);
+-        later(ms, () => roll.force(key, kinds.filter((k) => k === 'roll' || !!art?.[k]), onEnd));
++        later(ms, () => roll.force(key, kinds.filter((k) => k === 'roll' || (uid !== PERSONAL_CAT_UID && !!art?.[k])), onEnd));
+       };
+       if (itemId === 'tool-nail-clipper' || itemId === 'toy-teaser') {
+         // 爪切り・猫じゃらし：怒る → ごろごろを始めたところで ♡ とコメント → 終わったら跳ねる
+@@ -389,11 +397,19 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
+         {roomSlots.every((id) => !id) && (
+           <View style={[s.empty, away && s.emptyAway]} pointerEvents="none">
+             {away && <AwaySign width={180} />}
+-            <T w="b" size={14} style={{ textAlign: 'center' }}>
+-              {away ? `あと${cleansToReturn(state.mess, room)}個そうじすると、1匹帰ってくるよ` : Object.keys(state.pets).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
+-            </T>
++            {away ? (
++              // 背景が暗い部屋でも読めるように、札に載せる
++              <Slice name="panel/pill-info" style={s.awayNote}>
++                <T w="x" size={12}>{`あと${cleansToReturn(state.mess, room)}個そうじすると、1匹帰ってくるよ`}</T>
++              </Slice>
++            ) : (
++              <T w="b" size={14} style={{ textAlign: 'center' }}>
++                {Object.keys(state.pets).length > 0 ? 'この部屋には、まだ誰もいません\n右上のボタンから出す子をえらべます' : 'まだ誰もいません\n「出会い」からにゃこモビーを迎えましょう'}
++              </T>
++            )}
+           </View>
+         )}
++        {hint.show && <HomeHint hint={hint.show} top={roomH * 0.3} />}
+         <Animated.ScrollView
+           ref={pager}
+           horizontal
+@@ -424,9 +440,9 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
+           const spot = goodsLay.cats.get(i);
+           const z = spot ? Math.round(spot.goodFoot) * 10 + (spot.z === 'front' ? 3 : 1) : Math.round(pl.foot) * 10;
+           return (
+-            <View key={slotKey(id, i)} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: z }}>
++            <View key={i === mySlot ? `${slotKey(id, i)}:${myCat?.recipe}` : slotKey(id, i)} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: z }}>
+               <Follower id={id} size={pl.size} to={offsetOf(i)} delay={bug ? i * 120 : i * 220}>
+-              <RoomCat id={id} petName={state.pets[roomUids[i] ?? '']?.name ?? ''} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} jump={jump.slot === i ? jump.key : 0} onPet={pet} onReact={() => { if (!spot) roll.play(slotKey(id, i), (bugOut && angryKind(id)) || tapReaction(id, (k) => !(lockedActs(i) as readonly string[]).includes(k) && !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
++              <RoomCat custom={i === mySlot ? myCat : undefined} id={id} petName={state.pets[roomUids[i] ?? '']?.name || (i === mySlot ? 'うちの子' : '')} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} jump={jump.slot === i ? jump.key : 0} onPet={pet} onReact={() => { if (i === mySlot) roll.force(slotKey(id, i), ['roll']); else if (!spot) roll.play(slotKey(id, i), (bugOut && angryKind(id)) || tapReaction(id, (k) => !(lockedActs(i) as readonly string[]).includes(k) && !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
+               </Follower>
+             </View>
+           );
+@@ -439,6 +455,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
+           const { left, top } = at;
+           const clean = () => {
+             if (!cleanMess(room, it.id)) return;
++            hint.done('mess');
+             playSfx('sfx_clean');
+             hapticTap();
+             setVanishing((v) => [...v, { key: it.id, item: it, size, left, top }]);
+@@ -453,7 +470,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
+             </Tap>
+           );
+         })}
+-        {bug && <RoomBug key={room} since={state.bugs[String(room)]!.since!} x={bugAt.x} y={bugAt.y} z={MESS_Z + 9000} onPress={() => { if (squashBug(room)) { playSfx('sfx_clean'); hapticTap(); } }} />}
++        {bug && <RoomBug key={room} since={state.bugs[String(room)]!.since!} x={bugAt.x} y={bugAt.y} z={MESS_Z + 9000} onPress={() => { if (squashBug(room)) { hint.done('bug'); playSfx('sfx_clean'); hapticTap(); } }} />}
+         {careFx.map((fx) => {
+           const done = () => setCareFx((list) => list.filter((x) => x.key !== fx.key));
+           if (fx.kind === 'food-bonito' || fx.kind === 'food-fish' || fx.kind === 'food-tuna') return <EatFx key={fx.key} food={fx.kind} box={fx.box} z={99300} onDone={done} />;
+@@ -470,6 +487,15 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
+         )}
+         </View>
+         </Animated.ScrollView>
++        {/* 自分だけの子を作る入口。専用のボタン画像ができたら置き換える */}
++        {ready && (
++          <Animated.View pointerEvents={hidden ? 'none' : 'auto'} style={[s.maker, { transform: [{ translateX: tuck.interpolate({ inputRange: [0, 1], outputRange: [0, -240] }) }] }]}>
++            <Tap onPress={() => setMaking(true)} accessibilityLabel="うちの子をつくる" style={s.makerBtn}>
++              {myCat && <GoodImage source={{ uri: myCat.still }} style={{ width: 36, height: 36 }} />}
++              <T w="x" size={12}>{myCat ? 'うちの子を編集' : '＋ うちの子をつくる'}</T>
++            </Tap>
++          </Animated.View>
++        )}
+         {/* 右上の丸いボタン：ホームに出す子を選ぶ、ログイン記録。見出しのベル・設定と同じく、絵だけで見せる（名前は読み上げで伝える） */}
+         <View style={s.sideBtns} pointerEvents="box-none">
+           <Animated.View pointerEvents={hidden ? 'none' : 'auto'} style={{ gap: 12, alignItems: 'center', transform: [{ translateX: tuck.interpolate({ inputRange: [0, 1], outputRange: [0, SIDE_BTN + SIDE_RIGHT + 8] }) }] }}>
+@@ -507,6 +533,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
+     )}
+     {bursts.map((b) => <NyaanBurst key={b.key} x={b.x} y={b.y} n={b.n} rootRef={rootRef} onDone={() => setBursts((list) => list.filter((v) => v.key !== b.key))} />)}
+     <CareFan hidden={hidden} stock={state.careStock} width={width} height={rootSize.h} bottom={pad} rootRef={rootRef} onDrop={give} onCamera={openCamera} onShop={openShop} />
++    {making && <Maker full={rooms.every(slots => !slots.includes(null))} close={() => setMaking(false)} />}
+     <HomeSelect visible={selecting} onClose={() => setSelecting(false)} width={width} room={room} />
+     </View>
+   );
+@@ -521,10 +548,13 @@ const SIDE_BOTTOM = 8 + SIDE_BTN * 2 + 12 + 8; // 2つのボタンの下端（
+ 
+ const s = StyleSheet.create({
+   empty: { position: 'absolute', left: 0, right: 0, top: '40%', alignItems: 'center' },
++  awayNote: { minHeight: 36, marginTop: 6, paddingHorizontal: 18, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
+   emptyAway: { zIndex: 99700, top: '12%' }, // 床の汚れと重ならないように、壁の側に出す
+   bubble: { position: 'absolute', top: -40, width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
+   bubbleFixed: { width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
+   heart: { position: 'absolute', top: 0 },
++  maker: { position: 'absolute', left: SIDE_RIGHT, top: 8, zIndex: 100000 },
++  makerBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#fffdf7', borderWidth: 2, borderColor: '#e8875a' },
+   sideBtns: { position: 'absolute', right: SIDE_RIGHT, top: 8, gap: 12, alignItems: 'center', zIndex: 100000 },
+   travel: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12 },
+ });
+diff --git a/app/src/features/home/HomeSelect.tsx b/app/src/features/home/HomeSelect.tsx
+index 3ea400c4..64473b6b 100644
+--- a/app/src/features/home/HomeSelect.tsx
++++ b/app/src/features/home/HomeSelect.tsx
+@@ -106,14 +106,17 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
+         {/* 迎えた子（入手した順）。1匹ずつ。名前をつけた子は、名前が付く */}
+         <View style={s.grid}>
+           {pets.map(({ uid, catId: id }) => {
+-            const name = state.pets[uid]?.name ?? '';
++            const pet = state.pets[uid];
++            const name = pet?.name ?? '';
+             const at = slots.indexOf(uid);
+             const away = at >= 0 ? -1 : rooms.findIndex((r) => r.includes(uid)); // ほかの部屋にいるとき、その部屋
+             return (
+               <Tap key={uid} style={{ width: cell }} onPress={() => toggle(uid)} accessibilityLabel={`${name || CAT_BY_ID[id].name}${at >= 0 ? '。この部屋にいます' : away >= 0 ? `。${roomName(away)}号室にいます` : ''}`}>
+                 <View style={{ width: cell, height: cell }}>
+                   <Pic name={at >= 0 ? 'panel/card-selected' : 'panel/photo-well'} width={cell} style={StyleSheet.absoluteFill} />
+-                  <View style={s.center}><CatImage id={id} size={cell - 10} /></View>
++                  <View style={s.center}>{pet?.appearance
++                    ? <GoodImage source={{ uri: pet.appearance.still }} contentFit="contain" style={{ width: cell - 10, height: cell - 10 }} />
++                    : <CatImage id={id} size={cell - 10} />}</View>
+                   {(at >= 0 || away >= 0) && (
+                     <Slice name="badge/owned-count" style={s.no}>
+                       <T w="x" size={10} color={at >= 0 ? C.accent : C.sub}>{at >= 0 ? 'ここ' : roomName(away)}</T>
+diff --git a/app/src/features/home/MansionScreen.tsx b/app/src/features/home/MansionScreen.tsx
+index ce0df6d7..f7fca1aa 100644
+--- a/app/src/features/home/MansionScreen.tsx
++++ b/app/src/features/home/MansionScreen.tsx
+@@ -159,7 +159,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
+       );
+     }
+     const away = isAway(state.mess, i); // お出かけ中：猫は窓から消える
+-    const members = atHome(state.mess, i, rooms[i]).flatMap((uid) => (uid && state.pets[uid] ? [state.pets[uid].catId] : []));
++    const members = atHome(state.mess, i, rooms[i]).flatMap((uid) => (uid && state.pets[uid] ? [{ uid, pet: state.pets[uid] }] : []));
+     const here = i === current;
+     const inset = M.frame.inset;
+     // 住んでいる子は全員見せる。多いときは2列
+@@ -169,13 +169,15 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
+     const residents = rooms[i].some((uid) => uid && state.pets[uid]);
+     return (
+       <Fragment key={i}>
+-      <Tap style={slot} onPress={() => enter(i)} accessibilityLabel={`${roomName(i)}号室。${away ? 'おでかけ中。掃除すると帰ってきます' : members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
++      <Tap style={slot} onPress={() => enter(i)} accessibilityLabel={`${roomName(i)}号室。${away ? 'おでかけ中。掃除を進めると、少しずつ帰ってきます' : members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
+         <View ref={(v) => { windowRefs.current[i] = v; }} pointerEvents="none" style={at(0, 0, M.room.w, M.room.windowH)} />
+         <Image source={windowBgOf(bgOf(i))} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
+         <View style={[at(inset, 0, M.room.w - inset * 2, M.room.windowH - inset - 6), s.members]}>
+           {rows.map((row, r) => (
+             <View key={r} style={s.memberRow}>
+-              {row.map((id, n) => <CatImage key={`${n}-${id}`} id={id} size={catSize} />)}
++              {row.map(({ uid, pet }) => pet.appearance
++                ? <Image key={uid} source={{ uri: pet.appearance.still }} resizeMode="contain" style={{ width: catSize, height: catSize }} />
++                : <CatImage key={uid} id={pet.catId} size={catSize} />)}
+             </View>
+           ))}
+         </View>
+diff --git a/app/src/features/home/RoomList.tsx b/app/src/features/home/RoomList.tsx
+index b947ca74..9876d2ae 100644
+--- a/app/src/features/home/RoomList.tsx
++++ b/app/src/features/home/RoomList.tsx
+@@ -1,9 +1,10 @@
+ import { useState } from 'react';
+-import { ScrollView, StyleSheet, View } from 'react-native';
++import { Image, ScrollView, StyleSheet, View } from 'react-native';
+ import { isAway } from '../../core/care';
+ import CatRoster from './CatRoster';
+ import { useGame } from '../../core/game';
+ import { roomName } from '../../core/rooms';
++import { petLabel } from '../../core/pets';
+ import { C, CAT_BY_ID, CatImage, T } from '../../ui/base';
+ import { ImgButton, Tap } from '../../ui/kit';
+ import { RenamePopup } from '../../ui/NameForm';
+@@ -23,10 +24,10 @@ export default function RoomList({ visible, onClose, rooms, current, onOpen }: {
+     <View style={s.cats}>
+       {uids.map((uid) => {
+         const p = state.pets[uid];
+-        const name = p.name || CAT_BY_ID[p.catId]?.name || '';
++        const name = petLabel(p, CAT_BY_ID[p.catId]?.name ?? '');
+         return (
+           <Tap key={uid} style={s.cat} onPress={() => setRenaming(uid)} accessibilityLabel={`${name}のなまえをかえる`}>
+-            <CatImage id={p.catId} size={58} />
++            {p.appearance ? <Image source={{ uri: p.appearance.still }} resizeMode="contain" style={{ width: 58, height: 58 }} /> : <CatImage id={p.catId} size={58} />}
+             <T w="b" size={10} numberOfLines={2} style={s.name}>{name}</T>
+           </Tap>
+         );
+diff --git a/app/src/features/tutorial/steps.ts b/app/src/features/tutorial/steps.ts
+index 31e9591c..5c3868a8 100644
+--- a/app/src/features/tutorial/steps.ts
++++ b/app/src/features/tutorial/steps.ts
+@@ -15,54 +15,31 @@ export type TourStep = {
+   items?: { icon: string; name: string; text: string }[]; // 画像つきの説明を、項目ごとに並べる
+ };
+ 
++// はじめの説明は、最初の1日にやることだけ。掃除や虫は、起きた場面でホームに一言出す（features/home/HomeHint.tsx）。
++// ショップやお知らせ、名簿、ボタンの開閉は、画面を見れば分かるので説明しない
+ const ALL_STEPS: TourStep[] = [
+   {
+     tab: 'home', anchor: 'home-room',
+     title: '猫部屋',
+-    detail: '迎えた猫が暮らします。猫をタップするとなでられて、ハートが出ます。右下の丸ボタンを開くと、持っているお世話アイテムを猫までドラッグしてあげられます。「さつえい」もここから開きます。',
++    detail: '猫をタップすると、なでられます。',
+   },
+   {
+-    tab: 'home', popup: 'notice',
+-    title: 'ベル',
+-    detail: 'お知らせ、出会いの履歴、これから会えるかもしれない猫の予告が見られます。新しいお知らせがあると赤い点がつきます。',
++    tab: 'home', anchor: 'care-fan',
++    title: 'お世話',
++    detail: 'ここを開いて、アイテムを猫までドラッグすると、なかよくなれます。',
+   },
+   {
+-    tab: 'deai', nav: 'deai',
++    tab: 'deai', anchor: 'deai-grid',
+     title: '今日の出会い',
+-    detail: '毎日20時に新しい出会いが届きます。通知を許可しなくても、ここから受け取れます。',
+-  },
+-  {
+-    tab: 'deai', anchor: 'deai-hero', title: '無料のお迎えは1日1匹',
+-    detail: '開けなかった日も、次の日の20時まで受け取れます。きのうの子は、上の「きのう」から受け取れます。',
+-  },
+-  {
+-    tab: 'deai', anchor: 'deai-grid', title: '気になる子を、選ぶ',
+-    detail: '今日の候補は、条件がそろった猫です。気になる子をタップして、1匹を無料で迎えましょう。どの猫も、その日の条件（歩数・天気・時間帯など）がそろった日にだけ、候補に入ります。',
+-  },
+-  {
+-    tab: 'deai', title: 'もっと迎えたいとき',
+-    detail: 'お迎え券で、迎えられる猫がふえます。',
+-    items: [
+-      { icon: 'icon/ticket-paw', name: 'お迎え券', text: '無料の1匹のあとに、好きな子を1匹ずつ追加で迎えられます。1枚で1匹。' },
+-    ],
+-  },
+-  {
+-    tab: 'deai', anchor: 'header-items',
+-    title: 'ショップの入口',
+-    detail: '画面の上にある、お迎え券の数の表示がボタンです。ここを押すと、ショップが開きます。',
+-  },
+-  {
+-    tab: 'deai', popup: 'shop',
+-    title: 'ショップ',
+-    detail: 'お迎え券を手に入れられます。買わなくても、候補がいる日は1匹を無料で迎えられます。',
++    detail: '毎日20時に新しい猫が届きます。気になる子を、1日1匹無料で迎えられます。',
+   },
+   {
+     tab: 'zukan', nav: 'zukan', title: 'コレクション',
+-    detail: `迎えた猫が記録されます。まだ会えていない子はシルエットとヒントで、出会う条件を探せます。記録はこの端末の中にあるので、機種変更やアプリの削除に備えて、設定の「アカウント」でAppleにサインインしておくと安心です。${WORLD_ON ? '' : 'このチュートリアルは、右上の設定ボタンからいつでも見返せます。'}`,
++    detail: '迎えた猫が記録されます。この説明は、設定からいつでも見返せます。',
+   },
+   {
+     tab: 'world', nav: 'world', title: '世界',
+-    detail: '世界を旅する猫や、みんなの目標が見られます。このチュートリアルは、右上の設定ボタンからいつでも見返せます。',
++    detail: '世界を旅する猫や、みんなの目標が見られます。',
+   },
+ ];
+ 
+diff --git a/app/src/navigation.ts b/app/src/navigation.ts
+index 89df60e7..e2ae2380 100644
+--- a/app/src/navigation.ts
++++ b/app/src/navigation.ts
+@@ -10,6 +10,7 @@ export type ScreenProps = {
+   openLoginRecord: () => void;
+   openNotice: (tab?: NoticeTab) => void;
+   openCamera: () => void;
++  openMaker: () => void; // オリジナルモビー作成（仮）
+   width: number; // 画面の内容幅（pt）
+   veil: Animated.Value; // 画面をまたぐ暗転の濃さ（0=なし〜1=真っ暗）。App が黒をかぶせる。マンション→部屋のズームで、切り替えの前後に動かす
+ };
+diff --git a/app/src/services/account/cloudSave.ts b/app/src/services/account/cloudSave.ts
+index 06f074ca..2c920df8 100644
+--- a/app/src/services/account/cloudSave.ts
++++ b/app/src/services/account/cloudSave.ts
+@@ -2,6 +2,7 @@ import type { GameState } from '../../core/game';
+ import { checkSaved } from '../../core/saveShape';
+ import { encounterDayKey, prevDayKey } from '../../core/dates';
+ import { layoutToCats } from '../../core/pets';
++import { stripPersonalCat } from '../../core/personalCat';
+ 
+ /*
+  * クラウドに預ける「記録」。Apple でサインインしたアカウントだけが使う。
+@@ -17,7 +18,8 @@ import { layoutToCats } from '../../core/pets';
+ const KEEP_DAYS = 3; // 出会いの記録（どの猫が候補に出たか）は、直近の3日分だけ預ける（きのうの分を戻せれば足りる。歩数などを推し量れる材料を、サーバーに残さないため）
+ 
+ export function toRecord(state: GameState, now = new Date(Date.now() + (state.clockSkewMs ?? 0))): string {
+-  const { debugOffsetDays: _debug, clockSkewMs: _skew, paid: _paid, birthday: _birthday, totalSteps: _steps, obs: _obs, pendingSpend: _pending, encounterMisses: _misses, ...rest } = state;
++  // 自作の絵・編集内容は端末内に置く。クラウドへは通常の住民だけを預ける。
++  const { debugOffsetDays: _debug, clockSkewMs: _skew, paid: _paid, birthday: _birthday, totalSteps: _steps, obs: _obs, pendingSpend: _pending, encounterMisses: _misses, ...rest } = stripPersonalCat(state);
+   // 出会えた条件の文（「1日1万歩」「誕生日」など、歩数・誕生日から分かるもの）と、お知らせの本文は預けない。
+   // 誕生日の猫を迎えた日も、月日から誕生日が分かるので、年だけ残す（戻したあと、迎えた日は年始として出る）
+   const owned = Object.fromEntries(
+diff --git a/app/src/ui/CatRoll.tsx b/app/src/ui/CatRoll.tsx
+index 0d576c35..4a89ada6 100644
+--- a/app/src/ui/CatRoll.tsx
++++ b/app/src/ui/CatRoll.tsx
+@@ -38,7 +38,7 @@ const COVER_NEXT_MS: [number, number] = [60000, 120000];
+ export const actionsOf = (id: string): CatAction[] => (hasRoll(id) ? ['roll', ...(Object.keys(CAT_ACT[id] ?? {}) as ActKind[])] : []);
+ 
+ // スプライトシートを cycle の順に1回だけ再生して onDone。onReady は最初のコマが描けたとき（それまでは静止画を残せるように）
+-function SheetSprite({ src, cycle, stepMs, size, onReady, onPose, onDone }: { src: number; cycle: number[]; stepMs: number; size: number; onReady?: () => void; onPose?: (pose: number) => void; onDone: () => void }) {
++function SheetSprite({ src, cycle, stepMs, size, onReady, onPose, onDone }: { src: number | { uri: string }; cycle: number[]; stepMs: number; size: number; onReady?: () => void; onPose?: (pose: number) => void; onDone: () => void }) {
+   const [step, setStep] = useState(0);
+   const [loaded, setLoaded] = useState(false);
+   const cb = useRef({ onReady, onPose, onDone });
+@@ -65,6 +65,7 @@ function SheetSprite({ src, cycle, stepMs, size, onReady, onPose, onDone }: { sr
+     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, overflow: 'hidden' }}>
+       <Image
+         source={src}
++        onError={() => cb.current.onDone()}
+         onLoad={() => setLoaded(true)}
+         contentFit="fill"
+         style={{ position: 'absolute', width: size * COLS, height: size * ROWS, left: -(pose % COLS) * size, top: -Math.floor(pose / COLS) * size }}
+@@ -75,8 +76,8 @@ function SheetSprite({ src, cycle, stepMs, size, onReady, onPose, onDone }: { sr
+ 
+ // 1周ぶんだけ再生して onDone。stepMs で、コマ送りの速さを変えられる
+ type SpriteProps = { id: string; size: number; stepMs?: number; onReady?: () => void; onPose?: (pose: number) => void; onDone: () => void };
+-export function RollSprite({ id, size, stepMs = ROLL_STEP_MS, onReady, onPose, onDone }: SpriteProps) {
+-  const src = CAT_ROLL[id];
++export function RollSprite({ id, customSheet, size, stepMs = ROLL_STEP_MS, onReady, onPose, onDone }: SpriteProps & { customSheet?: string }) {
++  const src = customSheet ? { uri: customSheet } : CAT_ROLL[id];
+   if (!src) return null;
+   return <SheetSprite src={src} cycle={CYCLE} stepMs={stepMs} size={size} onReady={onReady} onPose={onPose} onDone={onDone} />;
+ }
+@@ -96,14 +97,14 @@ export function ActSprite({ id, kind, size, stepMs, once, onReady, onPose, onDon
+ // key は場所の名前。同じ子が2匹いても、1匹ずつ別に動く（active と done は key でやりとりする。省くと id）
+ // loop を付けた猫（タワー・座布団などで寝ている子）は、すき間なく、寝る（鼻ちょうちん）とごろごろをずっとくり返す（立ち姿を見せない）。
+ // play(key, kind) は、タップなどで、その場でその動きをさせる（いま動いている間は無視）
+-export function useRollDirector(cats: { id: string; key?: string; acts?: string[]; locked?: string[]; loop?: boolean }[]): { active: Map<string, { run: number; kind: CatAction }>; done: (key: string) => void; play: (key: string, kind: CatAction) => void; force: (key: string, kinds: CatAction[], onEnd?: () => void) => void } {
++export function useRollDirector(cats: { id: string; key?: string; acts?: string[]; locked?: string[]; rollOnly?: boolean; loop?: boolean }[]): { active: Map<string, { run: number; kind: CatAction }>; done: (key: string) => void; play: (key: string, kind: CatAction) => void; force: (key: string, kinds: CatAction[], onEnd?: () => void) => void } {
+   // Webは開発用の確認画面なので、端末の「視差効果を減らす」に関係なく動かす（実機ではこの設定に従う）
+   const reduce = useReduceMotion();
+   const still = reduce && Platform.OS !== 'web';
+   const [active, setActive] = useState<Map<string, { run: number; kind: CatAction }>>(new Map());
+   const finish = useRef<(id: string) => void>(() => {});
+   const playRef = useRef<(id: string, kind: CatAction) => void>(() => {});
+-  const key = cats.filter((c) => hasRoll(c.id)).map((c) => `${c.key ?? c.id}:${c.id}:${actionsOf(c.id).filter((k) => !c.locked?.includes(k) && (k === 'cover' || !c.acts || c.acts.includes(k))).join(',')}:${c.loop ? 'L' : ''}`).join('|');
++  const key = cats.filter((c) => hasRoll(c.id)).map((c) => `${c.key ?? c.id}:${c.id}:${actionsOf(c.id).filter((k) => c.rollOnly ? k === 'roll' : !c.locked?.includes(k) && (k === 'cover' || !c.acts || c.acts.includes(k))).join(',')}:${c.loop ? 'L' : ''}`).join('|');
+ 
+   const forceRef = useRef<(id: string, kinds: CatAction[], onEnd?: () => void) => void>(() => {});
+ 
+diff --git a/app/src/ui/NameForm.tsx b/app/src/ui/NameForm.tsx
+index 46090681..019f6802 100644
+--- a/app/src/ui/NameForm.tsx
++++ b/app/src/ui/NameForm.tsx
+@@ -1,4 +1,5 @@
+ import { useState } from 'react';
++import { Image } from 'expo-image';
+ import { StyleSheet, TextInput, View } from 'react-native';
+ import { useGame } from '../core/game';
+ import { NAME_MAX } from '../core/pets';
+@@ -14,12 +15,12 @@ export function NameForm({ uid, title, note, cancelLabel, onClose }: { uid: stri
+   const pet = state.pets[uid];
+   const [text, setText] = useState(pet?.name ?? '');
+   if (!pet) return null;
+-  const catName = CAT_BY_ID[pet.catId]?.name ?? '';
++  const catName = pet.appearance ? 'うちの子' : CAT_BY_ID[pet.catId]?.name ?? '';
+   return (
+     <View style={s.body}>
+       <T w="x" size={18} style={{ textAlign: 'center' }}>{title}</T>
+       <View style={s.art}>
+-        <Bobbing><CatImage id={pet.catId} size={150} /></Bobbing>
++        <Bobbing>{pet.appearance ? <Image source={{ uri: pet.appearance.still }} contentFit="contain" style={{ width: 150, height: 150 }} /> : <CatImage id={pet.catId} size={150} />}</Bobbing>
+       </View>
+       <T w="m" size={12} color={C.sub} style={{ textAlign: 'center' }}>{note(catName)}</T>
+       {/* 虫めがね入りの検索欄は使わない（入力した文字に重なる） */}
+diff --git a/app/src/ui/TourAnchor.tsx b/app/src/ui/TourAnchor.tsx
+index 43efbfac..f3c46886 100644
+--- a/app/src/ui/TourAnchor.tsx
++++ b/app/src/ui/TourAnchor.tsx
+@@ -2,7 +2,7 @@ import React, { ComponentRef, useEffect, useRef } from 'react';
+ import { LayoutChangeEvent, StyleProp, View, ViewStyle } from 'react-native';
+ 
+ // チュートリアルが指し示せる場所。各画面が <TourAnchor> で目印を付ける
+-export type AnchorId = 'header-items' | 'header-bell' | 'home-room' | 'deai-hero' | 'deai-grid' | 'tabbar';
++export type AnchorId = 'header-items' | 'header-bell' | 'home-room' | 'deai-hero' | 'deai-grid' | 'tabbar' | 'care-fan';
+ 
+ type ViewHandle = ComponentRef<typeof View>;
+ 
+diff --git a/app/tests/pets.test.mjs b/app/tests/pets.test.mjs
+index 512308b6..a6811b2c 100644
+--- a/app/tests/pets.test.mjs
++++ b/app/tests/pets.test.mjs
+@@ -156,3 +156,16 @@ test('a large collection stays well under the cloud size limit (400,000 characte
+   const text = toRecord({ ...stateWith(), pets: many, homePets: null, morePets: null }, new Date(2026, 9, 30, 20));
+   assert.ok(text.length < 400_000 / 2, `size ${text.length}`);
+ });
++
++test('写真は、どのお世話アイテムより多く上がり、1匹につき1日3枚まで（お世話の上限とは別）', async () => {
++  const { addPhotoBond, addBond, PHOTO_BOND, BOND_MAX } = await import('../src/core/pets.ts');
++  const { CARE_ITEMS } = await import('../src/core/items.ts');
++  assert.ok(CARE_ITEMS.every((it) => PHOTO_BOND > it.bond));
++  let pets = addBond({ a: { catId: 'x', name: '', adoptedAt: '', bond: 0, nameAsked: true } }, 'a', 10, '2026-12-20');
++  const gains = [];
++  for (let i = 0; i < 4; i++) { const r = addPhotoBond(pets, 'a', '2026-12-20'); pets = r.pets; gains.push(r.gain); }
++  assert.deepEqual(gains, [PHOTO_BOND, PHOTO_BOND, PHOTO_BOND, 0]);
++  assert.equal(pets.a.bond, 10 + PHOTO_BOND * 3);
++  assert.equal(addPhotoBond(pets, 'a', '2026-12-21').gain, PHOTO_BOND);
++  assert.equal(addPhotoBond({ a: { ...pets.a, bond: BOND_MAX - 1 } }, 'a', '2026-12-22').gain, 1);
++});

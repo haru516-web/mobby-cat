@@ -1,6 +1,6 @@
 import type { ActKind } from './catAct';
 
-// 猫の性格と、タップしたときの反応。性格は、猫種のイメージから割り振った最初の案（あとで一匹ずつ直せる）。
+// 猫の性格と、タップしたときの反応。性格は、猫種のイメージをもとに、7つの性格がかたよりすぎないように割り振った（あとで一匹ずつ直せる）。
 // 反応は、既存の動き（ごろごろ・寝る（鼻ちょうちん）・いないいないばあ・ひっくり返る・怒る・威嚇）から選ぶ。
 export type Personality = 'amaenbo' | 'tsundere' | 'okorinbo' | 'nebosuke' | 'yancha' | 'bibiri' | 'ottori';
 
@@ -37,20 +37,25 @@ export const TAP_REACTIONS: Record<Personality, Reaction[]> = {
   ottori: ['roll', 'sleep', 'roll', 'peekaboo'],
 };
 
+// 性格の代表の仕草。タップの反応では、親密度の解放前でも出す（出さないと、解放まで多くの性格が「ごろごろ」だけになり、甘えん坊と見分けがつかない）。
+// ひとりでにする動き（待っている間の寝る・いないいないばあ など）は、これまでどおり親密度で解放する
+const SIGNATURE: Partial<Record<Personality, ActKind>> = { nebosuke: 'sleep', ottori: 'sleep', yancha: 'peekaboo', bibiri: 'peekaboo' };
+export const signatureOf = (id: string): ActKind | undefined => SIGNATURE[personalityOf(id)];
+
 // 猫種（id の先頭の部分）ごとの性格
 const BREED: Record<string, Personality> = {
-  'british-shorthair': 'ottori', 'british-longhair': 'ottori', 'british': 'tsundere', 'highland': 'ottori', 'scottish': 'ottori',
-  'siamese': 'amaenbo', 'tonkinese': 'amaenbo', 'thai': 'amaenbo', 'javanese': 'amaenbo', 'balinese': 'amaenbo', 'oriental': 'amaenbo', 'colorpoint': 'amaenbo',
-  'bengal': 'yancha', 'abyssinian': 'yancha', 'somali': 'yancha', 'egyptian': 'yancha', 'ocicat': 'yancha', 'savannah': 'yancha', 'chausie': 'yancha', 'serengeti': 'yancha', 'toyger': 'yancha', 'pixie': 'yancha', 'sokoke': 'yancha', 'singapura': 'yancha',
-  'ragdoll': 'amaenbo', 'ragamuffin': 'amaenbo', 'birman': 'amaenbo', 'maine': 'amaenbo', 'siberian': 'amaenbo', 'norwegian': 'ottori',
-  'american-shorthair': 'yancha', 'american-curl': 'amaenbo', 'american-bobtail': 'yancha', 'american-wirehair': 'yancha',
-  'persian': 'nebosuke', 'exotic': 'nebosuke', 'himalayan': 'nebosuke', 'munchkin': 'yancha', 'napoleon': 'amaenbo', 'bambino': 'amaenbo', 'minskin': 'amaenbo',
-  'russian': 'tsundere', 'chartreux': 'ottori', 'korat': 'bibiri', 'nebelung': 'bibiri', 'bombay': 'amaenbo', 'havana': 'amaenbo', 'burmese': 'amaenbo', 'european-burmese': 'amaenbo',
-  'turkish': 'yancha', 'cornish': 'yancha', 'devon': 'amaenbo', 'selkirk': 'ottori', 'laperm': 'amaenbo', 'sphynx': 'amaenbo', 'peterbald': 'amaenbo', 'donskoy': 'amaenbo',
-  'japanese': 'yancha', 'manx': 'ottori', 'snowshoe': 'amaenbo', 'burmilla': 'ottori', 'asian': 'ottori', 'european-shorthair': 'tsundere',
+  'british-shorthair': 'ottori', 'british-longhair': 'nebosuke', 'british': 'tsundere', 'highland': 'nebosuke', 'scottish': 'ottori',
+  'siamese': 'amaenbo', 'tonkinese': 'amaenbo', 'thai': 'tsundere', 'javanese': 'tsundere', 'balinese': 'tsundere', 'oriental': 'tsundere', 'colorpoint': 'amaenbo',
+  'bengal': 'okorinbo', 'abyssinian': 'yancha', 'somali': 'bibiri', 'egyptian': 'bibiri', 'ocicat': 'bibiri', 'savannah': 'okorinbo', 'chausie': 'okorinbo', 'serengeti': 'okorinbo', 'toyger': 'yancha', 'pixie': 'yancha', 'sokoke': 'bibiri', 'singapura': 'bibiri',
+  'ragdoll': 'amaenbo', 'ragamuffin': 'ottori', 'birman': 'ottori', 'maine': 'nebosuke', 'siberian': 'okorinbo', 'norwegian': 'ottori',
+  'american-shorthair': 'yancha', 'american-curl': 'amaenbo', 'american-bobtail': 'yancha', 'american-wirehair': 'okorinbo',
+  'persian': 'nebosuke', 'exotic': 'nebosuke', 'himalayan': 'nebosuke', 'munchkin': 'yancha', 'napoleon': 'amaenbo', 'bambino': 'nebosuke', 'minskin': 'bibiri',
+  'russian': 'tsundere', 'chartreux': 'ottori', 'korat': 'bibiri', 'nebelung': 'bibiri', 'bombay': 'tsundere', 'havana': 'tsundere', 'burmese': 'nebosuke', 'european-burmese': 'nebosuke',
+  'turkish': 'yancha', 'cornish': 'yancha', 'devon': 'bibiri', 'selkirk': 'nebosuke', 'laperm': 'amaenbo', 'sphynx': 'bibiri', 'peterbald': 'bibiri', 'donskoy': 'bibiri',
+  'japanese': 'yancha', 'manx': 'ottori', 'snowshoe': 'bibiri', 'burmilla': 'ottori', 'asian': 'ottori', 'european-shorthair': 'tsundere',
   'lykoi': 'bibiri', 'skookum': 'amaenbo', 'ural': 'ottori', 'german': 'ottori', 'tennessee': 'amaenbo', 'suffolk': 'ottori', 'highlander': 'yancha',
-  'dragon': 'okorinbo', 'khao': 'tsundere', 'suphalak': 'tsundere', 'neva': 'amaenbo', 'ukrainian': 'bibiri', 'toybob': 'amaenbo', 'mekong': 'amaenbo',
-  'karelian': 'yancha', 'kurilian': 'yancha', 'cymric': 'ottori', 'aegean': 'yancha', 'arabian': 'tsundere', 'australian': 'ottori',
+  'dragon': 'okorinbo', 'khao': 'tsundere', 'suphalak': 'tsundere', 'neva': 'okorinbo', 'ukrainian': 'bibiri', 'toybob': 'amaenbo', 'mekong': 'amaenbo',
+  'karelian': 'yancha', 'kurilian': 'yancha', 'cymric': 'ottori', 'aegean': 'okorinbo', 'arabian': 'tsundere', 'australian': 'ottori',
   'kijitora': 'yancha', 'saba': 'yancha', 'chatora': 'amaenbo', 'sabi': 'tsundere', 'kuro': 'tsundere', 'shiro': 'ottori', 'hachiware': 'amaenbo', 'haiiro': 'ottori', 'kijishiro': 'yancha', 'mike': 'amaenbo',
 };
 

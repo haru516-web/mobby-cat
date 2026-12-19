@@ -1,17 +1,39 @@
 # docs の目次
 
+## いまの仕様（実装に合わせて直す）
+
 | ファイル | 内容 |
 |---|---|
-| `game-design.md` | 企画・仕様書（コンセプト、収集ループ、課金、世界機能、MVP） |
-| `appearance-catalog.md` | にゃこモビーの名前・出現条件・由来の台帳（企画側の元データ） |
-| `growth-plan.md` | 公開に向けた考え方（興味→継続→課金→拡散）と、残りのタスク・改善点 |
-| `audit-2026-10-25.md` | アプリ内監査の結果（不具合・UI の問題と、直したもの・残っているもの） |
-| `ui-reference/` | 目標とするUIの参考画像4枚（ホーム・図鑑・出会い・世界） |
-| `codex/ASSET_LIST.md` | UI画像の完全リスト（ファイル名・サイズ・伸縮の指定） |
-| `codex/CODEX_PROMPT.md` | UI画像を Codex に作らせる指示書 |
-| `codex/UI_SETTINGS_PROMPT.md` | 設定画面の画像（歯車ボタン）を Codex に作らせる指示書 |
-| `codex/AUDIO_PROMPT.md` | BGM（3曲）と効果音（12個）を Codex に作らせる指示書。場面・長さ・形式・ファイル名 |
-| `codex/NEW_MOBBIES_LIST.md` | 新しいにゃこモビー100匹の一覧（ID・名前・ビジュアル案） |
-| `codex/NEW_MOBBIES_PROMPT.md` | 新しいにゃこモビーを Codex に作らせる指示書 |
+| `game-design.md` | 企画・仕様書（画面、出会い、お世話、通貨、課金、未実装の構想） |
+| `cat-conditions.md` | 全部の猫の出会いの条件 |
+| `normal-conditions-redesign.md` | ノーマルの条件の設計とシミュレーション |
+| `account-design.md` | アカウント・購入・クラウドセーブ |
+| `ui-popups.md` | ポップの出し方の決まり |
 
-Codex に依頼するときは、専用のブランチと worktree を作り、指示書の冒頭に作業フォルダを書く（[README](../README.md) 参照）。
+## 公開・ストア
+
+| ファイル | 内容 |
+|---|---|
+| `release-checklist.md` | 公開の手順と、次の版の前にやること |
+| `app-store-listing.md` | 掲載文面 |
+| `app-review-notes.md` | 審査メモ |
+| `app-store-privacy.md` | App Privacy の回答案 |
+| `growth-plan.md` | 公開後に伸ばすための考えと残りの改善 |
+
+利用規約とアプリ内のポリシーは `app/src/data/appInfo.ts`、公開ページは `server/src/`（`privacyPolicy.ts`、`legalNotice.ts`、`supportPage.ts`）。
+
+## 記録（書いた当時のまま。いまの仕様ではない）
+
+| ファイル | 内容 |
+|---|---|
+| `care-and-street-plan.md` | お世話・通り・通貨の計画（冒頭に実装状況） |
+| `appearance-catalog.md` | 名前と出現条件の企画案 |
+| `audit-2026-10-25.md`、`audit/` | 監査の記録 |
+| `encounter-fairness.md` | 出会いの公平さの検証の履歴 |
+| `handoff-next-chat.md` | 引き継ぎメモ（最新の状態） |
+
+## その他
+
+- `codex/`：Codex に画像・音を頼んだ指示書
+- `ui-reference/`：目標にした UI の参考画像
+- `note-article/`、`tiktok-nyakolle*/`：告知の素材

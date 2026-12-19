@@ -40,7 +40,7 @@ export const DiscoveryCard = forwardRef<ViewRef, { id: string; day: string; reas
   // 「ノルウェージャンフォレスト（ブラック＆ホワイト）」のような長い名前は、かっこの中を2行目に小さく分ける
   const [, main, sub] = cat.name.match(/^(.+?)(（.+）)?$/) ?? [null, cat.name, undefined];
   const nameSize = Math.min(25, 296 / (main?.length || 1));
-  const total = conditionTotal(id);
+  const total = conditionTotal(id, reason);
   const at = (left: number, top: number, w: number, h: number) => ({ position: 'absolute' as const, left: left * k, top: top * k, width: w * k, height: h * k });
   return (
     <View ref={ref} collapsable={false} style={{ width, height: H * k, overflow: 'hidden' }}>

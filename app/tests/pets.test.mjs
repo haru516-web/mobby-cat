@@ -156,3 +156,16 @@ test('a large collection stays well under the cloud size limit (400,000 characte
   const text = toRecord({ ...stateWith(), pets: many, homePets: null, morePets: null }, new Date(2026, 9, 30, 20));
   assert.ok(text.length < 400_000 / 2, `size ${text.length}`);
 });
+
+test('写真は、どのお世話アイテムより多く上がり、1匹につき1日1枚まで（お世話の上限とは別）', async () => {
+  const { addPhotoBond, addBond, PHOTO_BOND, BOND_MAX } = await import('../src/core/pets.ts');
+  const { CARE_ITEMS } = await import('../src/core/items.ts');
+  assert.ok(CARE_ITEMS.every((it) => PHOTO_BOND > it.bond));
+  let pets = addBond({ a: { catId: 'x', name: '', adoptedAt: '', bond: 0, nameAsked: true } }, 'a', 10, '2026-12-20');
+  const gains = [];
+  for (let i = 0; i < 2; i++) { const r = addPhotoBond(pets, 'a', '2026-12-20'); pets = r.pets; gains.push(r.gain); }
+  assert.deepEqual(gains, [PHOTO_BOND, 0]);
+  assert.equal(pets.a.bond, 10 + PHOTO_BOND);
+  assert.equal(addPhotoBond(pets, 'a', '2026-12-21').gain, PHOTO_BOND);
+  assert.equal(addPhotoBond({ a: { ...pets.a, bond: BOND_MAX - 1 } }, 'a', '2026-12-22').gain, 1);
+});

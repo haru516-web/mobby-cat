@@ -231,6 +231,8 @@ function signatureCats(dayKey: string, s: Signals, ctx: Ctx, forecast: boolean):
 
 // その日に出会える猫。個性条件がある猫は「個性条件＋簡単な条件」、それ以外は猫ごとのレシピを満たしたときに候補選びの対象になる。
 // forecast（日付だけの予告）のときは、端末の状態に依存する簡単な条件を無視する
+export const DAILY_REASON = '今日の日付で決まる毎日の出会い';
+
 export function guaranteedCats(dayKey: string, s: Signals, ctx: Ctx, forecast = false): Guaranteed[] {
   const [y, m, d] = dayKey.split('-').map(Number);
   const day = new Date(y, m - 1, d, 20, 0, 0);
@@ -273,7 +275,7 @@ export function guaranteedCats(dayKey: string, s: Signals, ctx: Ctx, forecast = 
       const recipeMet = evalAtoms(rec.atoms, env);
       const dailyMet = c.id === dailyNormalId;
       if (recipeMet || dailyMet) {
-        const parts = recipeMet ? rec.atoms.map((a) => a.label) : ['今日の日付で決まる毎日の出会い'];
+        const parts = recipeMet ? rec.atoms.map((a) => a.label) : [DAILY_REASON];
         out.push({ id: c.id, reason: parts.join('・'), parts });
       }
     }
@@ -389,7 +391,9 @@ const CARD_REASON: Record<string, string> = {
   ousama: '満月の夜に、ある条件がそろった日',
 };
 // その猫の出会いの条件の数。2つ以上あるときは、見せている理由はそのうちの1つだけ
-export const conditionTotal = (id: string): number => {
+// reason が「毎日の出会い」のときは、猫の条件で出たのではないので 1（「条件の1つ」と言わない）
+export const conditionTotal = (id: string, reason?: string): number => {
+  if (reason === DAILY_REASON) return 1;
   const cat = CATS.find((c) => c.id === id);
   return (cat && cat.kind === 'breed' && recipeOf(cat)?.atoms.length) || 1;
 };

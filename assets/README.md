@@ -5,7 +5,7 @@
 | 場所 | 中身 | アプリに入る？ | 編集してよい？ |
 |---|---|---|---|
 | `app/assets/ui/` | UI画像163枚（ボタン・カード・背景・アイコンなど）と `manifest.json` | 入る | Codex の納品物。差し替えは Codex に依頼 |
-| `app/assets/cats/` | 猫モビー136匹（512px WebP） | 入る | 自動生成。**手で編集しない** |
+| `app/assets/cats/` | にゃこモビー270匹（512px WebP） | 入る | 自動生成。**手で編集しない** |
 | `app/assets/system/` | Android のアイコン | 入る | — |
 | `assets/cat-mobbies/` | 猫モビーの元画像（1254px の透過PNG）。`characters/` は猫種36体、`new/` は新規100匹 | 入らない | 元画像。変換のもと |
 | `assets/ui-records/` | UI画像の確認用プレビューと生成記録（Codex の納品報告 `README.md` を含む） | 入らない | 記録。読むだけ |

@@ -3,13 +3,15 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GestureResponderEvent, Image, Linking, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CATS } from '../../data/catalog';
 import { SfxId } from '../../data/audioAssets';
 import { playSfx } from '../../services/audio';
 import { hapticTap } from '../../services/haptics';
 import { notice } from '../../services/dialog';
 import { HASHTAG, saveView, shareView, ViewRef } from '../../services/share';
-import { homeCatIdsOf, useGame } from '../../core/game';
+import { homeRoomsOf, useGame } from '../../core/game';
+import { atHome } from '../../core/care';
+import { petLabel, photosLeft } from '../../core/pets';
+import { fmtDay } from '../../core/dates';
 import { CAT_BY_ID, CatImage, T } from '../../ui/base';
 import { ImgButton, Tap } from '../../ui/kit';
 import { Backdrop, Pic, Slice, Stretch } from '../../ui/Slice';
@@ -31,12 +33,20 @@ const snap = (v: number, to: number, within: number) => (Math.abs(v - to) < with
 // 撮影（企画書 8.1 のカメラ合成）。猫はドラッグで移動、2本指で拡大・回転。
 // 指は猫の上でなくてもよい（画面のどこでも、猫に効く）。カメラのズームは、右の縦のバーで変える
 export default function CameraScreen({ onClose, width, height }: { onClose: () => void; width: number; height: number }) {
-  const { state, countPhoto } = useGame();
+  const { state, countPhoto, now } = useGame();
   const insets = useSafeAreaInsets();
   const [perm, requestPerm] = useCameraPermissions();
-  const owned = useMemo(() => CATS.filter((c) => state.owned[c.id]), [state.owned]);
-  // 最初は、ホームの1番目に置いている猫。置いていなければ、迎えた猫の先頭
-  const [catId, setCatId] = useState<string | null>(() => homeCatIdsOf(state).find((id) => !!id) ?? owned[0]?.id ?? null);
+  // 一緒に撮れるのは、いまホームで開いている部屋にいる子（おでかけ中の子は出ない）。最初は先頭の子
+  const rooms = homeRoomsOf(state);
+  const room = Math.min(state.homeRoom, rooms.length - 1);
+  const here = atHome(state.mess, room, rooms[room]).filter((u): u is string => !!u && !!state.pets[u]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const uid = picked && here.includes(picked) ? picked : here[0] ?? null;
+  const pet = uid ? state.pets[uid] : null;
+  const catId = pet?.catId ?? null;
+  const nameOf = (u: string) => petLabel(state.pets[u], CAT_BY_ID[state.pets[u].catId]?.name ?? '');
+  const today = fmtDay(now);
+  const [gain, setGain] = useState(0); // 撮った写真で上がった親密度
   const [facing, setFacing] = useState<'back' | 'front'>('back');
   const [flash, setFlash] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -107,7 +117,7 @@ export default function CameraScreen({ onClose, width, height }: { onClose: () =
       const pic = await cam.current?.takePictureAsync({ quality: 0.9, exif: false });
       if (pic?.uri) {
         playSfx('sfx_shutter');
-        countPhoto();
+        setGain(countPhoto(uid ?? undefined));
         setPhoto(pic.uri);
       } else notice('撮影できませんでした', 'もう一度お試しください');
     } catch {
@@ -126,7 +136,7 @@ export default function CameraScreen({ onClose, width, height }: { onClose: () =
         <Pic name="button/camera-round" height={96} />
         <T w="x" size={18} style={{ marginTop: 16, textAlign: 'center' }}>にゃこモビーと写真を撮ろう</T>
         <T w="m" size={13} style={{ marginTop: 8, textAlign: 'center' }}>
-          {denied ? 'カメラの許可がオフになっています。設定アプリで、にゃっコレのカメラをオンにしてください' : 'カメラの映像に、迎えた猫を重ねて、一緒に写真を撮れます。猫はドラッグで動かし、2本指で大きさと向きを変えられます。写真は、保存か共有を選んだときだけ端末の外に出ます'}
+          {denied ? 'カメラの許可がオフになっています。設定アプリで、にゃっコレのカメラをオンにしてください' : 'カメラの映像に、ホームの部屋にいる猫を重ねて、一緒に写真を撮れます。猫はドラッグで動かし、2本指で大きさと向きを変えられます。写真は、保存か共有を選んだときだけ端末の外に出ます'}
         </T>
         {denied ? (
           <ImgButton
@@ -183,35 +193,36 @@ export default function CameraScreen({ onClose, width, height }: { onClose: () =
       <View style={[s.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
         {photo ? (
           <>
+          {!!uid && gain > 0 && <T w="x" size={14} color="#fff" style={{ textAlign: 'center', marginBottom: 4 }}>{`${nameOf(uid)}と、なかよしになった！親密度 +${gain}`}</T>}
           <T w="b" size={12} color="#fff" style={{ textAlign: 'center' }}>「保存」で写真アプリに入ります。「共有」で友だちに送れます</T>
           <View style={s.actions}>
-            <Action icon="camera/btn-retake" label="撮り直す" onPress={() => setPhoto(null)} />
+            <Action icon="camera/btn-retake" label="撮り直す" onPress={() => { setPhoto(null); setGain(0); }} />
             <Action icon="camera/btn-save" label="保存" sfx="sfx_saved" onPress={() => saveView(shot)} />
             <Action
               icon="camera/btn-share"
               label="共有"
-              onPress={() => shareView(shot, `${catId ? CAT_BY_ID[catId].name : 'にゃこモビー'}と写真を撮りました ${HASHTAG}`)}
+              onPress={() => shareView(shot, (uid ? nameOf(uid) : 'にゃこモビー') + 'と写真を撮りました ' + HASHTAG)}
             />
           </View>
           </>
         ) : (
           <>
-            {owned.length > 0 && (
-              <T w="b" size={12} color="#fff" style={{ textAlign: 'center', marginBottom: 6 }}>下の猫をタップで切りかえ。ドラッグで移動、2本指で大きさと向き、右のバーでズーム</T>
+            {pet && (
+              <T w="b" size={12} color="#fff" style={{ textAlign: 'center', marginBottom: 6 }}>{photosLeft(pet, today) ? `${nameOf(uid!)}と撮ると親密度アップ（1匹につき1日1枚）` : `${nameOf(uid!)}の写真の親密度は、また明日`}</T>
             )}
-            {owned.length > 0 ? (
+            {here.length > 0 ? (
               <Slice name="camera/cat-tray" style={s.tray}>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12, alignItems: 'center' }}>
-                  {owned.map((c) => (
-                    <Tap key={c.id} onPress={() => setCatId(c.id)} accessibilityLabel={c.name}>
-                      <Pic name={catId === c.id ? 'camera/cat-tray-slot-on' : 'camera/cat-tray-slot'} height={60} />
-                      <View style={StyleSheet.absoluteFill}><View style={s.slotCat}><CatImage id={c.id} size={50} /></View></View>
+                  {here.map((u) => (
+                    <Tap key={u} onPress={() => setPicked(u)} accessibilityLabel={nameOf(u)}>
+                      <Pic name={uid === u ? 'camera/cat-tray-slot-on' : 'camera/cat-tray-slot'} height={60} />
+                      <View style={StyleSheet.absoluteFill}><View style={s.slotCat}><CatImage id={state.pets[u].catId} size={50} /></View></View>
                     </Tap>
                   ))}
                 </ScrollView>
               </Slice>
             ) : (
-              <T w="b" size={13} color="#fff" style={{ textAlign: 'center' }}>猫を迎えると、一緒に写真を撮れます</T>
+              <T w="b" size={13} color="#fff" style={{ textAlign: 'center' }}>このお部屋には、いま猫がいません</T>
             )}
             <Tap sfx={null} onPress={takePhoto} accessibilityLabel="撮影" style={{ alignSelf: 'center', marginTop: 12 }}>
               {({ pressed }) => <Pic name={pressed ? 'camera/shutter-pressed' : 'camera/shutter'} height={80} />}
