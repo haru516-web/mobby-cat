@@ -8,6 +8,7 @@ export const ITEM_PRICES: Record<string, number> = {
   'cat-tower-02': 400, 'cat-tower-03': 400, 'cat-tower-04': 400, 'cat-tower-05': 400, 'cat-tower-06': 400, 'cat-tower-xmas': 400, 'cat-tower-newyear': 400,
   'cat-bed-02': 100, 'cat-bed-03': 100, 'cat-bed-04': 100, 'cat-bed-05': 100, 'cat-bed-06': 100, 'cat-bed-xmas': 100, 'cat-bed-newyear': 100,
   'cushion-02': 100, 'cushion-03': 100, 'cushion-04': 100, 'cushion-05': 100, 'cushion-06': 100,
+  // 背景2点はいまは無料で、どこからも売らない。前の版で始めた購入を処理できるように、記号は残す
   'bg:xmas': 100, 'bg:newyear': 100,
 };
 export const itemKey = (item: string) => `item:${item}`;

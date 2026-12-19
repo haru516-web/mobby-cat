@@ -27,8 +27,8 @@ export const HOME_BGS: HomeBg[] = [
   { id: 'kotatsu', name: 'こたつの雪見部屋', src: require('../../assets/ui/bg/room-home-kotatsu.webp'), top: 0.42 },
   { id: 'knit', name: '毛糸の部屋', src: require('../../assets/ui/bg/room-home-knit.webp'), top: 0.42 },
   { id: 'catwindow', name: 'ねこ窓の部屋', src: require('../../assets/ui/bg/room-home-catwindow.webp'), top: 0.42 },
-  { id: 'xmas', name: 'クリスマスの座敷', src: require('../../assets/ui/bg/room-home-xmas.webp'), top: 0.43, paid: { yen: '¥100', desc: '雪の庭と、リースやツリーを飾った冬の夜の座敷' } },
-  { id: 'newyear', name: 'お正月の座敷', src: require('../../assets/ui/bg/room-home-newyear.webp'), top: 0.43, paid: { yen: '¥100', desc: '朝日と鏡餅、しめ縄を飾った元日の朝の座敷' } },
+  { id: 'xmas', name: 'クリスマスの座敷', src: require('../../assets/ui/bg/room-home-xmas.webp'), top: 0.43 },
+  { id: 'newyear', name: 'お正月の座敷', src: require('../../assets/ui/bg/room-home-newyear.webp'), top: 0.43 },
 ];
 // ショップで売る背景と、買った記録（state.goods のキー）
 export const PAID_BGS = HOME_BGS.filter((b) => b.paid);

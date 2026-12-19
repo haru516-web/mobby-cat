@@ -13,7 +13,7 @@
 | 発見カード（共有・保存） | `features/deai/DiscoveryCard.tsx` | `services/share.ts` |
 | コレクション（図鑑） | `features/zukan/ZukanScreen.tsx` | 猫の一覧 `data/catalog.ts`、ヒント `core/conditions.ts`（`HINTS`） |
 | 世界・旅猫（非表示。`ui/kit.tsx` の `WORLD_ON = false`） | `features/world/WorldScreen.tsx` | — |
-| ショップ（お迎え券・マンション・グッズ・背景は円、お世話アイテムはニヤーン） | `features/shop/ShopScreen.tsx` | 商品 `services/account/products.ts`、グッズ `data/goods.ts`、背景 `data/homeBg.ts`、アイテム `core/items.ts` |
+| ショップ（お迎え券・マンション・グッズは円、お世話アイテムはニヤーン） | `features/shop/ShopScreen.tsx` | 商品 `services/account/products.ts`、グッズ `data/goods.ts`、背景 `data/homeBg.ts`、アイテム `core/items.ts` |
 | 設定（通知・誕生日・音とバイブ・使い方・お問い合わせ・規約・クレジット・開発用）。ヘッダーの歯車から開く | `features/settings/SettingsScreen.tsx` | 文面と連絡先 `data/appInfo.ts`、通知 `services/notify.ts`、音と触覚の設定 `services/audio.ts` |
 | 音（BGM・効果音）と触覚 | — （ボタン・タブ・スイッチは `ui/kit.tsx` で自動。場面ごとの音は各画面から `playSfx`、BGM は `App.tsx`） | `services/audio.ts`、`services/haptics.ts`、音源の一覧 `data/audioAssets.ts` |
 | お知らせ・出会い履歴・これから会える猫 | `features/notice/NoticeScreen.tsx` | 予告の計算 `core/conditions.ts`（`upcoming`） |

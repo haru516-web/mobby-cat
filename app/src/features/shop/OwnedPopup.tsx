@@ -5,7 +5,6 @@ import { buildingCountOf, goodsCountOf, ticketsOf, useGame } from '../../core/ga
 import { CARE_ITEMS } from '../../core/items';
 import { CARE_ITEM_ART } from '../../data/careItemArt';
 import { GOODS } from '../../data/goods';
-import { PAID_BGS, bgKey } from '../../data/homeBg';
 import { C, T } from '../../ui/base';
 import { Icon, ImgButton } from '../../ui/kit';
 import { Popup } from '../../ui/Popup';
@@ -32,7 +31,7 @@ function Section({ title, empty, children }: { title: string; empty: string; chi
   );
 }
 
-// ショップの「いま もっているもの」の一覧。お迎え券・マンション・グッズ・背景・お世話アイテム
+// ショップの「いま もっているもの」の一覧。お迎え券・マンション・グッズ・お世話アイテム
 export function OwnedPopup({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { state } = useGame();
   return (
@@ -54,11 +53,6 @@ export function OwnedPopup({ visible, onClose }: { visible: boolean; onClose: ()
           <Section title="グッズ" empty="まだありません">
             {GOODS.filter((g) => goodsCountOf(state, g.id) > 0).map((g) => (
               <Row key={g.id} thumb={<Image source={g.src} contentFit="contain" style={s.art} />} name={g.name} count={`×${goodsCountOf(state, g.id)}`} />
-            ))}
-          </Section>
-          <Section title="買った背景" empty="まだありません（無料の背景は、いつでも使えます）">
-            {PAID_BGS.filter((bg) => goodsCountOf(state, bgKey(bg.id)) > 0).map((bg) => (
-              <Row key={bg.id} thumb={<Image source={bg.src} contentFit="cover" style={[s.art, { width: THUMB * 0.75, borderRadius: 4 }]} />} name={bg.name} count="持っている" />
             ))}
           </Section>
         </ScrollView>

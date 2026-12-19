@@ -41,7 +41,7 @@ const TABS: { id: ShopTab; name: string; icon: string }[] = [
   { id: 'ticket', name: 'お迎え券', icon: 'icon/shop-cat-ticket' },
   { id: 'building', name: 'マンション', icon: 'icon/shop-cat-building' },
   ...GOODS_CATEGORIES.map((c) => ({ ...c, icon: c.id === 'tower' ? 'icon/shop-cat-tower' : 'icon/shop-cat-bed' })),
-  { id: 'bg', name: '背景', icon: 'icon/shop-cat-building' },
+  ...(PAID_BGS.length ? [{ id: 'bg' as const, name: '背景', icon: 'icon/shop-cat-building' }] : []),
 ];
 
 const THUMB = 60; // 商品の絵の台の大きさ（pt）
@@ -156,7 +156,7 @@ export default function ShopScreen({ onClose }: { onClose?: () => void }) {
       if (acc.linked === true) return notice('購入しました', thanks);
       confirm(
         '購入しました',
-        `${thanks}機種変更やアプリの削除に備えて、Appleでサインインしておくと安心です（任意です）。迎えた猫と遊んだ記録も、購入したものも、新しいiPhoneで戻せます。名前やメールアドレスは受け取りません。サインインしない場合、迎えた猫と記録は端末の中だけにあるので、機種変更やアプリの削除で消えます。購入したお迎え券、マンションの棟、グッズ、背景は、設定の「アカウント」で発行する引継ぎコードで戻せますが、引き継げるのは課金したアイテムだけで、所持しているにゃこモビーは引き継がれません。`,
+        `${thanks}機種変更やアプリの削除に備えて、Appleでサインインしておくと安心です（任意です）。迎えた猫と遊んだ記録も、購入したものも、新しいiPhoneで戻せます。名前やメールアドレスは受け取りません。サインインしない場合、迎えた猫と記録は端末の中だけにあるので、機種変更やアプリの削除で消えます。購入したお迎え券、マンションの棟、グッズは、設定の「アカウント」で発行する引継ぎコードで戻せますが、引き継げるのは課金したアイテムだけで、所持しているにゃこモビーは引き継がれません。`,
         'Appleでサインイン',
         async () => {
           const result = await acc.linkApple();
@@ -308,7 +308,7 @@ ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () =>
             </View>
           )}
 
-          {sections.map((sec) => (
+          {sections.filter((sec) => sec.items.length + sec.goods.length + sec.bgs.length > 0).map((sec) => (
             <View key={sec.key}>
               <Slice name="panel/shop-section-ribbon" style={s.ribbon}>
                 <T w="x" size={14} color={C.ink}>{sec.title}</T>
@@ -355,11 +355,11 @@ ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () =>
           ))}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <ImgButton skin="ghost-outline" label="出会いの仕組み" height={40} fontSize={13} onPress={() => setOdds(true)} style={{ flex: 1 }} />
-          <ImgButton skin="ghost-outline" label="購入を復元" height={40} fontSize={13} disabled={busy} onPress={() => confirm('購入を復元しますか？', 'お迎え券、マンションの棟、グッズ、背景を別の端末から引き継ぐには、引継ぎコードが必要で、前の端末ではそのアカウントを使えなくなります。所持しているにゃこモビーと遊んだ記録は、コードでは引き継がれません。引き継ぐには、Appleでサインインします。', '復元する', () => { void restore(); }, { cancelLabel: 'やめておく' })} style={{ flex: 1 }} />
+          <ImgButton skin="ghost-outline" label="購入を復元" height={40} fontSize={13} disabled={busy} onPress={() => confirm('購入を復元しますか？', 'お迎え券、マンションの棟、グッズを別の端末から引き継ぐには、引継ぎコードが必要で、前の端末ではそのアカウントを使えなくなります。所持しているにゃこモビーと遊んだ記録は、コードでは引き継がれません。引き継ぐには、Appleでサインインします。', '復元する', () => { void restore(); }, { cancelLabel: 'やめておく' })} style={{ flex: 1 }} />
         </View>
         <Card skin="white" style={{ gap: 6, marginTop: 8 }}>
           <T w="b" size={12}>別の端末の購入を引き継ぐ場合</T>
-          <T w="m" size={11} color={C.sub}>お迎え券、マンションの棟、グッズ、背景は、前の端末の「設定 → アカウント」で発行した引継ぎコードを入力して、「購入を復元」を押してください。コードで引き継げるのは、課金したアイテム（お迎え券・マンションの棟・グッズ・背景）だけです。所持しているにゃこモビーと遊んだ記録は、引き継がれません。猫も引き継ぐには、設定からAppleでサインインします。</T>
+          <T w="m" size={11} color={C.sub}>お迎え券、マンションの棟、グッズは、前の端末の「設定 → アカウント」で発行した引継ぎコードを入力して、「購入を復元」を押してください。コードで引き継げるのは、課金したアイテム（お迎え券・マンションの棟・グッズ）だけです。所持しているにゃこモビーと遊んだ記録は、引き継がれません。猫も引き継ぐには、設定からAppleでサインインします。</T>
           <TextInput value={transferCode} onChangeText={setTransferCode} accessibilityLabel="引継ぎコード" placeholder="引継ぎコード" autoCapitalize="none" autoCorrect={false} autoComplete="off" maxLength={160} style={{ color: C.ink, borderWidth: 1, borderColor: C.sub, borderRadius: 8, padding: 12, minHeight: 44 }} />
         </Card>
         {/* 自動更新のサブスクがあるので、購入の画面に利用規約とプライバシーポリシーを置く */}

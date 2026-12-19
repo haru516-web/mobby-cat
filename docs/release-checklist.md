@@ -90,7 +90,7 @@ App Store Connect → マイApp → 新規App。プラットフォーム iOS、�
 ### D6. アプリ内課金の商品
 アプリ → 収益化 → アプリ内課金 / サブスクリプションで登録する。商品 ID は、`server/wrangler.toml` の `PRODUCT_CATALOG_JSON` と**完全に一致**させる。
 
-> いまの商品は、下の表の3点と、グッズ・背景の21点（`com.mobbycat.app.item.*`。一覧は `app/src/services/account/products.ts`）。すべて消耗型。サブスクリプションはない。
+> いまの商品は、下の表の3点と、グッズの19点（`com.mobbycat.app.item.*`。一覧は `app/src/services/account/products.ts`）。すべて消耗型。サブスクリプションはない。背景2点（`bg_xmas`、`bg_newyear`）は無料にしたので、App Store Connect では販売を止める。
 
 | 商品 | 種類 | 商品 ID（仮） | 価格 |
 |---|---|---|---|
