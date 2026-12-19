@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { isAway } from '../../core/care';
+import CatRoster from './CatRoster';
 import { useGame } from '../../core/game';
 import { roomName } from '../../core/rooms';
 import { C, CAT_BY_ID, CatImage, T } from '../../ui/base';
@@ -14,6 +15,7 @@ import { Slice } from '../../ui/Slice';
 export default function RoomList({ visible, onClose, rooms, current, onOpen }: { visible: boolean; onClose: () => void; rooms: (string | null)[][]; current: number; onOpen: (room: number) => void }) {
   const { state } = useGame();
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [outsideOpen, setOutsideOpen] = useState(false);
   const placed = new Set(rooms.flat());
   const outside = Object.keys(state.pets).filter((uid) => !placed.has(uid));
 
@@ -54,13 +56,17 @@ export default function RoomList({ visible, onClose, rooms, current, onOpen }: {
             })}
             {outside.length > 0 && (
               <Slice name="panel/card-cream" style={s.room}>
-                <T w="x" size={14}>どの部屋にもいない子</T>
+                <View style={s.head}>
+                  <T w="x" size={14} style={{ flex: 1 }}>どの部屋にもいない子</T>
+                  <ImgButton label="名簿" height={32} fontSize={12} onPress={() => setOutsideOpen(true)} style={s.go} />
+                </View>
                 {cats(outside)}
               </Slice>
             )}
           </ScrollView>
         </View>
       </Popup>
+      <CatRoster visible={outsideOpen} title="どの部屋にもいない子の名簿" uids={outside} onClose={() => setOutsideOpen(false)} />
       <RenamePopup uid={renaming} onClose={() => setRenaming(null)} />
     </>
   );

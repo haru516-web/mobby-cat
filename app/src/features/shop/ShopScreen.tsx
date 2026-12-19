@@ -4,7 +4,10 @@ import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccount } from '../../core/account';
 import { buildingCountOf, goodsCountOf, ticketsOf, useGame } from '../../core/game';
+import { CARE_ITEMS, type CareItem } from '../../core/items';
+import { fmtNyaan } from '../../core/nyaan';
 import { BUILDING_ROOMS } from '../../core/rooms';
+import { CARE_ITEM_ART } from '../../data/careItemArt';
 import { EULA_URL, PRIVACY_URL } from '../../data/appInfo';
 import { PAID_BGS, bgKey } from '../../data/homeBg';
 import { GOODS, GOODS_CATEGORIES, GOODS_FREE_LOCAL, type GoodsCategory } from '../../data/goods';
@@ -30,9 +33,10 @@ const ITEMS: { key: ProductKey; icon: string; name: string; yen: string; desc: s
 ];
 
 // ショップの分け方（カテゴリ）。すべて／お迎え券／マンション／グッズの種類
-type ShopTab = 'all' | 'ticket' | 'building' | 'bg' | GoodsCategory;
+type ShopTab = 'all' | 'care' | 'ticket' | 'building' | 'bg' | GoodsCategory;
 const TABS: { id: ShopTab; name: string; icon: string }[] = [
   { id: 'all', name: 'すべて', icon: 'icon/shop-cat-all' },
+  { id: 'care', name: 'お世話', icon: 'icon/nyaan' },
   { id: 'ticket', name: 'お迎え券', icon: 'icon/shop-cat-ticket' },
   { id: 'building', name: 'マンション', icon: 'icon/shop-cat-building' },
   ...GOODS_CATEGORIES.map((c) => ({ ...c, icon: c.id === 'tower' ? 'icon/shop-cat-tower' : 'icon/shop-cat-bed' })),
@@ -236,6 +240,11 @@ ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () =>
       { picture: <Image source={bg.src} contentFit="cover" style={{ width: 150, height: 200, borderRadius: 12 }} accessibilityLabel={bg.name} /> });
   };
 
+  // お世話アイテム：ニヤーンで買う（円の購入ではない）
+  const askCare = (it: CareItem) => confirm(`${it.name}を\n手に入れますか？`, `${fmtNyaan(it.price)}で、${it.uses}回使えます。\nマンションの部屋の「名簿」から、猫に使います。`, '買う', () => {
+    if (!g.buyCareItem(it.id)) notice('ニヤーンが足りません', `${it.name}は${fmtNyaan(it.price)}です。いまは${fmtNyaan(state.nyaan)}です。`);
+  }, { picture: <Image source={CARE_ITEM_ART[it.id]} contentFit="contain" style={{ width: 200, height: 200 }} accessibilityLabel={it.name} /> });
+
   const sections: { key: ShopTab; title: string; items: (typeof ITEMS)[number][]; goods: (typeof GOODS)[number][]; bgs: typeof PAID_BGS }[] = [
     { key: 'ticket' as ShopTab, title: 'お迎え券', items: ITEMS.filter((it) => !!PRODUCTS[it.key].tickets), goods: [], bgs: [] },
     { key: 'building' as ShopTab, title: 'マンション', items: ITEMS.filter((it) => !!PRODUCTS[it.key].buildings), goods: [], bgs: [] },
@@ -285,6 +294,29 @@ ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () =>
               </Tap>
             ))}
           </ScrollView>
+
+          {(tab === 'all' || tab === 'care') && (
+            <View>
+              <Slice name="panel/shop-section-ribbon" style={s.ribbon}>
+                <T w="x" size={14} color={C.ink}>お世話アイテム</T>
+              </Slice>
+              <T w="b" size={11} color={C.sub} style={{ textAlign: 'center', marginBottom: 8 }}>{`いまの残高 ${fmtNyaan(state.nyaan)}。使うと親密度が上がります`}</T>
+              {CARE_ITEMS.map((it) => {
+                const have = state.careStock[it.id] ?? 0;
+                return (
+                  <ShopCard
+                    key={it.id}
+                    owned={have > 0}
+                    thumb={<Image source={CARE_ITEM_ART[it.id]} contentFit="contain" style={{ width: THUMB, height: THUMB }} />}
+                    name={it.name}
+                    desc={`${fmtNyaan(it.price)}で${it.uses}回分・1回で親密度+${it.bond}`}
+                    note={have > 0 ? `残り${have}回` : undefined}
+                    right={<PriceButton label={`${it.price}`} onPress={() => askCare(it)} />}
+                  />
+                );
+              })}
+            </View>
+          )}
 
           {sections.map((sec) => (
             <View key={sec.key}>

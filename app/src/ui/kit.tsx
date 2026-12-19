@@ -13,6 +13,7 @@ import { C, T } from './base';
 import { AwaySign, BADGE_CLEAN } from './careArt';
 import { nyaanTarget, nyaanWait } from './NyaanFx';
 import { Pic, Slice } from './Slice';
+import { useChromeHidden, useTuck } from './chrome';
 import { TourAnchor } from './TourAnchor';
 import { UI } from './uiAssets';
 
@@ -273,9 +274,11 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: 
   // 掃除が必要な部屋の数（ホームのボタンにバッジ）
   const cleanRooms = roomsNeedingClean(state.mess, homeRoomsOf(state).length);
   const waiting = availableDays.some((k) => !!state.days[k]?.candidates.length && !state.days[k].freePick);
+  const off = useChromeHidden() && tab === 'home'; // ホームでしまっている間は、ナビも下へ出す
+  const tuck = useTuck(off);
   // 独立したボタンが画面下に浮かぶ。選択中は光を敷いて、少し大きく上に出す
   return (
-    <View pointerEvents="box-none" style={[k.tabbar, { paddingBottom: Math.max(bottomInset, 8) }]}>
+    <Animated.View pointerEvents={off ? 'none' : 'box-none'} style={[k.tabbar, { paddingBottom: Math.max(bottomInset, 8), transform: [{ translateY: tuck.interpolate({ inputRange: [0, 1], outputRange: [0, 200] }) }] }]}>
       {TABS.map((t) => {
         const on = t.key === tab;
         return (
@@ -301,7 +304,7 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: 
           </Pressable>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
 

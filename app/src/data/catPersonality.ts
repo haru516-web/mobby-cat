@@ -14,6 +14,17 @@ export const PERSONALITY_NAME: Record<Personality, string> = {
   ottori: 'おっとり',
 };
 
+// 名簿に出す、かんたんな性格の説明
+export const PERSONALITY_DESC: Record<Personality, string> = {
+  amaenbo: 'くっつくのが大好き。なでるとごろごろ喉を鳴らします。',
+  tsundere: 'そっけないふりをしても、本当はかまってほしい子。',
+  okorinbo: 'すぐにぷんぷん。気を許すまで、ゆっくり仲良くなろう。',
+  nebosuke: 'いつでもうとうと。鼻ちょうちんがトレードマーク。',
+  yancha: '遊ぶのが大好きで、じっとしていられない元気者。',
+  bibiri: '物音にびくっとする恥ずかしがり屋。隠れて様子を見ています。',
+  ottori: 'のんびりマイペース。そばにいると、ほっとする子。',
+};
+
 type Reaction = 'roll' | ActKind;
 // タップしたとき、この中から重みつきで1つ選ぶ（同じものを重ねて書くと、出やすい）。使えない動き（素材がない猫）は、ごろごろにする
 export const TAP_REACTIONS: Record<Personality, Reaction[]> = {

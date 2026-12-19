@@ -7,18 +7,34 @@ export type Pet = {
   catId: string; // 猫の種類（data/catalog.ts の id）
   name: string; // つけた名前。空（未設定）のときはカタログの名前を使う
   adoptedAt: string; // 迎えた日（出会いの日のキー）
-  bond: number; // なかよし度の点数（段階は bondLevel）
+  bond: number; // 親密度の点数（段階は bondLevel）
+  bondDay?: string; // 親密度が最後に増えた暦日
+  bondToday?: number; // その日に増えた点数（1日の上限 BOND_DAILY）
+  gifted?: boolean; // 親密度マックスのお礼（新しい子を連れてくる）を済ませた
   nameAsked: boolean; // 名前をつけるか聞いたか（false の間は、名前ポップを出す。移行した猫・贈られた猫は true）
   origin?: 'own' | 'visitor'; // 将来の「友達の猫の訪問」のための余地。いまは 'own' だけ
 };
 export type Pets = Record<string, Pet>;
 
 export const NAME_MAX = 12;
-export const BOND_MAX = 100;
-// なかよし度の段階（0〜5）が上がる点数
-export const BOND_STEPS: readonly number[] = [0, 5, 15, 30, 55, 85];
+export const BOND_MAX = 300;
+/** 1匹が1日に上がる点数の上限。BOND_MAX / BOND_DAILY = 最短30日 */
+export const BOND_DAILY = 10;
+/** 親密度で解放されるもの（点数の小さい順） */
+export const BOND_UNLOCKS = [
+  { at: 30, key: 'sleep', label: '安心して眠る' },
+  { at: 75, key: 'peekaboo', label: 'いないいないばあ' },
+  { at: 150, key: 'fall', label: 'ひっくり返る・部屋でついてくる' },
+  { at: 210, key: 'cover', label: '肉球で画面を覆う' },
+  { at: 255, key: 'bug', label: '虫を退治してくれる' },
+  { at: BOND_MAX, key: 'gift', label: '新しい子を連れてくる' },
+] as const;
+export type BondUnlock = (typeof BOND_UNLOCKS)[number]['key'];
+export const unlocked = (bond: number, key: BondUnlock) => bond >= BOND_UNLOCKS.find((u) => u.key === key)!.at;
+/** 段階が上がる点数 */
+export const BOND_STEPS: readonly number[] = [0, ...BOND_UNLOCKS.map((u) => u.at)];
 
-/** 段階（0〜5） */
+/** 段階（0〜6） */
 export const bondLevel = (bond: number) => BOND_STEPS.reduce((lv, from, i) => (bond >= from ? i : lv), 0);
 
 /** 名前の入力を整える（前後の空白・改行を除き、長さを切る）。空なら '' */
@@ -61,12 +77,32 @@ export function setPetName(pets: Pets, uid: string, name: string): Pets {
   return p ? { ...pets, [uid]: { ...p, name: cleanName(name), nameAsked: true } } : pets;
 }
 
-/** なかよし度を足す（0〜BOND_MAX） */
-export function addBond(pets: Pets, uid: string, amount: number): Pets {
+/** 今日、あと何点上がるか */
+export const bondRoom = (p: Pick<Pet, 'bond' | 'bondDay' | 'bondToday'>, day: string) => Math.max(0, Math.min(BOND_MAX - p.bond, BOND_DAILY - (p.bondDay === day ? p.bondToday ?? 0 : 0)));
+
+/** 親密度を足す。1日の上限と BOND_MAX を超える分は切り捨て */
+export function addBond(pets: Pets, uid: string, amount: number, day: string): Pets {
   const p = pets[uid];
   if (!p || !Number.isFinite(amount)) return pets;
-  const bond = Math.max(0, Math.min(BOND_MAX, p.bond + amount));
-  return bond === p.bond ? pets : { ...pets, [uid]: { ...p, bond } };
+  const gain = Math.min(Math.floor(amount), bondRoom(p, day));
+  if (gain <= 0) return pets;
+  return { ...pets, [uid]: { ...p, bond: p.bond + gain, bondDay: day, bondToday: (p.bondDay === day ? p.bondToday ?? 0 : 0) + gain } };
+}
+
+/** 親密度マックスの子が、まだ持っていない子を1匹連れてくる（1匹につき1回）。pool は連れてこられる猫の種類 */
+export function giftFromBond<S extends { owned: Record<string, Owned>; pets: Pets }>(s: S, day: string, pool: string[], rnd: () => number = Math.random): { next: S; gifts: { from: string; catId: string }[] } {
+  let next = s;
+  const gifts: { from: string; catId: string }[] = [];
+  for (const [uid, p] of Object.entries(s.pets)) {
+    if (p.bond < BOND_MAX || p.gifted) continue;
+    next = { ...next, pets: { ...next.pets, [uid]: { ...p, gifted: true } } };
+    const fresh = pool.filter((id) => !next.owned[id]);
+    if (!fresh.length) continue;
+    const catId = fresh[Math.floor(rnd() * fresh.length)];
+    next = addPet(next, catId, day, '親密度のお礼');
+    gifts.push({ from: uid, catId });
+  }
+  return { next, gifts };
 }
 
 /** 名前をまだ聞いていない猫（迎えた順） */

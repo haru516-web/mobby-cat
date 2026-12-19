@@ -1,4 +1,4 @@
-import { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { ComponentRef, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccount } from '../../core/account';
@@ -11,6 +11,8 @@ import { MANSION as M, windowBgOf } from '../../data/mansionArt';
 import { ScreenProps } from '../../navigation';
 import { C, CatImage, T } from '../../ui/base';
 import { isAway } from '../../core/care';
+import CatRoster from './CatRoster';
+import { visitForCare } from '../../ui/chrome';
 import RoomList from './RoomList';
 import { ImgButton, MessMark, Tap, useTabPad } from '../../ui/kit';
 import { Slice } from '../../ui/Slice';
@@ -55,6 +57,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
   const [shift, setShift] = useState({ s: 1, x: 0, y: 0 }); // 寄り切ったときの倍率と移動
   const [zooming, setZooming] = useState(false);
   const [listOpen, setListOpen] = useState(false); // 「だれがどこ？」の一覧
+  const [roster, setRoster] = useState<number | null>(null); // 名簿を開いている部屋
   const run = useRef<{ anim: Animated.CompositeAnimation; timer: ReturnType<typeof setTimeout>; finish: () => void } | null>(null);
   useEffect(() => () => {
     // 画面を離れるとき（切り替えの直後を含む）、残りの予約だけ止める。暗転が明ける動きは止めない
@@ -163,8 +166,10 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
     const perRow = members.length > WINDOW_CATS ? Math.ceil(members.length / 2) : WINDOW_CATS;
     const catSize = Math.min(M.room.windowH * (members.length > WINDOW_CATS ? 0.42 : 0.55), (M.room.w - inset * 2) / perRow) * k;
     const rows = members.length > WINDOW_CATS ? [members.slice(0, perRow), members.slice(perRow)] : [members];
+    const residents = rooms[i].some((uid) => uid && state.pets[uid]);
     return (
-      <Tap key={i} style={slot} onPress={() => enter(i)} accessibilityLabel={`${roomName(i)}号室。${away ? 'おでかけ中。掃除すると帰ってきます' : members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
+      <Fragment key={i}>
+      <Tap style={slot} onPress={() => enter(i)} accessibilityLabel={`${roomName(i)}号室。${away ? 'おでかけ中。掃除すると帰ってきます' : members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
         <View ref={(v) => { windowRefs.current[i] = v; }} pointerEvents="none" style={at(0, 0, M.room.w, M.room.windowH)} />
         <Image source={windowBgOf(bgOf(i))} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
         <View style={[at(inset, 0, M.room.w - inset * 2, M.room.windowH - inset - 6), s.members]}>
@@ -198,6 +203,11 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
           </View>
         )}
       </Tap>
+      {/* 名簿ボタン。窓のボタンの中に入れず、左上に重ねる（猫は下に並ぶので、隠れない） */}
+      {residents && (
+        <ImgButton skin="ghost-outline" label="名簿" height={Math.max(26, 34 * plateK)} fontSize={11 * plateK} onPress={() => setRoster(i)} style={{ position: 'absolute', left: (M.room.x[i % 2] + 14) * k, top: (M.room.y + 14) * k, width: Math.max(52, 68 * plateK) }} />
+      )}
+      </Fragment>
     );
   };
 
@@ -303,6 +313,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
       <View style={[s.navShade, { height: Math.max(0, pad - 40) }]} />
       </Animated.View>
       <RoomList visible={listOpen} onClose={() => setListOpen(false)} rooms={rooms} current={current} onOpen={(i) => { setListOpen(false); setHomeRoom(i); go('home'); }} />
+      <CatRoster visible={roster !== null} title={roster === null ? '' : `${roomName(roster)}号室の名簿`} uids={roster === null ? [] : (rooms[roster] ?? []).filter((uid): uid is string => !!uid)} onClose={() => setRoster(null)} onVisit={() => { if (roster === null) return; setHomeRoom(roster); setRoster(null); visitForCare(); go('home'); }} />
       {/* 寄っているあいだ、どこを押しても飛ばせる */}
       {zooming && <Pressable style={StyleSheet.absoluteFill} onPress={() => run.current?.finish()} accessibilityLabel="部屋へ移動をスキップ" />}
     </View>

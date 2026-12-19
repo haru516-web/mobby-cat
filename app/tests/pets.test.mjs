@@ -82,17 +82,22 @@ test('naming trims, caps the length, and an empty name means the catalog name', 
   assert.equal(pets.petLabel({ name: 'モカ', catId: A }, 'カタログ名'), 'モカ');
 });
 
-test('bond adds within 0..max and has levels', () => {
+test('bond gains at most the daily amount, stops at the max and has levels', () => {
   let p = { u: { catId: A, name: '', adoptedAt: 'd', bond: 0, nameAsked: true } };
-  assert.equal(pets.addBond(p, 'u', 6).u.bond, 6);
-  assert.equal(pets.addBond(p, 'u', 1e6).u.bond, pets.BOND_MAX);
-  assert.equal(pets.addBond(p, 'u', -5), p);
-  assert.deepEqual([0, 4, 5, 30, 84, 85, 100].map(pets.bondLevel), [0, 0, 1, 3, 4, 5, 5]);
+  p = pets.addBond(p, 'u', 6, 'd1');
+  assert.equal(p.u.bond, 6);
+  p = pets.addBond(p, 'u', 100, 'd1');
+  assert.equal(p.u.bond, pets.BOND_DAILY);
+  assert.equal(pets.addBond(p, 'u', 1, 'd1'), p);
+  assert.equal(pets.addBond(p, 'u', -5, 'd2'), p);
+  assert.equal(pets.addBond({ u: { ...p.u, bond: pets.BOND_MAX - 1 } }, 'u', 5, 'd2').u.bond, pets.BOND_MAX);
+  assert.equal(Math.ceil(pets.BOND_MAX / pets.BOND_DAILY), 30);
+  assert.deepEqual([0, 29, 30, 75, 150, 255, 300].map(pets.bondLevel), [0, 0, 1, 2, 3, 5, 6]);
 });
 
 test('save shape: residents are checked, bad ones dropped, unknown cats kept', () => {
   const owned = { [A]: own(1) };
-  const ok = { catId: 'future-cat', name: 'x'.repeat(40), adoptedAt: '2026-10-01', bond: 500, nameAsked: false };
+  const ok = { catId: 'future-cat', name: 'x'.repeat(40), adoptedAt: '2026-10-01', bond: 5000, nameAsked: false };
   const checked = checkSaved({ owned, pets: { good: ok, bad1: null, bad2: { catId: 3 } } });
   assert.deepEqual(Object.keys(checked.saved.pets), ['good']);
   assert.equal(checked.saved.pets.good.name.length, pets.NAME_MAX);

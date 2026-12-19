@@ -142,7 +142,7 @@ export function cleanItem<S extends Cleaner>(s: S, room: number, itemId: number,
   if (!r || !item) return { next: s, item: null };
   const mess = { ...s.mess, [key]: { ...r, items: r.items.filter((it) => it.id !== itemId) } };
   const earned = earnNyaan({ ...s, mess }, CLEAN_SOURCE, undefined, day).next;
-  const pets = addBond(earned.pets, item.uid, CLEAN_BOND);
+  const pets = addBond(earned.pets, item.uid, CLEAN_BOND, day);
   return { next: { ...earned, pets }, item };
 }
 

@@ -96,24 +96,27 @@ export function ActSprite({ id, kind, size, stepMs, once, onReady, onPose, onDon
 // key は場所の名前。同じ子が2匹いても、1匹ずつ別に動く（active と done は key でやりとりする。省くと id）
 // loop を付けた猫（タワー・座布団などで寝ている子）は、すき間なく、寝る（鼻ちょうちん）とごろごろをずっとくり返す（立ち姿を見せない）。
 // play(key, kind) は、タップなどで、その場でその動きをさせる（いま動いている間は無視）
-export function useRollDirector(cats: { id: string; key?: string; acts?: string[]; loop?: boolean }[]): { active: Map<string, { run: number; kind: CatAction }>; done: (key: string) => void; play: (key: string, kind: CatAction) => void } {
+export function useRollDirector(cats: { id: string; key?: string; acts?: string[]; locked?: string[]; loop?: boolean }[]): { active: Map<string, { run: number; kind: CatAction }>; done: (key: string) => void; play: (key: string, kind: CatAction) => void; force: (key: string, kinds: CatAction[], onEnd?: () => void) => void } {
   // Webは開発用の確認画面なので、端末の「視差効果を減らす」に関係なく動かす（実機ではこの設定に従う）
   const reduce = useReduceMotion();
   const still = reduce && Platform.OS !== 'web';
   const [active, setActive] = useState<Map<string, { run: number; kind: CatAction }>>(new Map());
   const finish = useRef<(id: string) => void>(() => {});
   const playRef = useRef<(id: string, kind: CatAction) => void>(() => {});
-  const key = cats.filter((c) => hasRoll(c.id)).map((c) => `${c.key ?? c.id}:${c.id}:${actionsOf(c.id).filter((k) => k === 'cover' || !c.acts || c.acts.includes(k)).join(',')}:${c.loop ? 'L' : ''}`).join('|');
+  const key = cats.filter((c) => hasRoll(c.id)).map((c) => `${c.key ?? c.id}:${c.id}:${actionsOf(c.id).filter((k) => !c.locked?.includes(k) && (k === 'cover' || !c.acts || c.acts.includes(k))).join(',')}:${c.loop ? 'L' : ''}`).join('|');
+
+  const forceRef = useRef<(id: string, kinds: CatAction[], onEnd?: () => void) => void>(() => {});
 
   useEffect(() => {
     const parts = (key ? key.split('|') : []).map((part) => part.split(':'));
     const looping = new Set(parts.filter((p) => p[3] === 'L').map((p) => p[0]));
     const allowed = new Map(parts.map(([k, , list]) => [k, (list ? list.split(',') : []) as CatAction[]]));
-    const catOf = new Map(parts.map(([k, id]) => [k, id])); // 場所の名前 → 猫
     const pool = [...allowed.keys()];
     const movers = pool.filter((id) => allowed.get(id)!.some((k) => k !== 'cover')); // ふだんの動きがある猫
     const running = new Map<string, { run: number; kind: CatAction }>(); // 猫id → 何回目の再生か、何をするか（同じ猫がすぐ続けて始まっても、再生をやりなおせるように）
     let seq = 0;
+    const queue = new Map<string, CatAction[]>(); // force で続けて再生する、残りの動き
+    const ends = new Map<string, () => void>(); // force の動きが全部終わったら呼ぶもの
     const timers = new Set<ReturnType<typeof setTimeout>>();
     let dead = false;
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -137,7 +140,7 @@ export function useRollDirector(cats: { id: string; key?: string; acts?: string[
       const t = setTimeout(function fire() {
         timers.delete(t);
         if (dead) return;
-        const free = pool.filter((id) => !running.has(id) && !!CAT_ACT[catOf.get(id)!]?.cover);
+        const free = pool.filter((id) => !running.has(id) && allowed.get(id)!.includes('cover'));
         if (free.length === 0) {
           const r = setTimeout(() => { timers.delete(r); fire(); }, 1000);
           timers.add(r);
@@ -151,6 +154,11 @@ export function useRollDirector(cats: { id: string; key?: string; acts?: string[
     finish.current = (id) => {
       if (dead || !running.delete(id)) return;
       setActive(new Map(running));
+      const next = queue.get(id)?.shift();
+      if (next) { start(id, next); return; }
+      const end = ends.get(id);
+      ends.delete(id);
+      end?.();
       if (running.size === 0 && movers.length > 0) {
         const others = movers.length > 1 ? movers.filter((p) => p !== id) : movers;
         start(others[Math.floor(Math.random() * others.length)]);
@@ -164,11 +172,20 @@ export function useRollDirector(cats: { id: string; key?: string; acts?: string[
       if (!allowed.get(id)!.includes(kind)) return;
       start(id, kind);
     };
+    // force：いまの動きをやめて、順に再生する（ごはんのお礼など。解放していない動きも出る）
+    forceRef.current = (id, kinds, onEnd) => {
+      if (still || !allowed.has(id) || !kinds.length) { onEnd?.(); return; }
+      if (onEnd) ends.set(id, onEnd);
+      else ends.delete(id);
+      running.delete(id);
+      queue.set(id, kinds.slice(1));
+      start(id, kinds[0]);
+    };
     if (!still && pool.length > 0) {
       const first = movers[Math.floor(Math.random() * movers.length)];
       if (first) start(first);
       for (const id of movers) if (id !== first) wait(id, looping.has(id) ? 0 : Math.random() < 0.4 ? rnd(0, 600) : rnd(600, 3000));
-      if (pool.some((id) => !!CAT_ACT[catOf.get(id)!]?.cover)) scheduleCover(rnd(...COVER_FIRST_MS));
+      if (pool.some((id) => allowed.get(id)!.includes('cover'))) scheduleCover(rnd(...COVER_FIRST_MS));
     }
     return () => {
       dead = true;
@@ -177,5 +194,5 @@ export function useRollDirector(cats: { id: string; key?: string; acts?: string[
     };
   }, [key, still]);
 
-  return { active, done: (id) => finish.current(id), play: (id, kind) => playRef.current(id, kind) };
+  return { active, done: (id) => finish.current(id), play: (id, kind) => playRef.current(id, kind), force: (id, kinds, onEnd) => forceRef.current(id, kinds, onEnd) };
 }

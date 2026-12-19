@@ -21,9 +21,13 @@
 | 迎えた猫を1匹ずつ持つ（名前・なかよし度）。名前ポップは仮の画面 | `features/naming/NameCatPopup.tsx` | `core/pets.ts`（`addPet`、`upgradePets`＝旧い記録の移行）、`core/game.tsx`（`pets`、`nameCat`、`addBondTo`、`namingQueue`） |
 | ゲーム内通貨ニヤーン（貯まる元と日次上限の定数はここ。残高はホーム上部の小さな表示） | `ui/kit.tsx`（`NyaanPill`、アイコンの差し替えは `NYAAN_ICON`） | `core/nyaan.ts`（`NYAAN_RULES`、`earnNyaan`、`spendNyaan`）、`core/game.tsx`（`nyaan`、`nyaanDay`、`earnNyaan`、`spendNyaan`） |
 | お世話：汚れの発生と掃除（部屋の床に落ちる。タップで消える。上限に達すると猫は「お出かけ中」で、掃除すると帰ってくる。発生ペース・上限などの定数はここ）。汚れの絵は仮の画像で、差し替え先は `ui/careArt.tsx` の1か所。下のボタンのバッジ・マンションの窓の目印は `ui/kit.tsx`（`TabBar`、`MessMark`）。夕方の通知は任意（設定から） | `features/home/HomeScreen.tsx` | `core/care.ts`（`MESS_*` の定数、`advanceMess`、`cleanItem`、`reminderAt`）、`core/game.tsx`（`mess`、`cleanMess`、`messNotify`）、通知 `services/notify.ts`（`scheduleMessReminder`。20時の通知とは名前（identifier）で分けて予約） |
+| お世話アイテム（消耗品。ニヤーンで買い、1匹に使うと親密度が上がる。値段・回数・上がる量は表1つ）と部屋の名簿（マンションの部屋の「名簿」） | `features/home/CatRoster.tsx`、ショップの「お世話」（`features/shop/ShopScreen.tsx`） | `core/items.ts`（`CARE_ITEMS`）、`core/game.tsx`（`careStock`、`buyCareItem`、`useCareItem`）、絵 `data/careItemArt.ts`、性格の説明 `data/catPersonality.ts` |
+| 親密度の解放（1匹1日10まで・最大300）、部屋でついてくる、マックスで新しい子を連れてくる | `features/home/HomeScreen.tsx`、`features/home/Follower.tsx`、歩く絵 `ui/WalkSprite.tsx` | `core/pets.ts`（`BOND_UNLOCKS`、`BOND_DAILY`、`giftFromBond`） |
+| 部屋の虫（追いかけてほこりが増える。タップか、仲良しの子が退治）。絵は仮の絵文字 | `features/home/RoomBug.tsx` | `core/bugs.ts`（`BUG_*` の定数） |
 | 部屋を切り替える（マンションの画面） | `features/home/MansionScreen.tsx`（下のボタン「マンション」） | `core/rooms.ts`、`core/homeBg.ts`（部屋ごとの背景） |
 | 起動時のタイトル（猫が降ってきて、タップで始まる） | `features/opening/OpeningScreen.tsx` | `App.tsx`（`opened`） |
 | ログイン記録（月のカレンダー。ホーム右上のボタンから） | `features/login/LoginRecordScreen.tsx` | `core/game.tsx`（`loginDays`） |
+| ホーム右下の扇状ボタン（持っているお世話アイテムを猫へドラッグ。撮影もここから） | `features/home/CareFan.tsx`、当たり判定は `features/home/HomeScreen.tsx`（`give`）、演出は `features/home/CareFx.tsx`。ボタンはドラッグで移動でき、ホームタブの上の開閉ボタン（`ui/chrome.tsx`）で、見出し・丸ボタン・下のナビをしまう（お世話ボタンは残る） | `core/items.ts` |
 | 撮影（カメラ合成） | `features/camera/CameraScreen.tsx` | `services/share.ts` |
 | 電池・歩数の取得 | — | `services/signals.ts` |
 | 毎日20時の通知 | — | `services/notify.ts` |

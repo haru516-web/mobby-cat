@@ -10,15 +10,21 @@ import { GOODS_BY_ID } from '../../data/goods';
 import { NyaanBurst, launchNyaan } from '../../ui/NyaanFx';
 import { Box, placeMess, Spot } from '../../ui/messSpots';
 import { fitHome, spreadFit } from '../../ui/homeFit';
-import { upcoming } from '../../core/conditions';
-import { daysBetween } from '../../core/dates';
+import { fmtDay } from '../../core/dates';
+import { careItem, type CareItemId } from '../../core/items';
 import { homeRoomsOf, useGame } from '../../core/game';
 import { MESS_NEEDS_CLEAN, MessItem, isAway, messOf } from '../../core/care';
 import { NYAAN_RULES } from '../../core/nyaan';
-import { petLabel } from '../../core/pets';
+import { BOND_MAX, bondRoom, petLabel, unlocked } from '../../core/pets';
 import { AwaySign, CleanFx, MessPic } from '../../ui/careArt';
 import { RoomBackdrop, widePan } from './RoomBackdrop';
 import HomeSelect from './HomeSelect';
+import Follower from './Follower';
+import RoomBug, { BUG_SIZE } from './RoomBug';
+import CareFan from './CareFan';
+import { useChromeHidden, useTuck } from '../../ui/chrome';
+import { BrushFx, EarFx, HeartsFx, TeaserFx, TrimFx, type CatBox } from './CareFx';
+import { hasBug } from '../../core/bugs';
 import { playSfx } from '../../services/audio';
 import { hapticLight, hapticTap } from '../../services/haptics';
 import { Bobbing, C, CAT_BY_ID, CatImage, T } from '../../ui/base';
@@ -50,11 +56,12 @@ function shuffled<T>(list: T[], seed: number): T[] {
   return out;
 }
 
-function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, onPet, onReact }: { id: string; petName: string; size: number; delay: number; act: { run: number; kind: CatAction } | undefined; covered: boolean; onRollDone: () => void; onPet: () => void; onReact?: () => void }) {
+function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, onPet, onReact, jump }: { id: string; petName: string; size: number; delay: number; act: { run: number; kind: CatAction } | undefined; covered: boolean; onRollDone: () => void; onPet: () => void; jump?: number; onReact?: () => void }) {
   // 肉球カバーは画面いっぱいに描くので、ここでは描かない（HomeScreen の PawCover が描く）
   const act = actIn?.kind === 'cover' ? undefined : actIn;
   const rollRun = act?.run;
-  const [rollReady, setRollReady] = useState(false);
+  const [readyRun, setReadyRun] = useState<number | null>(null); // 最初のコマが描けた再生
+  const rollReady = rollRun !== undefined && readyRun === rollRun;
   // 影は、いまの絵（立ち姿・ごろごろ・動きの各コマ）の足元に合わせる
   const [pose, setPose] = useState<number | null>(null);
   const playing = rollRun !== undefined && rollReady && pose !== null;
@@ -73,6 +80,17 @@ function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, on
   const hop = useState(() => new Animated.Value(0))[0];
   const heart = useState(() => new Animated.Value(0))[0];
   const [line, setLine] = useState<string | null>(null);
+  const jumping = () => Animated.sequence([
+    Animated.timing(hop, { toValue: 1, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    Animated.timing(hop, { toValue: 0, duration: 260, easing: Easing.bounce, useNativeDriver: true }),
+  ]);
+  // お世話のお礼の跳ね（jump が変わるたびに1回）
+  useEffect(() => {
+    if (!jump) return;
+    hop.setValue(0);
+    jumping().start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- jump が変わったときだけ跳ねる
+  }, [jump]);
   const tap = () => {
     onPet();
     onReact?.();
@@ -84,10 +102,7 @@ function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, on
     hop.setValue(0);
     heart.setValue(0);
     Animated.parallel([
-      Animated.sequence([
-        Animated.timing(hop, { toValue: 1, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(hop, { toValue: 0, duration: 260, easing: Easing.bounce, useNativeDriver: true }),
-      ]),
+      jumping(),
       Animated.timing(heart, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: true }),
     ]).start(() => setLine(null));
   };
@@ -103,10 +118,10 @@ function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, on
             </View>
             <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, transform: [{ translateX: tx }, { translateY: ty }, { scale: sc }] }}>
             {act && act.kind === 'roll' && (
-              <RollSprite key={act.run} id={id} size={size} onReady={() => setRollReady(true)} onPose={setPose} onDone={() => { setRollReady(false); setPose(null); onRollDone(); }} />
+              <RollSprite key={act.run} id={id} size={size} onReady={() => setReadyRun(act.run)} onPose={setPose} onDone={() => { setReadyRun(null); setPose(null); onRollDone(); }} />
             )}
             {act && act.kind !== 'roll' && (
-              <ActSprite key={act.run} id={id} kind={act.kind} size={size} onReady={() => setRollReady(true)} onPose={setPose} onDone={() => { setRollReady(false); setPose(null); onRollDone(); }} />
+              <ActSprite key={act.run} id={id} kind={act.kind} size={size} onReady={() => setReadyRun(act.run)} onPose={setPose} onDone={() => { setReadyRun(null); setPose(null); onRollDone(); }} />
             )}
             </View>
           </View>
@@ -128,7 +143,7 @@ function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, on
 }
 
 export default function HomeScreen({ go, openShop, openSettings, openLoginRecord, openNotice, openCamera, width }: ScreenProps) {
-  const { state, todayKey, pet, cleanMess } = useGame();
+  const { state, now, todayKey, pet, cleanMess, squashBug, useCareItem: applyItem } = useGame();
   const pad = useTabPad();
   const bgOf = useRoomBgs();
   const bleed = Math.max(0, (useWindowDimensions().width - width) / 2); // 画面が幅の上限より広いとき、背景だけは端まで敷く
@@ -149,7 +164,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const [vanishing, setVanishing] = useState<{ key: number; item: MessItem; size: number; left: number; top: number }[]>([]);
   const [bursts, setBursts] = useState<{ key: number; x: number; y: number; n: number }[]>([]); // ニヤーンが増える演出
   const rootRef = useRef<ComponentRef<typeof View>>(null);
-  const [said, setSaid] = useState<{ key: number; text: string; left: number; top: number } | null>(null);
+  const [said, setSaid] = useState<{ key: number; text: string; left: number; top: number; wide?: boolean } | null>(null);
   useEffect(() => {
     if (!said) return;
     const t = setTimeout(() => setSaid(null), 1800);
@@ -198,7 +213,36 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const goodsLay = useMemo(() => ({ goods: fit.goods, cats: fit.spot }), [fit]);
   const placed = fit.cats;
   const slotKey = (id: string, i: number) => `${i}-${id}`; // 同じ子が2匹いても、場所ごとに見分ける
-  const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, key: slotKey(id, i), acts: placed[i].acts, loop: goodsLay.cats.has(i) }] : [])));
+  const bondOf = (i: number) => state.pets[roomUids[i] ?? '']?.bond ?? 0;
+  // 親密度が足りない子は、まだその動きをしない
+  const lockedActs = (i: number) => (['sleep', 'peekaboo', 'fall', 'cover'] as const).filter((k) => !unlocked(bondOf(i), k));
+  const roll = useRollDirector(roomSlots.flatMap((id, i) => (id ? [{ id, key: slotKey(id, i), acts: placed[i].acts, locked: lockedActs(i), loop: goodsLay.cats.has(i) }] : [])));
+  // ついてくる子：スワイプが落ち着いたら、見ているほうへ歩く。虫がいる間は、虫を追いかける
+  const [viewShift, setViewShift] = useState(0); // まん中からのスワイプ量
+  const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(settle.current), []);
+  useEffect(() => { setViewShift(0); }, [room, bg.id, range]); // eslint-disable-line react-hooks/set-state-in-effect -- 部屋が変わると、まん中の構図に戻る
+  const bug = hasBug(state.bugs, room);
+  const [bugAt, setBugAt] = useState({ x: width / 2, y: 0 });
+  useEffect(() => {
+    if (!bug) return;
+    const move = () => setBugAt({ x: panAt.current + Math.random() * Math.max(1, width - BUG_SIZE), y: topFrac * roomH + Math.random() * Math.max(1, roomH * (1 - topFrac) - BUG_SIZE) });
+    move();
+    const t = setInterval(move, 2600);
+    return () => clearInterval(t);
+  }, [bug, width, roomH, topFrac]);
+  // i 番目の猫の、元の場所からの横のずれ。グッズに乗っている子は動かない
+  const offsetOf = (i: number) => {
+    const p = placed[i];
+    if (goodsLay.cats.has(i)) return 0;
+    // ついてくる子は、見ている範囲に入るまで歩く。まん中の構図で見えている子は、同じ見え方の位置へ。外にいた子は、並びの割合の位置へ
+    const seen = p.left - range / 2;
+    const room4 = Math.max(0, width - p.size);
+    const inView = seen >= 0 && seen <= room4 ? seen : (p.left / Math.max(1, worldW - p.size)) * room4;
+    const follow = range > 0 ? range / 2 + viewShift + inView - p.left : 0;
+    const want = bug ? bugAt.x - p.left - p.size / 2 + ((i % 3) - 1) * p.size * 0.5 : unlocked(bondOf(i), 'fall') ? follow : 0;
+    return Math.max(-p.left, Math.min(worldW - p.size - p.left, want));
+  };
   // 汚れは、猫とグッズを避けて置く（空きがないときは、顔より足元やグッズに重ねる）
   const messSize = (y: number) => Math.round(48 + y * 28); // 奥は小さく、手前は大きく
   const messTop = topFrac * roomH + 6;
@@ -228,25 +272,73 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   const cover = coverEntry && coverIdx >= 0 ? { key: coverEntry[0], id: roomSlots[coverIdx]!, run: coverEntry[1].run } : undefined;
   const [coverPan, setCoverPan] = useState(0); // 肉球を出す猫の、画面上の位置を出すためのスワイプ量
   useEffect(() => { setCoverPan(panAt.current); }, [cover?.run]); // eslint-disable-line react-hooks/set-state-in-effect
-  // 通知の「これから」の、いちばん近い予告（暦や月で決まる特別な猫）
-  const next = useMemo(() => upcoming(todayKey, 30, state.birthday)[0], [todayKey, state.birthday]);
-  const nextCat = next?.cats[0];
-  const nextOwned = !!nextCat && !!state.owned[nextCat.id];
-  const nextRare = nextCat ? (CAT_BY_ID[nextCat.id].rarity >= 4 ? 'でんせつの' : CAT_BY_ID[nextCat.id].rarity === 3 ? 'レアな' : '特別な') : '';
-  const nextDay = (() => {
-    if (!next) return '';
-    if (daysBetween(todayKey, next.day) <= 1) return 'あした';
-    const [, m, d] = next.day.split('-').map(Number);
-    return `${m}/${d}`;
-  })();
+  const hidden = useChromeHidden(); // ホームのボタンとカードを画面の外へしまっているか
+  const tuck = useTuck(hidden);
+  const [careFx, setCareFx] = useState<{ key: number; kind: 'brush' | 'teaser' | 'trim' | 'ear' | 'hearts'; box: CatBox }[]>([]);
+  const feeding = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [jump, setJump] = useState({ slot: -1, key: 0 }); // お世話のあとに跳ねる子
+  useEffect(() => () => feeding.current.forEach(clearTimeout), []);
+  // ドラッグしたお世話アイテムを離した場所にいる猫（重なっていれば手前の子）に、1回使う
+  const give = (itemId: CareItemId, x: number, y: number) => {
+    const hit = roomSlots.flatMap((id, i) => {
+      const p = placed[i];
+      if (!id || !p.size) return [];
+      const left = roomPos.x + p.left + offsetOf(i) - panAt.current;
+      const top = roomPos.y + p.top;
+      const inside = x >= left && x <= left + p.size && y >= top && y <= top + p.size * 1.15;
+      return inside ? [{ i, foot: p.foot, left: p.left + offsetOf(i), top: p.top, size: p.size }] : [];
+    }).sort((a, b) => b.foot - a.foot)[0];
+    const uid = hit ? roomUids[hit.i] : null;
+    const target = uid ? state.pets[uid] : null;
+    const it = careItem(itemId);
+    if (!hit || !uid || !target || !it) return;
+    const today = bondRoom(target, fmtDay(now));
+    const name = petLabel(target, CAT_BY_ID[target.catId]?.name ?? '');
+    // コメントの吹き出し。成功したときは、♡ と同じタイミングで出す
+    const say = (text: string) => setSaid({ key: Date.now(), text, wide: true, left: Math.max(4, Math.min(worldW - SAID_WIDE - 4, hit.left + hit.size / 2 - SAID_WIDE / 2)), top: Math.max(4, hit.top - 70) });
+    const full = target.bond >= BOND_MAX ? `${name}とは、もう親友！` : `${name}は、今日はもう満足。また明日ね`;
+    if (applyItem(itemId, uid)) {
+      playSfx('sfx_pet');
+      hapticTap();
+      const text = `${it.done}！親密度 +${Math.min(it.bond, today)}`;
+      // 立ち姿の四角に合わせて、演出を重ねる
+      const [l, t, r, b] = shapeOf(target.catId).still;
+      const box = { left: hit.left + l * hit.size, top: hit.top + t * hit.size, width: (r - l) * hit.size, height: (b - t) * hit.size };
+      // どのアイテムも「♡ が出て、ぴょんと跳ねる」。順番はアイテムで違う
+      // ごはん以外は、道具が猫の上で動く
+      const tool = ({ 'tool-brush': 'brush', 'tool-nail-clipper': 'trim', 'tool-ear-care': 'ear', 'toy-teaser': 'teaser' } as const)[itemId as 'tool-brush'];
+      if (tool) setCareFx((v) => [...v, { key: Date.now(), kind: tool, box }]);
+      const hearts = () => { setCareFx((v) => [...v, { key: Date.now(), kind: 'hearts', box }]); say(text); };
+      const hopNow = () => setJump({ slot: hit.i, key: Date.now() });
+      const later = (ms: number, run: () => void) => feeding.current.push(setTimeout(run, ms));
+      // 決まった順の動き（その子に絵がない動きは飛ばす）。解放していない動きも出る
+      const perform = (ms: number, kinds: ('angry' | 'peekaboo' | 'roll')[], onEnd?: () => void) => {
+        const key = slotKey(target.catId, hit.i);
+        const art = CAT_ACT[target.catId] as Record<string, unknown> | undefined;
+        if (cover?.key === key) setCoverReady(false);
+        later(ms, () => roll.force(key, kinds.filter((k) => k === 'roll' || !!art?.[k]), onEnd));
+      };
+      if (itemId === 'tool-nail-clipper' || itemId === 'toy-teaser') {
+        // 爪切り・猫じゃらし：怒る → ごろごろを始めたところで ♡ とコメント → 終わったら跳ねる
+        perform(200, ['angry'], () => { hearts(); perform(0, ['roll'], hopNow); });
+      } else {
+        // 道具のあるものは、動いている途中で ♡ とコメント、終わってから跳ねる
+        if (tool) later(1000, hearts);
+        else hearts();
+        later(tool ? 2400 : 1000, hopNow);
+        // ごはんは、跳ねたあとに、いないいないばあ → ごろごろ
+        if (itemId.startsWith('food-')) perform(1700, ['peekaboo', 'roll']);
+      }
+    } else say(full);
+  };
 
   return (
     <View ref={rootRef} style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => setRootSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -bleed - 2, right: -bleed - 2, top: -2, bottom: -2 }]}>
       <RoomBackdrop bg={bg} w={bgW} h={bgH} panX={panX} />
     </View>
-    <View style={{ flex: 1, paddingBottom: 24 + pad }}>
-      <View style={{ zIndex: 2 }}>
+    <View style={{ flex: 1, paddingBottom: pad }}>
+      <Animated.View pointerEvents={hidden ? 'none' : 'box-none'} style={{ zIndex: 2, transform: [{ translateY: tuck.interpolate({ inputRange: [0, 1], outputRange: [0, -260] }) }] }}>
       <Header onShop={openShop} onBell={() => openNotice()} onSettings={openSettings} />
       {WORLD_ON && (
       <View style={{ paddingHorizontal: 14, flexDirection: 'row', gap: 8, alignItems: 'stretch' }}>
@@ -266,9 +358,9 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         </Tap>
       </View>
       )}
-      </View>
+      </Animated.View>
 
-      <TourAnchor id="home-room" style={{ width, flex: 1, maxHeight: width * 1.6, marginTop: 4, zIndex: 1 }} onLayout={(e) => { setRoomH(e.nativeEvent.layout.height); setRoomPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y }); }}>
+      <TourAnchor id="home-room" style={{ width, flex: 1, marginTop: 4, zIndex: 1 }} onLayout={(e) => { setRoomH(e.nativeEvent.layout.height); setRoomPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y }); }}>
         {roomSlots.every((id) => !id) && (
           <View style={[s.empty, away && s.emptyAway]} pointerEvents="none">
             {away && <AwaySign width={180} />}
@@ -286,7 +378,11 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           overScrollMode="never"
           scrollEventThrottle={16}
           onContentSizeChange={center}
-          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: panX } } }], { useNativeDriver: Platform.OS !== 'web', listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => { panAt.current = e.nativeEvent.contentOffset.x; } })}
+          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: panX } } }], { useNativeDriver: Platform.OS !== 'web', listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+            panAt.current = e.nativeEvent.contentOffset.x;
+            clearTimeout(settle.current);
+            settle.current = setTimeout(() => setViewShift(Math.round(panAt.current - range / 2)), 200);
+          } })}
           style={{ position: 'absolute', left: 0, top: 0, width, height: roomH + FLOOR_OVER }}
         >
         <View style={{ width: worldW, height: roomH }}>
@@ -304,7 +400,9 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           const z = spot ? Math.round(spot.goodFoot) * 10 + (spot.z === 'front' ? 3 : 1) : Math.round(pl.foot) * 10;
           return (
             <View key={slotKey(id, i)} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: z }}>
-              <RoomCat id={id} petName={state.pets[roomUids[i] ?? '']?.name ?? ''} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} onPet={pet} onReact={() => { if (!spot) roll.play(slotKey(id, i), tapReaction(id, (k) => !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
+              <Follower id={id} size={pl.size} to={offsetOf(i)} delay={bug ? i * 120 : i * 220}>
+              <RoomCat id={id} petName={state.pets[roomUids[i] ?? '']?.name ?? ''} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} jump={jump.slot === i ? jump.key : 0} onPet={pet} onReact={() => { if (!spot) roll.play(slotKey(id, i), tapReaction(id, (k) => !(lockedActs(i) as readonly string[]).includes(k) && !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
+              </Follower>
             </View>
           );
         })}
@@ -322,7 +420,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             launchNyaan();
             setBursts((v) => [...v, { key: it.id, x: roomPos.x + left + size / 2 - panAt.current, y: roomPos.y + top + size / 2, n: NYAAN_RULES.clean.amount }]);
             const owner = state.pets[it.uid];
-            if (it.kind === 'poop' && owner) setSaid({ key: it.id, text: `${petLabel(owner, CAT_BY_ID[owner.catId]?.name ?? '')}の…`, left: Math.max(4, Math.min(worldW - 124, left + size / 2 - 60)), top: Math.max(4, top - 36) });
+            if (it.kind === 'poop' && owner) setSaid({ key: it.id, text: `${petLabel(owner, CAT_BY_ID[owner.catId]?.name ?? '')}の…`, wide: true, left: Math.max(4, Math.min(worldW - SAID_WIDE - 4, left + size / 2 - SAID_WIDE / 2)), top: Math.max(4, top - 36) });
           };
           return (
             <Tap key={it.id} sfx={null} onPress={clean} accessibilityLabel="汚れをそうじする" style={{ position: 'absolute', left, top, width: size, height: size, zIndex: MESS_Z + Math.round(top + size) }}>
@@ -330,18 +428,24 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             </Tap>
           );
         })}
+        {bug && <RoomBug key={room} x={bugAt.x} y={bugAt.y} z={MESS_Z + 9000} onPress={() => { if (squashBug(room)) { playSfx('sfx_clean'); hapticTap(); } }} />}
+        {careFx.map((fx) => {
+          const Fx = { brush: BrushFx, teaser: TeaserFx, trim: TrimFx, ear: EarFx, hearts: HeartsFx }[fx.kind];
+          return <Fx key={fx.key} box={fx.box} z={99400} onDone={() => setCareFx((list) => list.filter((x) => x.key !== fx.key))} />;
+        })}
         {vanishing.map((v) => <CleanFx key={v.key} kind={v.item.kind} variant={v.item.id} size={v.size} left={v.left} top={v.top} onDone={() => setVanishing((list) => list.filter((x) => x.key !== v.key))} />)}
         {said && (
           <View pointerEvents="none" style={{ position: 'absolute', left: said.left, top: said.top, zIndex: 99500 }}>
-            <Slice name="panel/speech-bubble" style={s.bubbleFixed}>
-              <T w="x" size={12} numberOfLines={1}>{said.text}</T>
+            <Slice name="panel/speech-bubble" style={[s.bubbleFixed, said.wide && { width: SAID_WIDE }]}>
+              <T w="x" size={12} numberOfLines={said.wide ? 2 : 1} style={{ textAlign: 'center' }}>{said.text}</T>
             </Slice>
           </View>
         )}
         </View>
         </Animated.ScrollView>
         {/* 右上の丸いボタン：ホームに出す子を選ぶ、ログイン記録。見出しのベル・設定と同じく、絵だけで見せる（名前は読み上げで伝える） */}
-        <View style={s.sideBtns}>
+        <View style={s.sideBtns} pointerEvents="box-none">
+          <Animated.View pointerEvents={hidden ? 'none' : 'auto'} style={{ gap: 12, alignItems: 'center', transform: [{ translateX: tuck.interpolate({ inputRange: [0, 1], outputRange: [0, SIDE_BTN + SIDE_RIGHT + 8] }) }] }}>
           <Tap onPress={() => setSelecting(true)} accessibilityLabel="ホームに出す子をえらぶ">
             {UI['button/home-cats-round'] ? (
               <Pic name="button/home-cats-round" height={SIDE_BTN} />
@@ -356,39 +460,17 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           <Tap onPress={openLoginRecord} accessibilityLabel="ログイン記録">
             <Pic name="button/login-record-round" height={SIDE_BTN} />
           </Tap>
+          </Animated.View>
         </View>
       </TourAnchor>
 
-      <View style={s.bottom}>
-        {/* 通知の「これから」から、いちばん近い予告を1つ。押すと一覧が開く */}
-        <Tap style={{ flex: 1 }} onPress={() => openNotice('upcoming')} accessibilityLabel="これから会えるかもしれない猫">
-          <Slice name="home/upcoming-card" style={s.upcoming}>
-            <Slice name="home/upcoming-well" style={s.upcomingWell}>
-              {nextCat ? <CatImage id={nextCat.id} size={58} silhouette={!nextOwned} /> : <Pic name="cat/silhouette-locked" width={48} />}
-            </Slice>
-            <View style={{ flex: 1 }}>
-              {nextCat ? (
-                <T w="x" size={14} style={{ lineHeight: 20 }}>
-                  {nextOwned ? `${nextDay}に${CAT_BY_ID[nextCat.id].name}に会えるかも！` : `${nextDay}に出会えるかもしれない${nextRare}にゃこモビー！？`}
-                </T>
-              ) : (
-                <T w="b" size={12} color={C.sub}>30日先までは、特別なにゃこモビーの予告はありません</T>
-              )}
-            </View>
-            <Pic name="icon/chevron-right" height={14} />
-          </Slice>
-        </Tap>
-        <Tap style={s.camera} onPress={openCamera} accessibilityLabel="さつえい">
-          <Pic name="button/camera-round" height={84} />
-        </Tap>
-      </View>
     </View>
     {cover && coverIdx >= 0 && rootSize.h > 0 && (
       <PawCover
         key={cover.run}
         id={cover.id}
         size={placed[coverIdx].size}
-        left={roomPos.x + placed[coverIdx].left - coverPan}
+        left={roomPos.x + placed[coverIdx].left + offsetOf(coverIdx) - coverPan}
         top={roomPos.y + placed[coverIdx].top}
         rootW={rootSize.w}
         rootH={rootSize.h}
@@ -397,11 +479,13 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
       />
     )}
     {bursts.map((b) => <NyaanBurst key={b.key} x={b.x} y={b.y} n={b.n} rootRef={rootRef} onDone={() => setBursts((list) => list.filter((v) => v.key !== b.key))} />)}
+    <CareFan hidden={hidden} stock={state.careStock} width={width} height={rootSize.h} bottom={pad} rootRef={rootRef} onDrop={give} onCamera={openCamera} onShop={openShop} />
     <HomeSelect visible={selecting} onClose={() => setSelecting(false)} width={width} room={room} />
     </View>
   );
 }
 
+const SAID_WIDE = 220; // お世話したときの吹き出しの幅
 const FLOOR_OVER = 40; // 部屋の下にはみ出すぶん（クッションなど）を切らないための余白
 const MESS_Z = 90000; // 汚れは猫とグッズより手前に出す（避けきれずに重なっても、掃除できるように）。演出や吹き出しよりは下
 const SIDE_BTN = 52; // 右上の丸いボタンの大きさ（2つとも同じ）
@@ -414,11 +498,6 @@ const s = StyleSheet.create({
   bubble: { position: 'absolute', top: -40, width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
   bubbleFixed: { width: 120, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, alignItems: 'center' },
   heart: { position: 'absolute', top: 0 },
-  camera: { alignItems: 'center' },
   sideBtns: { position: 'absolute', right: SIDE_RIGHT, top: 8, gap: 12, alignItems: 'center', zIndex: 100000 },
   travel: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12 },
-  // 部屋の絵（クッションなど）が下にはみ出しても切らず、このボタンの列の下に回り込ませる（部屋より手前に描く）
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, marginTop: 2, zIndex: 3 },
-  upcomingWell: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  upcoming: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, minHeight: 96 },
 });

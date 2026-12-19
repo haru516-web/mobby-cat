@@ -17,10 +17,12 @@ import { worldGifts } from './world';
 import { retainDays } from './history';
 import { canRegisterBirthday } from './birthday';
 import { ROOM_SIZE, placeCat, roomsOf as roomsFrom, Slots } from './rooms';
-import { Pets, addBond, addPet, setPetName, unnamedQueue, upgradePets } from './pets';
+import { BugMap, advanceBugs, squashBug as squashBugIn } from './bugs';
+import { Pets, addBond, addPet, giftFromBond, setPetName, unnamedQueue, upgradePets } from './pets';
 import { GOODS_BY_ID, GOODS_PER_ROOM, ROW_CAP, isGoodsId } from '../data/goods';
 import { isBgKey } from '../data/homeBg';
 import { NyaanDay, NyaanSource, STREAK_DAYS, earnNyaan as earnNyaanIn, earnSteps, emptyNyaan, spendNyaan as spendNyaanIn } from './nyaan';
+import { CareStock, applyCareItem, buyCareItem as buyCareItemIn } from './items';
 import { MessMap, MessItem, advanceMess, cleanItem, reminderAt } from './care';
 import { accountChangeBlocked, applySpend, runSpend, serializedWriter, spendBlocked, exclusiveAccountChange, withPaid } from './spending';
 
@@ -89,6 +91,8 @@ export type GameState = {
   nyaan: number; // 無料通貨ニヤーンの残高（core/nyaan.ts）。有料の券（tickets / paid）とは別。クラウドに預ける
   nyaanDay: NyaanDay; // 今日のニヤーンの獲得記録（元ごとの日次上限の管理。日が変わると捨てる）
   mess: MessMap; // 部屋ごとの汚れ（部屋の番号 → 汚れ。core/care.ts）。閉じている間の分は、時間の経過から計算して足す。クラウドに預ける
+  careStock: CareStock; // お世話アイテムの残りの使用回数（core/items.ts）。クラウドに預ける
+  bugs: BugMap; // 部屋ごとの虫（core/bugs.ts）
   messNotify: boolean; // 掃除の通知（任意。既定はオフ。20時の出会いの通知とは別）
   clockSkewMs: number; // 端末の時計とサーバーの時計の差（端末の時刻を進めて先の日の猫に会えないよう、サーバーの時刻で日を決める。クラウドには預けない）
 };
@@ -173,6 +177,8 @@ function initial(now: Date): GameState {
     spendSalt: newSalt(),
     paid: { tickets: 0, buildings: 0 },
     ...emptyNyaan(),
+    careStock: {},
+    bugs: {},
     mess: {},
     messNotify: false,
     clockSkewMs: 0,
@@ -268,6 +274,14 @@ type Ctx = {
   pet: () => void;
   /** 汚れを1個そうじする（ニヤーン・なかよし度つき）。消した汚れを返す（無ければ null）。上限の部屋は、猫がすぐ帰ってくる */
   cleanMess: (room: number, itemId: number) => MessItem | null;
+  /** お世話アイテムをニヤーンで1つ買う。足りなければ何も減らさず false */
+  buyCareItem: (id: string) => boolean;
+  /** お世話アイテムを1匹に1回使う（親密度が上がる）。使えなければ false */
+  useCareItem: (id: string, uid: string) => boolean;
+  /** 部屋の虫を追い払う。いなければ false */
+  squashBug: (room: number) => boolean;
+  /** 開発用：いまの部屋に虫を出す */
+  devSpawnBug: () => void;
   /** 掃除の通知のオン・オフ（許可を求めるのは設定画面の側） */
   setMessNotify: (v: boolean) => void;
   /** ニヤーンを稼ぐ（日次上限つき。時刻はサーバー補正の時計）。増えた量を返す。掃除・ごはん・遊びは、後続でここに足す */
@@ -458,8 +472,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const advance = useCallback(() => {
     setState((s) => {
       const cats = homeRoomsOf(s).map((r) => r.filter((uid): uid is string => !!uid && !!s.pets[uid]));
-      const mess = advanceMess(s.mess, cats, clockNow(s).getTime());
-      return mess === s.mess ? s : { ...s, mess };
+      const now = clockNow(s);
+      const mess = advanceMess(s.mess, cats, now.getTime());
+      const moved = mess === s.mess ? s : { ...s, mess };
+      if (!s.tutorialDone) return moved;
+      const { next, killed } = advanceBugs(moved, cats, now.getTime());
+      return killed.reduce((acc, uid) => notify(acc, fmtDay(now), `${next.pets[uid]?.name || CATS.find((c) => c.id === next.pets[uid]?.catId)?.name || '猫'}が、部屋の虫を退治してくれました`), next);
     });
   }, []);
   useEffect(() => {
@@ -472,6 +490,20 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') advance(); });
     return () => sub.remove();
   }, [ready, advance]);
+
+  // 親密度がマックスになった子は、まだ持っていない実在の猫を1匹連れてくる（条件で会える猫は連れてこない）
+  useEffect(() => {
+    if (!ready) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 親密度が上がったときに一度だけ迎える
+    setState((s) => {
+      const day = encounterDayKey(clockNow(s));
+      const { next, gifts } = giftFromBond(s, day, CATS.filter(isRealCat).map((c) => c.id));
+      return gifts.reduce((acc, g) => {
+        const from = next.pets[g.from]?.name || CATS.find((c) => c.id === next.pets[g.from]?.catId)?.name || '猫';
+        return notify(acc, day, `${from}が、お友達の${CATS.find((c) => c.id === g.catId)?.name ?? '猫'}を連れてきてくれました`);
+      }, next);
+    });
+  }, [ready, state.pets]);
 
   // 掃除の通知（任意）：アプリを離れるときに、汚れが溜まっていそうな日の夕方へ1件だけ予約する。使っている間は予約しない。オフなら消す
   const messNotify = state.messNotify;
@@ -759,7 +791,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     [],
   );
   const nameCat = useCallback((uid: string, name: string) => setState((s) => (s.pets[uid] ? { ...s, pets: setPetName(s.pets, uid, name) } : s)), []);
-  const addBondTo = useCallback((uid: string, amount: number) => setState((s) => { const pets = addBond(s.pets, uid, amount); return pets === s.pets ? s : { ...s, pets }; }), []);
+  const addBondTo = useCallback((uid: string, amount: number) => setState((s) => { const pets = addBond(s.pets, uid, amount, fmtDay(clockNow(s))); return pets === s.pets ? s : { ...s, pets }; }), []);
   const namingQueue = useMemo(() => unnamedQueue(state.pets), [state.pets]);
   const finishTutorial = useCallback(() => setState((s) => (s.tutorialDone ? s : { ...s, tutorialDone: true })), []);
   const markInboxRead = useCallback(() => setState((s) => (s.inboxRead === s.inbox.length ? s : { ...s, inboxRead: s.inbox.length })), []);
@@ -783,6 +815,28 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setState(next);
     return true;
   }, []);
+  const buyCareItem = useCallback((id: string) => {
+    const next = buyCareItemIn(stateRef.current, id);
+    if (!next) return false;
+    stateRef.current = next;
+    setState(next);
+    return true;
+  }, []);
+  const useCareItem = useCallback((id: string, uid: string) => {
+    const next = applyCareItem(stateRef.current, id, uid, fmtDay(clockNow(stateRef.current)));
+    if (!next) return false;
+    stateRef.current = next;
+    setState(next);
+    return true;
+  }, []);
+  const squashBug = useCallback((room: number) => {
+    const next = squashBugIn(stateRef.current, room, clockNow(stateRef.current).getTime());
+    if (!next) return false;
+    stateRef.current = next;
+    setState(next);
+    return true;
+  }, []);
+  const devSpawnBug = useCallback(() => setState((s) => ({ ...s, bugs: { ...s.bugs, [String(s.homeRoom)]: { next: clockNow(s).getTime(), dust: 0 } } })), []);
   const countPhoto = useCallback(() => setState((s) => ({ ...s, photoCount: (s.photoCount ?? 0) + 1 })), []);
   const shiftDays = useCallback((n: number) => setState((s) => ({ ...s, debugOffsetDays: s.debugOffsetDays + n })), []);
   // 開発用: 全猫を図鑑に開放する
@@ -824,7 +878,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const value: Ctx = {
     ready, state, now, todayKey, availableDays,
     earnNyaan, spendNyaan, nyaanGain,
-    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, nameCat, addBondTo, namingQueue, pet, countPhoto, cleanMess, setMessNotify, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
+    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, nameCat, addBondTo, namingQueue, pet, countPhoto, cleanMess, buyCareItem, useCareItem, squashBug, devSpawnBug, setMessNotify, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
     corruptBackup, discardBackup, saveBlocked, saveFailed,
   };
   return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;

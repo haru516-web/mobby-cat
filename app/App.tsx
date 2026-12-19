@@ -29,7 +29,8 @@ import ZukanScreen from './src/features/zukan/ZukanScreen';
 import { AccountProvider } from './src/core/account';
 import { GameProvider, useGame } from './src/core/game';
 import { initAudio, setBgmScene } from './src/services/audio';
-import { TabBar, TabKey, TabPadCtx } from './src/ui/kit';
+import { NAV_KEYS, TabBar, TabKey, TabPadCtx } from './src/ui/kit';
+import { ChromeToggle, setChromeHidden, useChromeHidden } from './src/ui/chrome';
 import { Backdrop } from './src/ui/Slice';
 import { Overlay, OverlayHost } from './src/ui/Overlay';
 import { Popup } from './src/ui/Popup';
@@ -54,7 +55,10 @@ function Root() {
   const insets = useSafeAreaInsets();
   const { width: winW, height: winH } = useWindowDimensions();
   const width = Math.min(winW, MAX_W);
+  const chromeHidden = useChromeHidden();
   const tour = replay || !state.tutorialDone;
+  // 案内中は、しまったボタンを出しておく（指し示す先が画面にないと困る）
+  useEffect(() => { if (tour) setChromeHidden(false); }, [tour]);
   const go = (t: TabKey) => setTab(t);
   const closeShop = () => {
     setShop(false);
@@ -128,9 +132,10 @@ function Root() {
             />
           </TabPadCtx.Provider>
         </View>
-        <TourAnchor id="tabbar" style={s.tabbar} onLayout={(e) => setTabH(e.nativeEvent.layout.height)}>
+        <TourAnchor id="tabbar" style={[s.tabbar, chromeHidden && tab === 'home' && s.tabbarAway]} onLayout={(e) => setTabH(e.nativeEvent.layout.height)}>
           <TabBar tab={tab} onChange={go} bottomInset={insets.bottom} />
         </TourAnchor>
+        {tab === 'home' && !tour && <ChromeToggle tabH={tabH} width={width} tabs={NAV_KEYS.length} />}
         {tour && (
           <TutorialTour
             bottomInset={insets.bottom}
@@ -207,4 +212,5 @@ const s = StyleSheet.create({
   fill: { flex: 1 },
   veil: { backgroundColor: '#000' },
   tabbar: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  tabbarAway: { pointerEvents: 'box-none' }, // しまっている間は、枠がお世話ボタンへのタッチを塞がないようにする
 });

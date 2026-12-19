@@ -32,4 +32,3 @@ export const LAMPS = [
 ] as const;
 // 歩く速さ（猫の大きさ1つぶんを1秒に進む割合）と、歩きシートのコマ送り
 export const WALK_SPEED = 0.45;
-export const WALK_FRAME_MS = 110;

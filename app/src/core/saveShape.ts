@@ -4,6 +4,7 @@ import { GOODS_PER_ROOM, isGoodsId } from '../data/goods';
 import type { DayRecord, GameState, Notice, Owned } from './game';
 import { MESS_CAP, MESS_KINDS, type MessItem, type MessMap, type RoomMess } from './care';
 import { NYAAN_MAX } from './nyaan';
+import { CARE_STOCK_MAX, careItem } from './items';
 import { BOND_MAX, cleanName, type Pet, type Pets } from './pets';
 
 /*
@@ -48,6 +49,8 @@ function pets(v: unknown): Pets | undefined {
       bond: isNum(p.bond) ? Math.max(0, Math.min(BOND_MAX, p.bond)) : 0,
       nameAsked: isBool(p.nameAsked) ? p.nameAsked : true,
       ...(p.origin === 'visitor' ? { origin: 'visitor' as const } : {}),
+      ...(isStr(p.bondDay) && isCount(p.bondToday) ? { bondDay: p.bondDay, bondToday: p.bondToday } : {}),
+      ...(p.gifted === true ? { gifted: true } : {}),
     };
     out[uid] = pet;
   }
@@ -148,6 +151,10 @@ const FIELDS: { [K in keyof GameState]?: Checker } = {
   // ニヤーン：残高と、今日の獲得記録。項目が無い旧い記録は 0（読み込みの側が初期値で埋める）
   nyaan: (v) => (isCount(v) ? Math.min(v, NYAAN_MAX) : undefined),
   nyaanDay: (v) => (isObj(v) && isStr(v.day) && isObj(v.earned) && Object.values(v.earned).every(isCount) ? { day: v.day, earned: v.earned as Record<string, number> } : undefined),
+  // お世話アイテムの残り回数。知らないアイテム・形の合わない数は捨てる
+  careStock: (v) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([id, n]) => careItem(id) && isCount(n)).map(([id, n]) => [id, Math.min(n as number, CARE_STOCK_MAX)])) : undefined),
+  // 虫（部屋の番号 → 次に出る時刻・いま出ている虫）
+  bugs: (v) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([room, b]) => isCount(Number(room)) && isObj(b) && isNum(b.next) && (b.since === undefined || isNum(b.since)) && isCount(b.dust)).map(([room, b]) => { const o = b as { next: number; since?: number; dust: number }; return [room, { next: o.next, dust: o.dust, ...(o.since !== undefined ? { since: o.since } : {}) }]; })) : undefined),
   // お世話：汚れ（部屋の番号 → 汚れ）と、掃除の通知（任意。既定はオフ）
   mess: mess,
   messNotify: (v) => (isBool(v) ? v : undefined),
