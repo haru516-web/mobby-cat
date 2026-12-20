@@ -1,9 +1,9 @@
 {
   "scope": "Metro.buildGraph; dev=false; no bundle serialization, native build or service request",
-  "inputHash": "e05a3c6c2e65582840bae5fd48b4d99bd78eddb7a8b458b669020d9a5cfc94d0",
+  "inputHash": "6915742a04ac1686cde97f4074039d6d66c49b6e14502202ae29d28d4f29bad0",
   "platforms": {
     "ios": {
-      "moduleCount": 3714,
+      "moduleCount": 3712,
       "packages": [
         {
           "name": "@babel/runtime",
@@ -253,7 +253,7 @@
       ]
     },
     "android": {
-      "moduleCount": 3714,
+      "moduleCount": 3712,
       "packages": [
         {
           "name": "@babel/runtime",

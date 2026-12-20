@@ -25,7 +25,6 @@ export const WINDOW_BGS: Record<string, number> = {
   lantern: require('../../assets/mansion/window-bg-lantern.webp'),
   room: require('../../assets/mansion/window-bg-room.webp'),
   street: require('../../assets/mansion/window-bg-street.webp'),
-  golden: require('../../assets/mansion/window-bg-golden.webp'),
   monk: require('../../assets/mansion/window-bg-monk.webp'),
   shrine: require('../../assets/mansion/window-bg-shrine.webp'),
   kotatsu: require('../../assets/mansion/window-bg-kotatsu.webp'),

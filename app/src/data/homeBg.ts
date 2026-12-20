@@ -9,7 +9,6 @@ export const WIDE_BG = { w: 1888, h: 1830, midY: 730, midH: 1100, foreY: 1470, f
 export const HOME_BGS: HomeBg[] = [
   { id: 'lantern', name: '提灯の座敷', src: require('../../assets/ui/bg/room-home-lantern.webp'), top: 0.41, wide: { far: require('../../assets/ui/bg-wide/lantern-far.webp'), mid: require('../../assets/ui/bg-wide/lantern-mid.webp'), fore: require('../../assets/ui/bg-wide/lantern-fore.webp') } },
   { id: 'room', name: 'おへや', src: require('../../assets/ui/bg/room-home-full.png'), top: 0.27 },
-  { id: 'golden', name: '金の本堂', src: require('../../assets/ui/bg/room-home-golden.webp'), top: 0.42 },
   { id: 'monk', name: 'おつとめ', src: require('../../assets/ui/bg/room-home-monk.webp'), top: 0.42 },
   { id: 'morning', name: '朝の座敷', src: require('../../assets/ui/bg/room-home-morning.webp'), top: 0.41 },
   { id: 'moon', name: '月夜の縁側', src: require('../../assets/ui/bg/room-home-moon.webp'), top: 0.41 },
@@ -34,7 +33,7 @@ export const HOME_BGS: HomeBg[] = [
 export const PAID_BGS = HOME_BGS.filter((b) => b.paid);
 export const bgKey = (id: string) => `bg:${id}`;
 export const isBgKey = (key: string) => PAID_BGS.some((b) => bgKey(b.id) === key);
-// 「商店街」「桜の神社」「秋の縁側」は使わない（画像は assets に残すが、読み込まない）。選んでいた部屋は、初期の背景に戻る
+// 「商店街」「桜の神社」「秋の縁側」「金の本堂」は使わない（画像は assets に残すが、読み込まない）。選んでいた部屋は、初期の背景に戻る
 // 部屋ごとの初期の背景は、この6枚を順にめぐる（あとから足した背景は、えらんだときだけ使う）
 export const AUTO_HOME_BGS = HOME_BGS.slice(0, 6);
 // 標準は「おへや」。1番目の部屋（101号室）で背景を選んでいないときと、不明な背景のときに使う
