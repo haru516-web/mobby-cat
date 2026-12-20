@@ -84,10 +84,10 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
   // 引き：指でつまむほど通りが引いていき、候補が全員、一画面に入る（広げると通りに戻る）。
   // view.p は引き具合（0=通り、1=全員が入る）。scroll は、引き始めた瞬間の通りの位置
   const [view, setView] = useState({ p: 0, scroll: 0 });
-  const canWide = cats.length > 1;
-  const zoomOut = canWide ? view.p : 0;
+  // 猫がいない・少ない日も、通りは引いて広く見られる
+  const zoomOut = view.p;
   const live = useRef({ p: 0, blocked: false });
-  useEffect(() => { live.current = { p: zoomOut, blocked: !canWide || !!focusId }; });
+  useEffect(() => { live.current = { p: zoomOut, blocked: !!focusId }; });
   const [setP] = useState(() => (next: (p: number) => number) => setView((v) => {
     const p = Math.max(0, Math.min(1, next(v.p)));
     if (p < 0.02) return v.p ? { ...v, p: 0 } : v;
@@ -126,7 +126,13 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
       setP((p) => p + e.deltaY * (e.ctrlKey ? 0.01 : 0.002));
     };
     el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
+    // ブラウザの確認用：通りの外（見出しや札の上）でつまんでも、ページ全体は拡大させず、同じように引く（実機には無い操作）
+    const noPageZoom = (e: WheelEvent) => { if (e.ctrlKey && !el.contains(e.target as Node)) wheel(e); else if (e.ctrlKey) e.preventDefault(); };
+    window.addEventListener('wheel', noPageZoom, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', wheel);
+      window.removeEventListener('wheel', noPageZoom);
+    };
   }, [setP]);
 
   const camScale = zoom.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
