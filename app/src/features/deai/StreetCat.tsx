@@ -6,9 +6,9 @@ import { Rocker, WalkFrame } from '../../ui/WalkSprite';
 import { Bobbing, CAT_BY_ID, CatImage, useReduceMotion } from '../../ui/base';
 import { ActSprite, RollSprite, hasRoll } from '../../ui/CatRoll';
 import { Tap } from '../../ui/kit';
-import { Caps, Placement, Seg, stateAt } from './streetPlan';
+import { Caps, Placement, Seg, SegKind, stateAt } from './streetPlan';
 
-export const capsOf = (id: string): Caps => ({ roll: hasRoll(id), sleep: !!CAT_ACT[id]?.sleep, peekaboo: !!CAT_ACT[id]?.peekaboo });
+export const capsOf = (id: string): Caps => ({ roll: hasRoll(id), sleep: !!CAT_ACT[id]?.sleep, peekaboo: !!CAT_ACT[id]?.peekaboo, angry: !!CAT_ACT[id]?.angry, hiss: !!CAT_ACT[id]?.hiss });
 
 // 立ち止まって、こちらを見る：首をかしげるように、左右に傾いて小さく跳ねる
 function Look({ id, size, still }: { id: string; size: number; still: boolean }) {
@@ -29,9 +29,9 @@ function Look({ id, size, still }: { id: string; size: number; still: boolean })
   );
 }
 
-// 動きシート（ごろごろ・寝る・いないいないばあ）を、続けて再生する。kinds が複数なら順番に。
+// 動きシート（ごろごろ・寝る・いないいないばあ・怒る・威嚇）を、続けて再生する。kinds が複数なら順番に。
 // 最初のコマが描けるまでは正面の絵を出しておく。シートが無いときは、ふわふわ上下に揺れるだけ
-export function GestureLoop({ id, kinds, size }: { id: string; kinds: ('roll' | 'sleep' | 'peekaboo')[]; size: number }) {
+export function GestureLoop({ id, kinds, size }: { id: string; kinds: Exclude<SegKind, 'walk' | 'look'>[]; size: number }) {
   const [n, setN] = useState(0);
   const [ready, setReady] = useState(false);
   const kind = kinds[n % kinds.length];
@@ -108,7 +108,8 @@ export function StreetCat({ id, place, segs, size, feetY, active, hidden, onPres
       </View>
     );
   } else if (seg.kind === 'look') body = <View style={{ transform: [{ scaleX: seg.face }] }}><Look id={id} size={size} still={false} /></View>;
-  else body = <GestureLoop key={`${idx}`} id={id} kinds={[seg.kind]} size={size} />;
+  // 威嚇のシートは右向きなので、猫の向きに合わせる
+  else body = <View key={`${idx}`} style={{ transform: [{ scaleX: seg.kind === 'hiss' ? seg.face : 1 }] }}><GestureLoop id={id} kinds={[seg.kind]} size={size} /></View>;
 
   const press = () => {
     // いまの足元の位置を、時刻から求めて渡す

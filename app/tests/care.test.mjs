@@ -14,7 +14,7 @@ const ownedOne = { owned: { [CATS[0].id]: { count: 1, firstDay: '2026-12-18', fi
 const adv = (room, cats, now) => care.advanceRoom(room, '0', cats, now);
 const fresh = (cats) => adv(undefined, cats, T0); // 数え始め
 
-test('no mess at the start; one mess per cat every 12 hours', () => {
+test('no mess at the start; one mess per cat every 30/11 hours (poop 1 per 5h + other 1 per 6h)', () => {
   const r0 = fresh(['a']);
   assert.equal(r0.items.length, 0);
   assert.equal(adv(r0, ['a'], T0 + P - 1)?.items.length, 0);
@@ -27,7 +27,7 @@ test('no mess at the start; one mess per cat every 12 hours', () => {
 test('time accrues while closed: one big jump equals many small ones, and the remainder carries over', () => {
   const cats = ['a', 'b'];
   let step = fresh(cats);
-  for (let t = 15 * 60_000; t <= 4 * P; t += P / 48) step = adv(step, cats, T0 + t);
+  for (let i = 1; i <= 192; i++) step = adv(step, cats, T0 + Math.round((4 * P * i) / 192));
   const jump = adv(fresh(cats), cats, T0 + 4 * P);
   assert.equal(step.items.length, 8);
   assert.deepEqual(jump.items, step.items); // 同じ状態なら同じ場所・同じ種類
@@ -179,4 +179,15 @@ test("放置した部屋には虫もまじる（汚れが少ないうちは出�
   assert.ok(full.items.slice(0, care.MESS_BUG_FROM).every((it) => it.kind !== "bug"));
   const many = Array.from({ length: 20 }, (_, i) => care.advanceRoom(care.advanceRoom(undefined, String(i), ["a", "b"], 0), String(i), ["a", "b"], P * 100));
   assert.ok(many.some((r) => r.items.some((it) => it.kind === "bug")));
+});
+
+test('petting raises bond by 1, up to 3 a day per cat, inside the daily cap', async () => {
+  const { addPetBond, addBond, PET_BOND_DAILY, BOND_DAILY } = await import('../src/core/pets.ts');
+  let pets = { a: { catId: 'x', name: '', adoptedAt: '', bond: 0, nameAsked: true } };
+  for (let i = 0; i < 20; i++) pets = addPetBond(pets, 'a', '2026-12-18');
+  assert.equal(pets.a.bond, PET_BOND_DAILY);
+  pets = addBond(pets, 'a', 100, '2026-12-18');
+  assert.equal(pets.a.bond, BOND_DAILY);
+  assert.equal(addPetBond(pets, 'a', '2026-12-18'), pets);
+  assert.equal(addPetBond(pets, 'a', '2026-12-19').a.bond, BOND_DAILY + 1);
 });

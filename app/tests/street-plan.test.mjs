@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildSchedule, cycleMs, layoutCats, stateAt } from '../src/features/deai/streetPlan.ts';
 
-const caps = { roll: true, sleep: true, peekaboo: true };
+const caps = { roll: true, sleep: true, peekaboo: true, angry: true, hiss: true };
 const ids = ['bengal', 'ragdoll', 'maine-coon', 'persian', 'siamese', 'sphynx', 'abyssinian', 'birman', 'manx'];
 
 test('同じ猫・同じ日なら、予定も位置も同じ', () => {
@@ -23,7 +23,7 @@ test('予定は歩きと立ち止まりを交互にし、1周でもとの位置�
   assert.ok(Math.abs(first - end) < 0.02);
   for (const s of segs) assert.ok(s.u0 >= 0 && s.u0 <= 1 && s.u1 >= 0 && s.u1 <= 1);
   // 動きシートの無い猫は、座る・寝る・ばあを使わない
-  const plain = buildSchedule({ id: 'x', day: 'd', range: 300, speed: 40, caps: { roll: false, sleep: false, peekaboo: false } });
+  const plain = buildSchedule({ id: 'x', day: 'd', range: 300, speed: 40, caps: { roll: false, sleep: false, peekaboo: false, angry: false, hiss: false } });
   assert.ok(plain.every((s) => s.kind === 'walk' || s.kind === 'look'));
 });
 

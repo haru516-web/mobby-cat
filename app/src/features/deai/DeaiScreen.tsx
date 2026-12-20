@@ -174,7 +174,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
       <TourAnchor id="deai-hero" style={s.hero}>
         <Card skin="white" style={s.heroNote}>
           <T w="x" size={14} style={{ textAlign: 'center' }}>
-            {empty ? `${day === todayKey ? '今日' : 'きのう'}は出会える子がいません` : hasFree ? '無料のお迎えが完了しました' : '通りの猫をタップして、1匹を無料でお迎え'}
+            {empty ? `${day === todayKey ? '今日' : 'きのう'}は出会える子がいません` : hasFree ? '無料のお迎えが完了しました' : '1匹を無料でお迎えできます'}
           </T>
           {/* 迎え終えたら、次にいつ来ればよいかだけ伝える（20時に届くことは、通知と毎日の習慣で分かる） */}
           {hasFree && day === todayKey && <T w="b" size={11} color={C.sub} style={{ textAlign: 'center' }}>次の出会いは、{nextWord}の20時に届きます</T>}
@@ -208,12 +208,6 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
               </Slice>
             </Tap>
           </Card>
-        ) : rest.length > 0 ? (
-          <View pointerEvents="none" style={s.hint}>
-            <Slice name="panel/card-parchment" style={s.hintCard}>
-              <T w="b" size={12} color={C.sub}>左右にスワイプして、猫をさがそう（{rest.length}匹）</T>
-            </Slice>
-          </View>
         ) : null}
 
         {/* 「考え直す」は、関係ないところをタップするのと同じで、通りに戻る */}
@@ -287,7 +281,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
   );
 }
 
-function EncounterTitle({ width }: { width: number }) {
+export function EncounterTitle({ width }: { width: number }) {
   const boardWidth = Math.min(width * 0.75, 310);
   return (
     <View style={[s.titleWrap, { height: boardWidth / 3 }]}>
@@ -308,8 +302,6 @@ const s = StyleSheet.create({
   titleSub: { textAlign: 'center', marginTop: -1 },
   top: { position: 'absolute', left: 0, right: 0, top: 0 },
   waitStage: { position: 'absolute', left: 0, right: 0, top: '38%', alignItems: 'center' },
-  hint: { alignItems: 'center' },
-  hintCard: { paddingVertical: 8, paddingHorizontal: 22, alignItems: 'center' },
   speechBubble: { width: '88%', height: 112, alignItems: 'center', justifyContent: 'center', paddingTop: 22, gap: 3 },
   speechText: { textAlign: 'center' },
   preparingCard: { minHeight: 104, alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: 18 },

@@ -18,7 +18,7 @@ import { retainDays } from './history';
 import { canRegisterBirthday } from './birthday';
 import { ROOM_SIZE, placeCat, roomsOf as roomsFrom, Slots } from './rooms';
 import { BugMap, advanceBugs, squashBug as squashBugIn } from './bugs';
-import { Pets, addBond, addPet, addPhotoBond, giftFromBond, setPetName, unnamedQueue, upgradePets } from './pets';
+import { Pets, addBond, addPet, addPetBond, addPhotoBond, giftFromBond, setPetName, unnamedQueue, upgradePets } from './pets';
 import { GOODS_BY_ID, GOODS_PER_ROOM, ROW_CAP, isGoodsId } from '../data/goods';
 import { isBgKey } from '../data/homeBg';
 import { NyaanDay, NyaanSource, STREAK_DAYS, earnNyaan as earnNyaanIn, earnSteps, emptyNyaan, spendNyaan as spendNyaanIn } from './nyaan';
@@ -75,8 +75,8 @@ export type GameState = {
   homeRoom: number; // ホームに表示している部屋（0 = 101号室）
   goods: Record<string, number>; // 持っているグッズ（id → 個数。data/goods.ts）
   homeGoods: Record<string, string[]>; // 部屋ごとに置いているグッズ（部屋の番号 → グッズの id。置く場所は並び順で決まる）
-  starterOffer: string[]; // 相棒選びで見せている3匹（アプリを閉じても同じ子を見せる）
-  starterRerolls: number; // 相棒を引き直した回数（最大 STARTER_REROLLS）
+  starterOffer: string[]; // 相棒選びで見せている候補（アプリを閉じても同じ子を見せる）
+  starterRerolls: number; // 以前の引き直し回数（いまは使わない。保存済みの記録のために残す）
   tutorialDone: boolean; // 相棒選びのあとのチュートリアルを見終えた（スキップした）か
   petCount: number; // 猫をなでた回数
   photoCount: number; // 撮った写真の枚数
@@ -118,15 +118,13 @@ const fnv = (str: string) => {
 };
 const spendId = (salt: string, what: string) => `use-${salt}-${fnv(what)}${fnv(`${what}:2`)}`;
 
-// 初回の相棒は、実在の猫種から均等な確率で3種を引く。引き直しは最大3回（回数は端末に保存する）
-export const STARTER_REROLLS = 3;
-export function drawStarters(avoid: string[] = []): string[] {
+// 初回の相棒の候補は、実在の猫種から均等な確率で引いて、出会いの通りに一度に全部出す
+export const STARTER_COUNT = 12;
+export function drawStarters(keep: string[] = []): string[] {
   const pool = CATS.filter(isRealCat).map((c) => c.id);
-  const fresh = pool.filter((id) => !avoid.includes(id)); // 直前に見た子は、できるだけ外す
-  const from = fresh.length >= 3 ? fresh : pool;
-  const out: string[] = [];
-  while (out.length < 3) {
-    const id = from[Math.floor(Math.random() * from.length)];
+  const out = keep.slice(0, STARTER_COUNT); // 前に見せた子は、そのまま残す
+  while (out.length < STARTER_COUNT) {
+    const id = pool[Math.floor(Math.random() * pool.length)];
     if (!out.includes(id)) out.push(id);
   }
   return out;
@@ -251,7 +249,6 @@ type Ctx = {
   setBirthday: (b: { m: number; d: number }) => boolean;
   toggleFavorite: (id: string) => void;
   chooseStarter: (id: string) => void;
-  rerollStarter: () => void;
   /** room 番目の部屋（0 = 101号室）の slot 番目に猫を置く（null なら空ける）。uid は迎えた1匹ずつの番号。すでにほかの場所にいる子は、その場所と入れ替える */
   placeHomeCat: (room: number, slot: number, uid: string | null) => void;
   /** グッズを1つ手に入れる（いまは、開発中の環境のボタンから。製品の購入は、サーバーが検証してから足す） */
@@ -271,7 +268,7 @@ type Ctx = {
   addBondTo: (uid: string, amount: number) => void;
   /** まだ名前を聞いていない猫の uid（迎えた順） */
   namingQueue: string[];
-  pet: () => void;
+  pet: (uid?: string) => void;
   /** 汚れを1個そうじする（ニヤーン・なかよし度つき）。消した汚れを返す（無ければ null）。出ていった猫は、掃除した数に応じて帰ってくる */
   cleanMess: (room: number, itemId: number) => MessItem | null;
   /** お世話アイテムをニヤーンで1つ買う。足りなければ何も減らさず false */
@@ -744,20 +741,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       })),
     [],
   );
-  // 相棒選びの3匹を、まだ決まっていなければ引く（起動のたびに変わらないよう、引いた結果を保存する）
+  // 相棒の候補を、まだ決まっていなければ引く（起動のたびに変わらないよう、引いた結果を保存する）
   useEffect(() => {
     if (!ready || saveBlocked) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 読み込みのあとに一度だけ引き、結果を保存する
-    setState((s) => (s.starterChosen || s.starterOffer?.length === 3 ? s : { ...s, starterOffer: drawStarters() }));
+    setState((s) => (s.starterChosen || s.starterOffer?.length === STARTER_COUNT ? s : { ...s, starterOffer: drawStarters(s.starterOffer) }));
   }, [ready, saveBlocked, state.starterChosen]);
-
-  const rerollStarter = useCallback(() => {
-    setState((s) =>
-      s.starterChosen || (s.starterRerolls ?? 0) >= STARTER_REROLLS
-        ? s
-        : { ...s, starterOffer: drawStarters(s.starterOffer ?? []), starterRerolls: (s.starterRerolls ?? 0) + 1 },
-    );
-  }, []);
 
   const placeHomeCat = useCallback(
     (room: number, slot: number, uid: string | null) =>
@@ -783,7 +772,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     (id: string) =>
       setState((s) => {
         if (s.starterChosen) return s;
-        const next = addCat({ ...s, starterChosen: true }, id, encounterDayKey(clockNow(s)), '最初の相棒');
+        // はじめの説明でお世話を試せるように、ブラシを1回分だけ渡す
+        const gift = { ...s.careStock, 'tool-brush': (s.careStock['tool-brush'] ?? 0) + 1 };
+        const next = addCat({ ...s, starterChosen: true, careStock: gift }, id, encounterDayKey(clockNow(s)), '最初の相棒');
         const day = next.owned[id].firstDay;
         // 記録は端末の中だけにある。機種変更やアプリの削除で消えないよう、早めに伝える（購入しない人にも届く）
         const saved = notify(next, day, '迎えた猫と記録は、いまこの端末の中だけにあります。機種変更やアプリの削除で消えないよう、設定の「アカウント」でAppleにサインインしておくと安心です（任意）');
@@ -803,7 +794,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return found;
   }, []);
   const setMessNotify = useCallback((v: boolean) => setState((s) => (s.messNotify === v ? s : { ...s, messNotify: v })), []);
-  const pet = useCallback(() => setState((s) => ({ ...earnNyaanIn(s, 'pet', undefined, fmtDay(clockNow(s))).next, petCount: s.petCount + 1 })), []);
+  const pet = useCallback((uid?: string) => setState((s) => {
+    const day = fmtDay(clockNow(s));
+    const earned = earnNyaanIn(s, 'pet', undefined, day).next;
+    return { ...earned, pets: uid ? addPetBond(earned.pets, uid, day) : earned.pets, petCount: s.petCount + 1 };
+  }), []);
   const earnNyaan = useCallback((source: NyaanSource, amount?: number) => {
     const { next, gained } = earnNyaanIn(stateRef.current, source, amount, fmtDay(clockNow(stateRef.current)));
     if (gained) { stateRef.current = next; setState(next); }
@@ -886,7 +881,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const value: Ctx = {
     ready, state, now, todayKey, availableDays,
     earnNyaan, spendNyaan, nyaanGain,
-    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, rerollStarter, placeHomeCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, nameCat, addBondTo, namingQueue, pet, countPhoto, cleanMess, buyCareItem, useCareItem, squashBug, devSpawnBug, setMessNotify, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
+    pickFree, pickExtra, grant, setPaid, registerSpender, replaceState, canReplace, withAccountChange, setNotify, setBirthday, toggleFavorite, chooseStarter, placeHomeCat, buyGood, placeGood, removeGood, resetRooms, setHomeRoom, finishTutorial, nameCat, addBondTo, namingQueue, pet, countPhoto, cleanMess, buyCareItem, useCareItem, squashBug, devSpawnBug, setMessNotify, markInboxRead, shiftDays, unlockAll, devFillToday, reset,
     corruptBackup, discardBackup, saveBlocked, saveFailed,
   };
   return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;

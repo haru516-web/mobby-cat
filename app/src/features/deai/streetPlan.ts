@@ -1,13 +1,13 @@
 // 通りの猫の「居場所」と「動きの予定」を決める純粋な計算（画面を持たない）。
 // 猫の id と出会いの日から決まる乱数だけで作るので、同じ日・同じ時刻なら、いつでも同じ場所で同じ動きになる。
 
-export type SegKind = 'walk' | 'look' | 'roll' | 'sleep' | 'peekaboo';
+export type SegKind = 'walk' | 'look' | 'roll' | 'sleep' | 'peekaboo' | 'angry' | 'hiss';
 // u は、その猫の持ち場（range）の中での位置（0〜1）。face は向き（1=右、-1=左）
 export type Seg = { kind: SegKind; ms: number; u0: number; u1: number; face: 1 | -1 };
-export type Caps = { roll: boolean; sleep: boolean; peekaboo: boolean }; // 使える動きシートがあるか
+export type Caps = { roll: boolean; sleep: boolean; peekaboo: boolean; angry: boolean; hiss: boolean }; // 使える動きシートがあるか
 
 // 1回ぶんの長さ（ms）。シートの動きは、ホームと同じコマ送り（CatRoll.tsx）に合わせる
-export const IDLE_MS = { look: 2400, roll: 14 * 300, sleep: 16 * 420, peekaboo: 8 * 250 } as const;
+export const IDLE_MS = { look: 2400, roll: 14 * 300, sleep: 16 * 420, peekaboo: 8 * 250, angry: 8 * 200, hiss: 8 * 220 } as const;
 
 export function hash32(s: string): number {
   let h = 2166136261;
@@ -36,15 +36,19 @@ export function buildSchedule(opts: { id: string; day: string; range: number; sp
   let face: 1 | -1 = rnd() < 0.5 ? 1 : -1;
   const segs: Seg[] = [];
   let total = 0;
-  const idle: SegKind[] = ['look', 'look'];
+  // 歩くだけにならないように、仕草を多めにする
+  const idle: SegKind[] = ['look'];
   if (caps.roll) idle.push('roll', 'roll', 'roll');
-  if (caps.sleep) idle.push('sleep');
-  if (caps.peekaboo) idle.push('peekaboo');
-  let wantWalk = rnd() < 0.6;
+  if (caps.sleep) idle.push('sleep', 'sleep', 'sleep');
+  if (caps.peekaboo) idle.push('peekaboo', 'peekaboo');
+  if (caps.angry) idle.push('angry', 'angry');
+  if (caps.hiss) idle.push('hiss');
+  let wantWalk = rnd() < 0.3;
+  let rests = 0; // 続けて仕草をした回数
   let last: SegKind | null = null;
-  while (total < MIN_CYCLE_MS && segs.length < 16) {
+  while (total < MIN_CYCLE_MS && segs.length < 24) {
     if (wantWalk) {
-      let d = 0.25 + rnd() * 0.45;
+      let d = 0.12 + rnd() * 0.2;
       let dir = rnd() < 0.5 ? 1 : -1;
       if (u + dir * d > 1 || u + dir * d < 0) dir = -dir; // 端では折り返す
       let u1 = u + dir * d;
@@ -57,13 +61,14 @@ export function buildSchedule(opts: { id: string; day: string; range: number; sp
       u = u1; total += ms; last = 'walk';
     } else {
       let kind = idle[Math.floor(rnd() * idle.length)];
-      if (kind === last) kind = 'look';
+      if (kind === last) kind = idle[(idle.indexOf(kind) + 3) % idle.length];
       const rep = kind === 'look' || kind === 'sleep' ? 1 : rnd() < 0.5 ? 1 : 2;
       const ms = IDLE_MS[kind as keyof typeof IDLE_MS] * rep;
       segs.push({ kind, ms, u0: u, u1: u, face });
       total += ms; last = kind;
     }
-    wantWalk = !wantWalk;
+    // 歩いたあとは必ず仕草。仕草は2つまで続けてから歩く
+    if (last === 'walk') { wantWalk = false; rests = 0; } else wantWalk = ++rests >= 2 || rnd() < 0.3;
   }
   // 最後は出発点に戻って、1周をなめらかにつなぐ
   if (Math.abs(u - u0) > 0.02 && range >= 8) {

@@ -10,6 +10,7 @@ import { T } from '../../ui/base';
 import { Tap, withSfx } from '../../ui/kit';
 import { Pic, Slice } from '../../ui/Slice';
 import { TourAnchor } from '../../ui/TourAnchor';
+import { emitTour, onTourEvent } from '../tutorial/tourStore';
 
 // ホームの丸ボタン（はじめは右下。ドラッグで好きな場所へ動かせる）。押すと、そのボタンを中心に弧を描いて、
 // 持っているお世話アイテムと「さつえい」が開く。数が多いときは二重の弧にする。
@@ -41,6 +42,10 @@ type Props = {
 export default function CareFan({ hidden, stock, width, height, bottom: navBottom, rootRef, onDrop, onCamera, onShop }: Props) {
   const [open, setOpen] = useState(isCareAsked); // 「お世話しに行く」で来たときは、はじめから開いておく
   useEffect(clearCareAsked, []);
+  useEffect(() => { emitTour(open ? 'care-open' : 'care-close'); }, [open]);
+  useEffect(() => () => emitTour('care-close'), []);
+  // チュートリアルのお世話の段は、閉じたボタンから始める
+  useEffect(() => onTourEvent((e) => { if (e === 'care-reset') setOpen(false); }), []);
   const [drag, setDrag] = useState<{ id: CareItemId; x: number; y: number } | null>(null);
   const [hint, setHint] = useState(false);
   const t = useState(() => new Animated.Value(isCareAsked() ? 1 : 0))[0];
@@ -127,7 +132,8 @@ export default function CareFan({ hidden, stock, width, height, bottom: navBotto
             ) : key === 'shop' ? (
               <Tap onPress={() => { setOpen(false); onShop(); }} accessibilityLabel="お世話アイテムをショップで手に入れる" style={s.round}>
                 <Pic name="button/account-round" height={ITEM} style={StyleSheet.absoluteFill} />
-                <T w="x" size={10}>ショップ</T>
+                <Pic name="icon/nav-shop" height={ITEM * 0.46} />
+                <T w="x" size={9} style={{ marginTop: -1 }}>ショップ</T>
               </Tap>
             ) : (
               <DragItem id={key} count={stock[key] ?? 0} rootRef={rootRef} onDrag={setDrag} onDrop={onDrop} onTap={() => setHint(true)} />

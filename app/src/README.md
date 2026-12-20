@@ -6,7 +6,7 @@
 
 | 機能 | 画面（見た目） | ルール・データ |
 |---|---|---|
-| 初回の相棒選び | `features/onboarding/OnboardingScreen.tsx` | `core/game.tsx`（`drawStarters`、`rerollStarter`、`chooseStarter`） |
+| 初回の相棒選び（出会いの通りで候補から1匹） | `features/onboarding/OnboardingScreen.tsx` | `core/game.tsx`（`drawStarters`、`chooseStarter`） |
 | 初回のチュートリアル（相棒選びのあと。設定から見返せる） | `features/tutorial/TutorialTour.tsx` | 手順 `features/tutorial/steps.ts`、指す場所の目印 `ui/TourAnchor.tsx`、見終えたか `core/game.tsx`（`tutorialDone`） |
 | ホーム（猫部屋・なでる） | `features/home/HomeScreen.tsx` | `core/game.tsx`（`pet`） |
 | 毎日の出会い（候補・無料1匹・お迎え券）。候補が歩く通り | `features/deai/DeaiScreen.tsx`、通り `StreetScene.tsx`・`StreetCat.tsx`、動きの予定 `streetPlan.ts`、寸法 `streetConfig.ts`、歩きの絵 `data/catWalk.ts` | 候補 `core/encounter.ts`、条件 `core/conditions.ts`、状態 `core/game.tsx` |

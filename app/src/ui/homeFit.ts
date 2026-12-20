@@ -108,3 +108,26 @@ export function spreadFit(fit: HomeFit, width: number, worldW: number): HomeFit 
   });
   return { ...fit, goods, cats };
 }
+
+// 猫が少ない部屋（グッズなし）は、端のボタンや説明に被らないように、まん中にまとめて置く。
+// 横に並びきるなら中央の1列、並びきらなければ中央の縦1列
+export const FEW_CATS = 3;
+const FEW_GAP = 8;
+const FEW_CENTER = 0.55; // 部屋の高さに対する、猫の中心の位置
+export function centerFew(fit: HomeFit, width: number, worldW: number, roomH: number): HomeFit {
+  const live = fit.cats.flatMap((p, i) => (p.size ? [i] : []));
+  if (!live.length || live.length > FEW_CATS || fit.goods.length) return fit;
+  const sizes = live.map((i) => fit.cats[i].size);
+  const sum = sizes.reduce((a, b) => a + b, 0) + FEW_GAP * (live.length - 1);
+  const row = sum <= width - 24;
+  let at = row ? (worldW - sum) / 2 : Math.max(0, roomH * FEW_CENTER - sum / 2);
+  const cats = [...fit.cats];
+  for (const i of live) {
+    const p = fit.cats[i];
+    const left = row ? at : (worldW - p.size) / 2;
+    const top = row ? Math.min(roomH - p.size, roomH * FEW_CENTER - p.size / 2) : at;
+    cats[i] = { ...p, left, top, foot: p.foot + (top - p.top) };
+    at += p.size + FEW_GAP;
+  }
+  return { ...fit, cats };
+}

@@ -122,12 +122,12 @@ export function ShopTab(_: ScreenProps) {
   return <ShopScreen />;
 }
 
-export default function ShopScreen({ onClose }: { onClose?: () => void }) {
+export default function ShopScreen({ onClose, initialTab = 'all' }: { onClose?: () => void; initialTab?: ShopTab }) {
   const g = useGame();
   const acc = useAccount();
   const { state } = g;
   const [odds, setOdds] = useState(false);
-  const [tab, setTab] = useState<ShopTab>('all');
+  const [tab, setTab] = useState<ShopTab>(initialTab);
   const [busy, setBusy] = useState(false);
   const [ownedOpen, setOwnedOpen] = useState(false);
   const [askAge, setAskAge] = useState<ProductKey | null>(null);

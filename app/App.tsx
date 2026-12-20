@@ -126,7 +126,7 @@ function Root() {
           <TabPadCtx.Provider value={tabH}>
             <Active
               go={go}
-              openShop={() => setTab('shop')}
+              openShop={() => (tour ? setShop(true) : setTab('shop'))} // 案内中はタブを移らず、ポップで開く（閉じると説明に戻る）
               openSettings={() => setSettings(true)}
               openLoginRecord={() => setLoginRecord(true)}
               openNotice={(t = 'notice') => setNotice(t)}
@@ -142,7 +142,10 @@ function Root() {
         {tab === 'home' && !tour && <ChromeToggle tabH={tabH} width={width} tabs={NAV_KEYS.length} />}
         {tour && (
           <TutorialTour
+            offset={replay ? 0 : 1} // 設定から見返すときは、相棒選びを数えない
+            topInset={insets.top}
             bottomInset={insets.bottom}
+            tabH={tabH}
             onNavigate={setTab}
             openPopup={(kind) => (kind === 'shop' ? setShop(true) : setNotice('notice'))}
             closePopups={() => {
@@ -161,7 +164,7 @@ function Root() {
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.veil, { opacity: veil }]} />
       <NameCatPopup />
       <Popup visible={shop} onClose={closeShop}>
-        <ShopScreen onClose={closeShop} />
+        <ShopScreen onClose={closeShop} initialTab={tour ? 'care' : undefined} />
         <TourCoach kind="shop" />
       </Popup>
       <Popup visible={loginRecord} onClose={() => setLoginRecord(false)}>

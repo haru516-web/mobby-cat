@@ -12,6 +12,8 @@ export type Pet = {
   bondToday?: number; // その日に増えた点数（1日の上限 BOND_DAILY）
   photoDay?: string; // 最後に一緒に写真を撮った暦日
   photoToday?: number; // その日に撮って親密度が上がった枚数（上限 PHOTO_DAILY）
+  petDay?: string; // 最後になでて親密度が上がった暦日
+  petToday?: number; // その日になでて上がった点数（上限 PET_BOND_DAILY）
   gifted?: boolean; // 親密度マックスのお礼（新しい子を連れてくる）を済ませた
   nameAsked: boolean; // 名前をつけるか聞いたか（false の間は、名前ポップを出す。移行した猫・贈られた猫は true）
   origin?: 'own' | 'visitor'; // 将来の「友達の猫の訪問」のための余地。いまは 'own' だけ
@@ -95,6 +97,19 @@ export function addPhotoBond(pets: Pets, uid: string, day: string): { pets: Pets
   const gain = Math.max(0, Math.min(PHOTO_BOND, BOND_MAX - p.bond));
   if (!gain) return { pets, gain: 0 };
   return { pets: { ...pets, [uid]: { ...p, bond: p.bond + gain, photoDay: day, photoToday: PHOTO_DAILY - photosLeft(p, day) + 1 } }, gain };
+}
+
+/** なでて上がるのは、1匹につき1日にこの点数まで（BOND_DAILY の中に含む。お世話アイテムの分を残す） */
+export const PET_BOND_DAILY = 3;
+
+/** 1回なでた。上がらないとき（今日の分が済んだ・マックス・いない子）は同じ pets を返す */
+export function addPetBond(pets: Pets, uid: string, day: string): Pets {
+  const p = pets[uid];
+  if (!p) return pets;
+  const done = p.petDay === day ? p.petToday ?? 0 : 0;
+  if (done >= PET_BOND_DAILY || bondRoom(p, day) <= 0) return pets;
+  const next = addBond(pets, uid, 1, day);
+  return { ...next, [uid]: { ...next[uid], petDay: day, petToday: done + 1 } };
 }
 
 /** 親密度を足す。1日の上限と BOND_MAX を超える分は切り捨て */

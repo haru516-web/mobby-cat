@@ -51,6 +51,7 @@ function pets(v: unknown): Pets | undefined {
       ...(p.origin === 'visitor' ? { origin: 'visitor' as const } : {}),
       ...(isStr(p.bondDay) && isCount(p.bondToday) ? { bondDay: p.bondDay, bondToday: p.bondToday } : {}),
       ...(isStr(p.photoDay) && isCount(p.photoToday) ? { photoDay: p.photoDay, photoToday: p.photoToday } : {}),
+      ...(isStr(p.petDay) && isCount(p.petToday) ? { petDay: p.petDay, petToday: p.petToday } : {}),
       ...(p.gifted === true ? { gifted: true } : {}),
     };
     out[uid] = pet;

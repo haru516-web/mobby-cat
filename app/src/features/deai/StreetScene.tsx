@@ -1,13 +1,13 @@
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, LayoutChangeEvent, PanResponder, type GestureResponderEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { CAT_ACT } from '../../data/catAct';
 import { Bobbing, CatImage, useReduceMotion } from '../../ui/base';
 import { hasRoll } from '../../ui/CatRoll';
 import { Pic, Stretch } from '../../ui/Slice';
 import { GestureLoop, StreetCat, CatTap, capsOf } from './StreetCat';
 import { LAMPS, LANES, LAYERS, STREET_SRC, WALK_BAND, WALK_SPEED, WORLD_MIN_RATIO } from './streetConfig';
-import { buildSchedule, layoutCats } from './streetPlan';
+import { buildSchedule, layoutCats, type Placement, type Seg } from './streetPlan';
 
 type Props = {
   cats: string[]; // 通りを歩く猫（候補のうち、まだ迎えていない子）
@@ -81,19 +81,68 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
     onPickCat(c.id);
   };
 
+  // 引き：指でつまむほど通りが引いていき、候補が全員、一画面に入る（広げると通りに戻る）。
+  // view.p は引き具合（0=通り、1=全員が入る）。scroll は、引き始めた瞬間の通りの位置
+  const [view, setView] = useState({ p: 0, scroll: 0 });
+  const canWide = cats.length > 1;
+  const zoomOut = canWide ? view.p : 0;
+  const live = useRef({ p: 0, blocked: false });
+  useEffect(() => { live.current = { p: zoomOut, blocked: !canWide || !!focusId }; });
+  const [setP] = useState(() => (next: (p: number) => number) => setView((v) => {
+    const p = Math.max(0, Math.min(1, next(v.p)));
+    if (p < 0.02) return v.p ? { ...v, p: 0 } : v;
+    return v.p ? { ...v, p } : { p, scroll: sx.current };
+  }));
+  /* eslint-disable react-hooks/refs -- ref を読むのは指の操作のときだけ（描画中には読まない） */
+  const [pinch] = useState(() => {
+    let start = 0;
+    let from = 0;
+    const gap = (t: readonly { pageX: number; pageY: number }[]) => (t.length >= 2 ? Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY) : 0);
+    const two = (e: GestureResponderEvent) => e.nativeEvent.touches.length === 2 && !live.current.blocked;
+    return PanResponder.create({
+      onStartShouldSetPanResponderCapture: two,
+      onMoveShouldSetPanResponderCapture: two,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => { start = 0; },
+      onPanResponderMove: (e) => {
+        const now = gap(e.nativeEvent.touches);
+        if (!now) { start = 0; return; }
+        if (!start) { start = now; from = live.current.p; return; }
+        setP(() => from + (1 - now / start) * 1.8);
+      },
+    });
+  });
+  /* eslint-enable react-hooks/refs */
+  // ブラウザ：ホイールの上下（トラックパッドのつまむ操作も同じ）で、同じように引ける
+  const root = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = root.current as unknown as HTMLElement | null;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      // 横の操作（Shift＋ホイールも）は、通りの横スワイプに任せる
+      if (live.current.blocked || e.shiftKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      setP((p) => p + e.deltaY * (e.ctrlKey ? 0.01 : 0.002));
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [setP]);
+
   const camScale = zoom.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
 
   return (
-    <View style={StyleSheet.absoluteFill} onLayout={onLayout}>
+    <View ref={root} style={StyleSheet.absoluteFill} onLayout={onLayout} {...pinch.panHandlers}>
       {ready && (
         <>
           <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scale: camScale }] }]}>
             <Animated.ScrollView
               horizontal
-              scrollEnabled={!focusId}
+              scrollEnabled={!focusId && !zoomOut}
               showsHorizontalScrollIndicator={false}
               scrollEventThrottle={16}
-              style={StyleSheet.absoluteFill}
+              style={[StyleSheet.absoluteFill, { opacity: zoomOut ? 0 : 1 }]}
+              pointerEvents={zoomOut ? 'none' : 'auto'}
               contentContainerStyle={{ width: worldW, height: ch }}
               onScroll={onScroll}
             >
@@ -114,7 +163,7 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
                   segs={segs}
                   size={size}
                   feetY={footY(p.lane)}
-                  active={p.x1 + size > bucket * 80 - 120 && p.x0 - size < bucket * 80 + cw + 120}
+                  active={!zoomOut && p.x1 + size > bucket * 80 - 120 && p.x0 - size < bucket * 80 + cw + 120}
                   hidden={focusId === p.id}
                   onPress={pressCat}
                 />
@@ -125,6 +174,14 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
                 </View>
               )}
             </Animated.ScrollView>
+            {zoomOut > 0 && (
+              <WideView
+                t={zoomOut}
+                cats={plan.map(({ p, size, segs }) => ({ place: p, segs, size, feetY: footY(p.lane) }))}
+                scroll={view.scroll} worldW={worldW} w={cw} h={ch} midTop={midTop} midH={midH} bottom={bottomInset + 96} focusId={focusId}
+                onPress={(c) => { setFocus({ ...c, scroll: 0 }); onPickCat(c.id); }}
+              />
+            )}
             {!still && <Petals w={cw} h={ch} />}
           </Animated.View>
 
@@ -146,6 +203,38 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
         {cats.flatMap((id) => [CAT_ACT[id]?.cover, CAT_ACT[id]?.peekaboo].map((src, i) => (src ? <Image key={`${id}-${i}`} source={src} style={{ width: 1, height: 1 }} /> : null)))}
       </View>
       {children}
+    </View>
+  );
+}
+
+// 引きの表示：猫は通りの並びのまま、背景ごと通り全体を引いていく（t=1 で横幅がぜんぶ画面に入る）。
+// 背景は少し持ち上げて、猫が下の操作部に隠れず地面に立つようにする。上下に余るところは、上下に反転した背景でつなぐ
+const WIDE_ROW = 54; // 引き切ったときの、段ごとの足元の間隔
+const WIDE_CAT = 1.2; // 引き切っても小さくなりすぎないように、猫だけ少し大きめにする
+type WideCat = { place: Placement; segs: Seg[]; size: number; feetY: number };
+function WideView({ cats, t, scroll, worldW, w, h, midTop, midH, bottom, focusId, onPress }: { cats: WideCat[]; t: number; scroll: number; worldW: number; w: number; h: number; midTop: number; midH: number; bottom: number; focusId: string | null; onPress: (c: CatTap) => void }) {
+  const mix = (a: number, b: number) => a + (b - a) * t;
+  const end = w / worldW; // 通り全体が画面の幅に収まる倍率
+  const k = mix(1, end);
+  const left = -scroll * (1 - t);
+  const lift = t * (bottom - 56); // 引き切ったときに、背景を持ち上げる高さ
+  const farTop = h - h * k - lift;
+  const midY = h - (h - midTop) * k - lift;
+  const layer = { position: 'absolute' as const, left, width: worldW * k };
+  return (
+    <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: '#3A3170' }]}>
+      <Image source={STREET_SRC.far} contentFit="fill" style={[layer, { top: farTop - h * k + 1, height: h * k, transform: [{ scaleY: -1 }] }]} />
+      <Image source={STREET_SRC.far} contentFit="fill" style={[layer, { top: farTop, height: h * k }]} />
+      <Image source={STREET_SRC.mid} contentFit="fill" style={[layer, { top: midY + midH * k - 1, height: midH * k, transform: [{ scaleY: -1 }] }]} />
+      <Image source={STREET_SRC.mid} contentFit="fill" style={[layer, { top: midY, height: midH * k }]} />
+      {/* 通りと同じ猫を、持ち場ごと縮めて置く（歩きと仕草は、そのまま続く） */}
+      {cats.map((c) => {
+        const size = mix(c.size, c.size * end * WIDE_CAT);
+        const fit = (x: number) => mix(x - scroll, Math.max(size / 2, Math.min(w - size / 2, x * end)));
+        const place = { ...c.place, x0: fit(c.place.x0), x1: fit(c.place.x1) };
+        const feetY = mix(c.feetY, h - bottom + 16 - (2 - c.place.lane) * WIDE_ROW);
+        return <StreetCat key={place.id} id={place.id} place={place} segs={c.segs} size={size} feetY={feetY} active hidden={focusId === place.id} onPress={onPress} />;
+      })}
     </View>
   );
 }

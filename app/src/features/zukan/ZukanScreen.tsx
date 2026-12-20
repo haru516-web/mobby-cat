@@ -8,6 +8,7 @@ import { C, CatImage, FONT, T, catNo } from '../../ui/base';
 import { Gauge, Header, Icon, ImgButton, RarityBadge, useTabPad, Tap, WORLD_ON } from '../../ui/kit';
 import { RenamePopup } from '../../ui/NameForm';
 import { Backdrop, Pic, Slice, Stretch } from '../../ui/Slice';
+import { TourAnchor } from '../../ui/TourAnchor';
 import { ScreenProps } from '../../navigation';
 
 type Filter = 'all' | 'normal' | 'rare' | 'owned' | 'fav';
@@ -153,7 +154,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
         </View>
       </View>
 
-      <View style={[s.listWrap, { marginBottom: pad + 6 }]}>
+      <TourAnchor id="zukan-list" style={[s.listWrap, { marginBottom: pad + 6 }]}>
         <Slice name="panel/card-parchment" style={StyleSheet.absoluteFill} />
         <ScrollView
           ref={listRef}
@@ -213,7 +214,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
             <Pic name="login/arrow-next" height={42} style={{ transform: [{ rotate: '-90deg' }] }} />
           </Tap>
         )}
-      </View>
+      </TourAnchor>
 
 
       {cat && (
