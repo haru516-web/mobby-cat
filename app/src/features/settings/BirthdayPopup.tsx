@@ -5,11 +5,12 @@ import { C, T } from '../../ui/base';
 import { ImgButton, Tap } from '../../ui/kit';
 import { Popup } from '../../ui/Popup';
 import { Pic, Slice } from '../../ui/Slice';
+import { tt } from '../../i18n';
 
 // 誕生日を、月→日の順に選んで、「登録する」で決める。一度登録したら変えられないので、この画面と確認のポップで、はっきり伝える。
 function Cell({ label, on, onPress, width }: { label: string; on: boolean; onPress: () => void; width: number }) {
   return (
-    <Tap onPress={onPress} accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ width }}>
+    <Tap onPress={onPress} accessibilityLabel={tt(label)} accessibilityState={{ selected: on }} style={{ width }}>
       <Slice name={on ? 'button/tab-all-on' : 'button/tab-normal'} style={s.cell}>
         <T w="x" size={13} color={on ? '#fff' : C.ink}>{label}</T>
       </Slice>
@@ -33,7 +34,7 @@ export function BirthdayPopup({ visible, onClose, onRegister }: { visible: boole
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.wrap}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <T w="x" size={18} style={{ flex: 1 }}>誕生日を登録</T>
-            <Tap onPress={close} accessibilityLabel="閉じる">
+            <Tap onPress={close} accessibilityLabel={tt('閉じる')}>
               <Pic name="button/close-round" height={40} />
             </Tap>
           </View>

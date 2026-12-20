@@ -1,3 +1,4 @@
+import './src/i18n/boot'; // 言語は、画面の部品を読み込む前に決める
 import { registerRootComponent } from 'expo';
 
 import App from './App';

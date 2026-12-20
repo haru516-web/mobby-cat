@@ -9,6 +9,7 @@ import { Pic } from '../../ui/Slice';
 import { BURST, FlyingBits, RAYS, makePaws, makeSparks } from './RevealFx';
 import { WelcomeCat } from './WelcomeCat';
 import { pickWelcomeMotion, WelcomeMotion } from './welcomeMotion';
+import { tt } from '../../i18n';
 
 const HOLD_MS = 600; // 動き終わった姿を少し見せてから、カードを出す
 const LIMIT_MS = 8000; // 絵が読めないなどで動きが終わらなくても、カードは必ず出す
@@ -192,7 +193,7 @@ export function WelcomeFx({ id, width, cardHeight, card, footer }: { id: string;
         </View>
       </View>
 
-      {!show && <Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityRole="button" accessibilityLabel="演出をとばしてカードを見る" />}
+      {!show && <Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityRole="button" accessibilityLabel={tt('演出をとばしてカードを見る')} />}
 
       {motion === 'cover' && coverOn && !coverGone && !still && root.h > 0 && stage.h > 0 && (
         <PawCover

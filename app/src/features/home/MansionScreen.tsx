@@ -12,10 +12,12 @@ import { ScreenProps } from '../../navigation';
 import { C, CatImage, T } from '../../ui/base';
 import { atHome, isAway } from '../../core/care';
 import CatRoster from './CatRoster';
+import RoomArrange from './RoomArrange';
 import { visitForCare } from '../../ui/chrome';
 import RoomList from './RoomList';
 import { ImgButton, MessMark, Tap, useTabPad } from '../../ui/kit';
 import { Slice } from '../../ui/Slice';
+import { tt } from '../../i18n';
 
 // 下のボタン「マンション」で開く、部屋をえらぶ「にゃこマンション」。下の階から 101・102、201・202… と並ぶ。
 // 1棟は BUILDING_ROOMS 部屋の3階建てで、いつも全部の階を見せる。住む子がいない部屋は「空室」。横にスワイプして棟を移る。
@@ -57,6 +59,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
   const [shift, setShift] = useState({ s: 1, x: 0, y: 0 }); // 寄り切ったときの倍率と移動
   const [zooming, setZooming] = useState(false);
   const [listOpen, setListOpen] = useState(false); // 「だれがどこ？」の一覧
+  const [arranging, setArranging] = useState(false); // 部屋割り
   const [roster, setRoster] = useState<number | null>(null); // 名簿を開いている部屋
   const run = useRef<{ anim: Animated.CompositeAnimation; timer: ReturnType<typeof setTimeout>; finish: () => void } | null>(null);
   useEffect(() => () => {
@@ -152,7 +155,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
     if (i >= rooms.length) {
       // まだ買っていない棟。どの窓を押してもショップが開く
       return (
-        <Tap key={i} style={slot} onPress={openShop} accessibilityLabel={`${roomName(i)}号室。棟を買い足すと使えます`}>
+        <Tap key={i} style={slot} onPress={openShop} accessibilityLabel={tt(`${roomName(i)}号室。棟を買い足すと使えます`)}>
           <Image source={M.locked} resizeMode="stretch" style={at(0, 0, M.room.w, M.room.windowH)} />
           {plate(i, <T w="x" size={12 * plateK} color={C.sub}>未開放</T>)}
         </Tap>
@@ -169,7 +172,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
     const residents = rooms[i].some((uid) => uid && state.pets[uid]);
     return (
       <Fragment key={i}>
-      <Tap style={slot} onPress={() => enter(i)} accessibilityLabel={`${roomName(i)}号室。${away ? 'おでかけ中。掃除を進めると、少しずつ帰ってきます' : members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`}>
+      <Tap style={slot} onPress={() => enter(i)} accessibilityLabel={tt(`${roomName(i)}号室。${away ? 'おでかけ中。掃除を進めると、少しずつ帰ってきます' : members.length ? `${members.length}匹` : '空室'}${here ? '。表示中' : ''}`)}>
         <View ref={(v) => { windowRefs.current[i] = v; }} pointerEvents="none" style={at(0, 0, M.room.w, M.room.windowH)} />
         <Image source={windowBgOf(bgOf(i))} resizeMode="cover" style={[at(inset, inset, M.room.w - inset * 2, M.room.windowH - inset * 2), { borderRadius: 18 * k }]} />
         <View style={[at(inset, 0, M.room.w - inset * 2, M.room.windowH - inset - 6), s.members]}>
@@ -279,7 +282,7 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
         <Slice name="panel/card-cream" style={[s.header, { width: maxW }]}>
           <T w="title" size={18} style={s.title}>にゃこマンション</T>
           {/* 見出しが中央からずれないよう、部屋の数は右端に重ねて置く */}
-          <T w="x" size={14} color={C.sub} style={s.count}>{rooms.length}部屋</T>
+          <ImgButton skin="ghost-outline" label="部屋割り" height={36} fontSize={12} onPress={() => setArranging(true)} style={s.arrangeButton} />
           <ImgButton skin="ghost-outline" label="一覧" height={36} fontSize={12} onPress={() => setListOpen(true)} style={s.listButton} />
         </Slice>
       </View>
@@ -313,9 +316,10 @@ export default function MansionScreen({ go, openShop, width: screenW, veil }: Sc
       <View style={[s.navShade, { height: Math.max(0, pad - 40) }]} />
       </Animated.View>
       <RoomList visible={listOpen} onClose={() => setListOpen(false)} rooms={rooms} current={current} onOpen={(i) => { setListOpen(false); setHomeRoom(i); go('home'); }} />
+      <RoomArrange visible={arranging} onClose={() => setArranging(false)} />
       <CatRoster visible={roster !== null} title={roster === null ? '' : `${roomName(roster)}号室の名簿`} uids={roster === null ? [] : (rooms[roster] ?? []).filter((uid): uid is string => !!uid)} onClose={() => setRoster(null)} onVisit={() => { if (roster === null) return; setHomeRoom(roster); setRoster(null); visitForCare(); go('home'); }} />
       {/* 寄っているあいだ、どこを押しても飛ばせる */}
-      {zooming && <Pressable style={StyleSheet.absoluteFill} onPress={() => run.current?.finish()} accessibilityLabel="部屋へ移動をスキップ" />}
+      {zooming && <Pressable style={StyleSheet.absoluteFill} onPress={() => run.current?.finish()} accessibilityLabel={tt('部屋へ移動をスキップ')} />}
     </View>
   );
 }
@@ -326,7 +330,7 @@ const s = StyleSheet.create({
   sky: { width: '100%', height: '100%' },
   header: { flexDirection: 'row', alignItems: 'center', height: 58, paddingHorizontal: 18 },
   title: { flex: 1, textAlign: 'center' },
-  count: { position: 'absolute', right: 24 },
+  arrangeButton: { position: 'absolute', right: 14, top: 11, width: 84 },
   content: { flex: 1, justifyContent: 'flex-end', overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'flex-end', overflow: 'hidden' },
   ground: { position: 'absolute', bottom: 0, overflow: 'hidden', pointerEvents: 'none' },

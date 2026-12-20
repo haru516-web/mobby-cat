@@ -18,6 +18,7 @@ import { AGE_LABEL, AgePopup } from '../shop/AgePopup';
 import { BirthdayPopup } from './BirthdayPopup';
 import { OssCredits } from './OssCredits';
 import type { AgeGroup } from '../../services/account/purchase';
+import { tt } from '../../i18n';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 
@@ -174,7 +175,7 @@ export default function SettingsScreen({ onClose, onTutorial }: { onClose: () =>
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: 6 }}>
       {title === '設定' ? <Pic name="brand/title-settings" height={36} /> : <T w="x" size={18}>{title}</T>}
       <View style={{ flex: 1 }} />
-      <Tap onPress={onBack} accessibilityLabel="閉じる">
+      <Tap onPress={onBack} accessibilityLabel={tt('閉じる')}>
         <Pic name="button/close-round" height={40} />
       </Tap>
     </View>
@@ -216,7 +217,7 @@ export default function SettingsScreen({ onClose, onTutorial }: { onClose: () =>
 
         <View style={{ gap: 8, marginTop: 8 }}>
           {CATEGORIES.filter((c) => !c.dev || __DEV__).map((c) => (
-            <Tap key={c.key} onPress={() => setCategory(c.key)} accessibilityLabel={c.title}>
+            <Tap key={c.key} onPress={() => setCategory(c.key)} accessibilityLabel={tt(c.title)}>
               <Card style={s.cat}>
                 <Pic name={c.icon} height={32} />
                 <View style={{ flex: 1 }}>

@@ -6,6 +6,7 @@ import { Bobbing, C, CAT_BY_ID, CatImage, T } from './base';
 import { ImgButton } from './kit';
 import { Popup } from './Popup';
 import { Slice } from './Slice';
+import { tt } from '../i18n';
 
 // 猫の名前の入力。迎えた直後（features/naming）と、あとから変えるとき（RenamePopup）で同じ画面を使う。
 // 空欄で決めると、名前は未設定（カタログの名前）になる
@@ -27,9 +28,9 @@ export function NameForm({ uid, title, note, cancelLabel, onClose }: { uid: stri
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder={catName}
+          placeholder={tt(catName)}
           placeholderTextColor="#705B49"
-          accessibilityLabel="猫のなまえ"
+          accessibilityLabel={tt('猫のなまえ')}
           maxLength={NAME_MAX}
           returnKeyType="done"
           onSubmitEditing={() => onClose(text)}

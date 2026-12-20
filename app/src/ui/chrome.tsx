@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Tap } from './kit';
 import { Pic } from './Slice';
+import { tt } from '../i18n';
 
 // ホームの「ボタンをしまう」状態。ホームの見出し・丸ボタンと、下のナビが一緒に画面の外へ出る（お世話ボタンは残る）。
 // アプリを開き直すと、出た状態に戻る
@@ -50,7 +51,7 @@ export function ChromeToggle({ tabH, width, tabs }: { tabH: number; width: numbe
         transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, 59] }) }],
       }]}
     >
-      <Tap onPress={() => setChromeHidden(!off)} accessibilityLabel={off ? 'ボタンを出す' : 'ボタンをしまう'} style={s.btn}>
+      <Tap onPress={() => setChromeHidden(!off)} accessibilityLabel={tt(off ? 'ボタンを出す' : 'ボタンをしまう')} style={s.btn}>
         <Pic name="button/account-round" height={SIZE} style={StyleSheet.absoluteFill} />
         <View style={{ transform: [{ rotate: off ? '-90deg' : '90deg' }] }}>
           <Pic name="icon/chevron-right" height={18} />

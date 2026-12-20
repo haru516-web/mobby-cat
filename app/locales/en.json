@@ -1,0 +1,13 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "NyaColle",
+    "NSMotionUsageDescription": "The Nyako Mobby you can meet change with your steps that day.",
+    "NSCameraUsageDescription": "Used to take photos with a Nyako Mobby.",
+    "NSPhotoLibraryUsageDescription": "Used to save photos you take with Nyako Mobby.",
+    "NSPhotoLibraryAddUsageDescription": "Saves photos you take with Nyako Mobby to your Photos app.",
+    "NSLocationWhenInUseUsageDescription": "The Nyako Mobby you can meet change with the day's weather. To check the weather, your approximate location (about 10 km) is sent to a weather service. It is not saved."
+  },
+  "android": {
+    "app_name": "NyaColle"
+  }
+}

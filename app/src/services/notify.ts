@@ -1,3 +1,4 @@
+import { tt } from '../i18n';
 import * as Notifications from 'expo-notifications';
 import { REVEAL_HOUR } from '../core/encounter';
 
@@ -34,7 +35,7 @@ export async function enableDailyNotification(): Promise<boolean> {
     await Notifications.scheduleNotificationAsync({
       identifier: DEAI_ID,
       // 候補の数は日によって変わるので、数は書かない
-      content: { title: 'にゃっコレ', body: '今日の出会いが届きました。どの子を迎えますか？ 🐾' },
+      content: { title: tt('にゃっコレ'), body: tt('今日の出会いが届きました。どの子を迎えますか？ 🐾') },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: REVEAL_HOUR, minute: 0 },
     });
     return true;
@@ -56,7 +57,7 @@ export async function hasNotifyAccess(): Promise<boolean> {
 export async function ensureDailyNotification(): Promise<void> {
   try {
     if (!(await Notifications.getPermissionsAsync()).granted) return;
-    if ((await Notifications.getAllScheduledNotificationsAsync()).some((n) => n.identifier !== MESS_ID)) return;
+    if ((await Notifications.getAllScheduledNotificationsAsync()).some((n) => n.identifier !== MESS_ID && n.content.title === tt('にゃっコレ'))) return; // 言語を変えたときは、予約し直す
     await enableDailyNotification();
   } catch {}
 }
@@ -87,7 +88,7 @@ export async function scheduleMessReminder(at: number | null) {
     if (at === null || at <= Date.now() || !(await Notifications.getPermissionsAsync()).granted) return;
     await Notifications.scheduleNotificationAsync({
       identifier: MESS_ID,
-      content: { title: 'にゃっコレ', body: 'お部屋が、ちょっとちらかってきたみたい。' },
+      content: { title: tt('にゃっコレ'), body: tt('お部屋が、ちょっとちらかってきたみたい。') },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at) },
     });
   } catch {}

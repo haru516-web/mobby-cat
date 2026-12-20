@@ -11,6 +11,7 @@ import { Tap, withSfx } from '../../ui/kit';
 import { Pic, Slice } from '../../ui/Slice';
 import { TourAnchor } from '../../ui/TourAnchor';
 import { emitTour, onTourEvent } from '../tutorial/tourStore';
+import { tt } from '../../i18n';
 
 // ホームの丸ボタン（はじめは右下。ドラッグで好きな場所へ動かせる）。押すと、そのボタンを中心に弧を描いて、
 // 持っているお世話アイテムと「さつえい」が開く。数が多いときは二重の弧にする。
@@ -126,11 +127,11 @@ export default function CareFan({ hidden, stock, width, height, bottom: navBotto
         return (
           <Animated.View key={key} pointerEvents={open ? 'auto' : 'none'} style={style}>
             {key === 'camera' ? (
-              <Tap onPress={() => { setOpen(false); onCamera(); }} accessibilityLabel="さつえい">
+              <Tap onPress={() => { setOpen(false); onCamera(); }} accessibilityLabel={tt('さつえい')}>
                 <Pic name="button/camera-round" height={ITEM} />
               </Tap>
             ) : key === 'shop' ? (
-              <Tap onPress={() => { setOpen(false); onShop(); }} accessibilityLabel="お世話アイテムをショップで手に入れる" style={s.round}>
+              <Tap onPress={() => { setOpen(false); onShop(); }} accessibilityLabel={tt('お世話アイテムをショップで手に入れる')} style={s.round}>
                 <Pic name="button/account-round" height={ITEM} style={StyleSheet.absoluteFill} />
                 <Pic name="icon/nav-shop" height={ITEM * 0.46} />
                 <T w="x" size={9} style={{ marginTop: -1 }}>ショップ</T>
@@ -145,8 +146,8 @@ export default function CareFan({ hidden, stock, width, height, bottom: navBotto
         {...mover.panHandlers}
         accessible
         accessibilityRole="button"
-        accessibilityLabel={open ? 'お世話メニューを閉じる' : 'お世話メニューを開く'}
-        accessibilityHint="ドラッグすると、ボタンの場所を動かせます"
+        accessibilityLabel={tt(open ? 'お世話メニューを閉じる' : 'お世話メニューを開く')}
+        accessibilityHint={tt('ドラッグすると、ボタンの場所を動かせます')}
         onAccessibilityTap={toggle}
         style={[s.main, s.noSelect, { left: cx - MAIN / 2, top: cy - MAIN / 2 }]}
       >
@@ -189,7 +190,7 @@ function DragItem({ id, count, rootRef, onDrag, onDrop, onTap }: {
   }), [id, rootRef]);
   const name = CARE_ITEMS.find((it) => it.id === id)!.name;
   return (
-    <View {...responder.panHandlers} accessible accessibilityLabel={`${name}。残り${count}回。猫までドラッグして使います`} style={[s.round, s.noSelect]}>
+    <View {...responder.panHandlers} accessible accessibilityLabel={tt(`${name}。残り${count}回。猫までドラッグして使います`)} style={[s.round, s.noSelect]}>
       <View pointerEvents="none" style={s.round}>
         <Pic name="button/account-round" height={ITEM} style={StyleSheet.absoluteFill} />
         <Image source={CARE_ITEM_ART[id]} contentFit="contain" style={s.art} />

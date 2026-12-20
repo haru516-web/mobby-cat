@@ -4,6 +4,7 @@ import { Bobbing, C, CatImage, T } from './base';
 import { ImgButton, Tap } from './kit';
 import { Popup } from './Popup';
 import { Pic } from './Slice';
+import { tt } from '../i18n';
 
 // 取り消せない操作の最終確認。ポップの中央に対象（猫など）を大きく見せて、そこで決める。
 // 迎える・使う・加入する・消す、すべてこのポップを基準にする（ブラウザ標準のダイアログは使わない）
@@ -50,7 +51,7 @@ export function useConfirm() {
     <Popup visible={!!spec} onClose={close} maxWidth={340} heightRatio={shown?.heightRatio ?? (withArt ? 0.64 : 0.5)}>
       {shown && (
         <View style={{ flex: 1, padding: 18, alignItems: 'center', justifyContent: withArt ? 'flex-start' : 'center', gap: 8 }}>
-          <Tap onPress={close} accessibilityLabel="閉じる" style={{ position: 'absolute', right: 10, top: 10, zIndex: 2 }}>
+          <Tap onPress={close} accessibilityLabel={tt('閉じる')} style={{ position: 'absolute', right: 10, top: 10, zIndex: 2 }}>
             <Pic name="button/close-round" height={36} />
           </Tap>
           {/* 猫は、見出しとボタンのあいだの空きの中央に置く。カード全体の中央に見える */}

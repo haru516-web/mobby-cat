@@ -10,6 +10,7 @@ import { C, CAT_BY_ID, CatImage, T } from '../../ui/base';
 import { ImgButton, Tap } from '../../ui/kit';
 import { Popup } from '../../ui/Popup';
 import { Pic, Slice } from '../../ui/Slice';
+import { tt } from '../../i18n';
 
 // 表示中の部屋（room。0 = 101号室）に出す猫を選ぶ（8体まで）。順番の指定は無く、タップで出す・しまうを切り替える。
 // 並びは、ホームを開くたびに入れ替わる。選んでいなければ、入手した順に8体ずつ。同じ子は持っている数だけ置ける
@@ -40,7 +41,7 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
       <View style={{ flex: 1, padding: 14, gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <T w="x" size={18} style={{ flex: 1 }}>{roomName(room)}号室に出す子</T>
-          <Tap onPress={onClose} accessibilityLabel="閉じる">
+          <Tap onPress={onClose} accessibilityLabel={tt('閉じる')}>
             <Pic name="button/close-round" height={40} />
           </Tap>
         </View>
@@ -54,7 +55,7 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
         <T w="x" size={13}>背景</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {HOME_BGS.filter((b) => !b.paid || goodsCountOf(state, bgKey(b.id)) > 0 || bg.id === b.id).map((b) => (
-            <Tap key={b.id} style={{ width: bgW, alignItems: 'center' }} onPress={() => setRoomBg(room, b.id)} accessibilityLabel={`背景：${b.name}`}>
+            <Tap key={b.id} style={{ width: bgW, alignItems: 'center' }} onPress={() => setRoomBg(room, b.id)} accessibilityLabel={tt(`背景：${b.name}`)}>
               <View style={{ width: bgW, height: bgW * 1.3, borderRadius: 8, overflow: 'hidden', borderWidth: 2, borderColor: bg.id === b.id ? C.accent : 'transparent' }}>
                 {/* 上の景色が見えるように、上にそろえて下の床を切る */}
                 <Image source={b.src} resizeMode="cover" style={{ width: '100%', height: bgW * (1831 / 859) }} />
@@ -73,7 +74,7 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
             <View style={s.goodsRow}>
               {placedGoods.length === 0 && <T w="m" size={11} color={C.sub}>この部屋には、まだ置いていません</T>}
               {placedGoods.map((id, i) => (
-                <Tap key={`${i}-${id}`} onPress={() => removeGood(room, i)} accessibilityLabel={`${GOODS_BY_ID[id].name}をしまう`}>
+                <Tap key={`${i}-${id}`} onPress={() => removeGood(room, i)} accessibilityLabel={tt(`${GOODS_BY_ID[id].name}をしまう`)}>
                   <View style={[s.goodsTile, s.goodsOn]}>
                     <GoodImage source={GOODS_BY_ID[id].src} contentFit="contain" style={{ width: 44, height: 44 }} />
                     <T w="x" size={9} color={C.sub}>しまう</T>
@@ -86,7 +87,7 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
                 const left = goodsCountOf(state, good.id) - usedGood(good.id);
                 const can = left > 0 && placedGoods.length < GOODS_PER_ROOM;
                 return (
-                  <Tap key={good.id} onPress={() => placeGood(room, good.id)} accessibilityLabel={`${good.name}を置く。あと${left}個`}>
+                  <Tap key={good.id} onPress={() => placeGood(room, good.id)} accessibilityLabel={tt(`${good.name}を置く。あと${left}個`)}>
                     <View style={[s.goodsTile, !can && { opacity: 0.4 }]}>
                       <GoodImage source={good.src} contentFit="contain" style={{ width: 44, height: 44 }} />
                       <T w="x" size={9} color={C.accent}>{left}/{goodsCountOf(state, good.id)}個</T>
@@ -110,7 +111,7 @@ export default function HomeSelect({ visible, onClose, width, room }: { visible:
             const at = slots.indexOf(uid);
             const away = at >= 0 ? -1 : rooms.findIndex((r) => r.includes(uid)); // ほかの部屋にいるとき、その部屋
             return (
-              <Tap key={uid} style={{ width: cell }} onPress={() => toggle(uid)} accessibilityLabel={`${name || CAT_BY_ID[id].name}${at >= 0 ? '。この部屋にいます' : away >= 0 ? `。${roomName(away)}号室にいます` : ''}`}>
+              <Tap key={uid} style={{ width: cell }} onPress={() => toggle(uid)} accessibilityLabel={tt(`${name || CAT_BY_ID[id].name}${at >= 0 ? '。この部屋にいます' : away >= 0 ? `。${roomName(away)}号室にいます` : ''}`)}>
                 <View style={{ width: cell, height: cell }}>
                   <Pic name={at >= 0 ? 'panel/card-selected' : 'panel/photo-well'} width={cell} style={StyleSheet.absoluteFill} />
                   <View style={s.center}><CatImage id={id} size={cell - 10} /></View>

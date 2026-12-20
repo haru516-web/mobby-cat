@@ -12,7 +12,8 @@
       "bundleIdentifier": "com.mobbycat.app",
       "infoPlist": {
         "NSMotionUsageDescription": "その日の歩数に合わせて、出会えるにゃこモビーが変わります。",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true
       },
       "usesAppleSignIn": true
     },
@@ -78,13 +79,28 @@
       "expo-iap",
       "expo-apple-authentication",
       "expo-asset",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "ja",
+            "en",
+            "ko"
+          ]
+        }
+      ]
     ],
     "extra": {
       "eas": {
         "projectId": "8a487daa-c2cd-4dde-b738-635988ac9a15"
       }
     },
-    "owner": "obana.h"
+    "owner": "obana.h",
+    "locales": {
+      "ja": "./locales/ja.json",
+      "en": "./locales/en.json",
+      "ko": "./locales/ko.json"
+    }
   }
 }

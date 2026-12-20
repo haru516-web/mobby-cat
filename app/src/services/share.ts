@@ -1,3 +1,4 @@
+import { tt } from '../i18n';
 // 画面の一部を画像にして共有・保存する。
 // iPhone: 画像ファイルにして共有メニュー / 写真アプリへ保存。
 // Web: 画像（PNG）にして、共有メニューに対応していれば共有、なければダウンロード。
@@ -49,7 +50,8 @@ function webDownload(dataUri: string, name: string) {
 
 const fileName = () => `nekomobby-${new Date().toISOString().slice(0, 10)}.png`;
 
-export async function shareView(ref: React.RefObject<ViewRef | null>, message: string) {
+export async function shareView(ref: React.RefObject<ViewRef | null>, messageJa: string) {
+  const message = tt(messageJa);
   const uri = await capture(ref);
   try {
     if (isWeb) {

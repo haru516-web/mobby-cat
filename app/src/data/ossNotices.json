@@ -3373,6 +3373,20 @@
       ]
     },
     {
+      "name": "expo-localization",
+      "version": "58.0.5",
+      "license": "MIT",
+      "copyrights": [
+        "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+      ],
+      "documents": [
+        {
+          "source": "LICENSE",
+          "id": "dcdd5bec314a2c06621a42d529b6c1e6705301c076bb641fff909129fbca8897"
+        }
+      ]
+    },
+    {
       "name": "expo-location",
       "version": "58.0.22",
       "license": "MIT",
@@ -5655,6 +5669,20 @@
       ]
     },
     {
+      "name": "rtl-detect",
+      "version": "1.1.2",
+      "license": "BSD-3-Clause",
+      "copyrights": [
+        "Copyright 2015 Yahoo Inc."
+      ],
+      "documents": [
+        {
+          "source": "LICENSE.md",
+          "id": "a3bcb906d3fc07b432ec1833e7570b95d9a038e12f01dcdd7aa2dbdf14b0ce38"
+        }
+      ]
+    },
+    {
       "name": "safe-buffer",
       "version": "5.2.1",
       "license": "MIT",
@@ -6963,6 +6991,10 @@
     {
       "id": "964b342fd9383521e71686400f945d9e19492c9723d99205868ea123b2d07edc",
       "text": "Copyright (c) Bogdan Chadkin <trysound@yandex.ru>\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the \"Software\"), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE."
+    },
+    {
+      "id": "a3bcb906d3fc07b432ec1833e7570b95d9a038e12f01dcdd7aa2dbdf14b0ce38",
+      "text": "All rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n    * Redistributions of source code must retain the above copyright\n      notice, this list of conditions and the following disclaimer.\n\n    * Redistributions in binary form must reproduce the above copyright\n      notice, this list of conditions and the following disclaimer in the\n      documentation and/or other materials provided with the distribution.\n\n    * Neither the name of the Yahoo Inc. nor the\n      names of its contributors may be used to endorse or promote products\n      derived from this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND\nANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED\nWARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL YAHOO! INC. BE LIABLE FOR ANY\nDIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND\nON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS\nSOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
     },
     {
       "id": "a3c61dadd480b99587b9710382de01ce9bd282e7a5fb74a25c61b06e00f670ec",

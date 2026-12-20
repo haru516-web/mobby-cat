@@ -39,6 +39,7 @@ import { Pic, Slice } from '../../ui/Slice';
 import { TourAnchor } from '../../ui/TourAnchor';
 import { UI } from '../../ui/uiAssets';
 import { ScreenProps } from '../../navigation';
+import { tt } from '../../i18n';
 
 // 猫の置き場所は ui/homeLayout.ts が決める。手前ほど大きく、重ならないように置く（7匹以上は横に3匹ずつ。重なる動きは再生しない）
 const MEOW = ['にゃ！', 'ごろごろ…', 'なでて〜', 'うれしい！', 'にゃーん', 'もっと！'];
@@ -109,7 +110,7 @@ function RoomCat({ id, petName, size, delay, act: actIn, covered, onRollDone, on
     ]).start(() => setLine(null));
   };
   return (
-    <Tap sfx={null} onPress={tap} accessibilityLabel={`${petName || CAT_BY_ID[id].name}をなでる`}>
+    <Tap sfx={null} onPress={tap} accessibilityLabel={tt(`${petName || CAT_BY_ID[id].name}をなでる`)}>
       <Pic name="camera/shadow-soft" width={shadowW} style={{ position: 'absolute', left: shadowX - shadowW / 2, top: size * ground - shadowH * 0.55 }} />
       <Animated.View style={{ transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.18] }) }] }}>
         <Bobbing delay={delay}>
@@ -389,7 +390,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
       <Header onShop={openShop} onBell={() => openNotice()} onSettings={openSettings} />
       {WORLD_ON && (
       <View style={{ paddingHorizontal: 14, flexDirection: 'row', gap: 8, alignItems: 'stretch' }}>
-        <Tap style={{ flex: 1 }} onPress={() => go('world')} accessibilityLabel="旅するモビーの様子">
+        <Tap style={{ flex: 1 }} onPress={() => go('world')} accessibilityLabel={tt('旅するモビーの様子')}>
           <Card style={s.travel}>
             <View>
               <Pic name="brand/title-travel" height={24} />
@@ -475,7 +476,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
             if (it.kind === 'poop' && owner) setSaid({ key: it.id, text: `${petLabel(owner, CAT_BY_ID[owner.catId]?.name ?? '')}の…`, wide: true, left: Math.max(4, Math.min(worldW - SAID_WIDE - 4, left + size / 2 - SAID_WIDE / 2)), top: Math.max(4, top - 36) });
           };
           return (
-            <Tap key={it.id} sfx={null} onPress={clean} accessibilityLabel="汚れをそうじする" style={{ position: 'absolute', left, top, width: size, height: size, zIndex: MESS_Z + Math.round(top + size) }}>
+            <Tap key={it.id} sfx={null} onPress={clean} accessibilityLabel={tt('汚れをそうじする')} style={{ position: 'absolute', left, top, width: size, height: size, zIndex: MESS_Z + Math.round(top + size) }}>
               <MessPic kind={it.kind} size={size} variant={it.id} />
             </Tap>
           );
@@ -505,7 +506,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
         {/* 右上の丸いボタン：ホームに出す子を選ぶ、ログイン記録。見出しのベル・設定と同じく、絵だけで見せる（名前は読み上げで伝える） */}
         <View style={s.sideBtns} pointerEvents="box-none">
           <Animated.View pointerEvents={hidden ? 'none' : 'auto'} style={{ gap: 12, alignItems: 'center', transform: [{ translateX: tuck.interpolate({ inputRange: [0, 1], outputRange: [0, SIDE_BTN + SIDE_RIGHT + 8] }) }] }}>
-          <Tap onPress={() => setSelecting(true)} accessibilityLabel="ホームに出す子をえらぶ">
+          <Tap onPress={() => setSelecting(true)} accessibilityLabel={tt('ホームに出す子をえらぶ')}>
             {UI['button/home-cats-round'] ? (
               <Pic name="button/home-cats-round" height={SIDE_BTN} />
             ) : (
@@ -516,7 +517,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
               </View>
             )}
           </Tap>
-          <Tap onPress={openLoginRecord} accessibilityLabel="ログイン記録">
+          <Tap onPress={openLoginRecord} accessibilityLabel={tt('ログイン記録')}>
             <Pic name="button/login-record-round" height={SIDE_BTN} />
           </Tap>
           </Animated.View>

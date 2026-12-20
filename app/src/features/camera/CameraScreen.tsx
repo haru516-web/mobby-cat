@@ -16,6 +16,7 @@ import { CAT_BY_ID, CatImage, T } from '../../ui/base';
 import { ImgButton, Tap } from '../../ui/kit';
 import { Backdrop, Pic, Slice, Stretch } from '../../ui/Slice';
 import { UI } from '../../ui/uiAssets';
+import { tt } from '../../i18n';
 
 type Pose = { x: number; y: number; scale: number; rot: number };
 const touchInfo = (e: GestureResponderEvent) => {
@@ -170,12 +171,12 @@ export default function CameraScreen({ onClose, width, height }: { onClose: () =
 
       <Stretch name="camera/topbar-scrim" style={[s.top, { height: 100 + insets.top }]} />
       <View style={[s.topBar, { top: insets.top + 8 }]}>
-        <Tap onPress={onClose} accessibilityLabel="閉じる"><Pic name="camera/btn-close" height={44} /></Tap>
+        <Tap onPress={onClose} accessibilityLabel={tt('閉じる')}><Pic name="camera/btn-close" height={44} /></Tap>
         <View style={{ flex: 1 }} />
         {!photo && (
           <>
-            <Tap onPress={() => setFlash(!flash)} accessibilityLabel="フラッシュ"><Pic name={flash ? 'camera/btn-flash-on' : 'camera/btn-flash-off'} height={44} /></Tap>
-            <Tap onPress={() => setFacing(facing === 'back' ? 'front' : 'back')} accessibilityLabel="カメラ切り替え" style={{ marginLeft: 10 }}>
+            <Tap onPress={() => setFlash(!flash)} accessibilityLabel={tt('フラッシュ')}><Pic name={flash ? 'camera/btn-flash-on' : 'camera/btn-flash-off'} height={44} /></Tap>
+            <Tap onPress={() => setFacing(facing === 'back' ? 'front' : 'back')} accessibilityLabel={tt('カメラ切り替え')} style={{ marginLeft: 10 }}>
               <Pic name="camera/btn-flip" height={44} />
             </Tap>
           </>
@@ -214,7 +215,7 @@ export default function CameraScreen({ onClose, width, height }: { onClose: () =
               <Slice name="camera/cat-tray" style={s.tray}>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12, alignItems: 'center' }}>
                   {here.map((u) => (
-                    <Tap key={u} onPress={() => setPicked(u)} accessibilityLabel={nameOf(u)}>
+                    <Tap key={u} onPress={() => setPicked(u)} accessibilityLabel={tt(nameOf(u))}>
                       <Pic name={uid === u ? 'camera/cat-tray-slot-on' : 'camera/cat-tray-slot'} height={60} />
                       <View style={StyleSheet.absoluteFill}><View style={s.slotCat}><CatImage id={state.pets[u].catId} size={50} /></View></View>
                     </Tap>
@@ -224,7 +225,7 @@ export default function CameraScreen({ onClose, width, height }: { onClose: () =
             ) : (
               <T w="b" size={13} color="#fff" style={{ textAlign: 'center' }}>このお部屋には、いま猫がいません</T>
             )}
-            <Tap sfx={null} onPress={takePhoto} accessibilityLabel="撮影" style={{ alignSelf: 'center', marginTop: 12 }}>
+            <Tap sfx={null} onPress={takePhoto} accessibilityLabel={tt('撮影')} style={{ alignSelf: 'center', marginTop: 12 }}>
               {({ pressed }) => <Pic name={pressed ? 'camera/shutter-pressed' : 'camera/shutter'} height={80} />}
             </Tap>
           </>
@@ -272,7 +273,7 @@ function ZoomBar({ value, onChange, top }: { value: number; onChange: (v: number
   useEffect(() => () => { if (fade.current) clearTimeout(fade.current); }, []);
   const thumb = 30;
   return (
-    <View {...responder.panHandlers} style={[s.zoom, { top, opacity: active ? 1 : 0.4 }]} accessible accessibilityLabel="ズーム" accessibilityRole="adjustable"
+    <View {...responder.panHandlers} style={[s.zoom, { top, opacity: active ? 1 : 0.4 }]} accessible accessibilityLabel={tt('ズーム')} accessibilityRole="adjustable"
       accessibilityValue={zoomValue(value)}
       accessibilityActions={[{ name: 'increment', label: 'ズームを増やす' }, { name: 'decrement', label: 'ズームを減らす' }]}
       onAccessibilityAction={(event) => {
@@ -300,7 +301,7 @@ function ZoomBar({ value, onChange, top }: { value: number; onChange: (v: number
 
 function Action({ icon, label, onPress, sfx }: { icon: string; label: string; onPress: () => void; sfx?: SfxId }) {
   return (
-    <Tap sfx={sfx} onPress={onPress} style={{ alignItems: 'center', gap: 4 }} accessibilityLabel={label}>
+    <Tap sfx={sfx} onPress={onPress} style={{ alignItems: 'center', gap: 4 }} accessibilityLabel={tt(label)}>
       <Pic name={icon} height={56} />
       <T w="x" size={12} color="#fff">{label}</T>
     </Tap>

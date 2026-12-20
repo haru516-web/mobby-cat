@@ -10,6 +10,7 @@ import { RenamePopup } from '../../ui/NameForm';
 import { Backdrop, Pic, Slice, Stretch } from '../../ui/Slice';
 import { TourAnchor } from '../../ui/TourAnchor';
 import { ScreenProps } from '../../navigation';
+import { tt } from '../../i18n';
 
 type Filter = 'all' | 'normal' | 'rare' | 'owned' | 'fav';
 const FILTERS: { key: Filter; label: string; icon?: string }[] = [
@@ -119,9 +120,9 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
               setSel(null);
               listRef.current?.scrollTo({ y: 0, animated: false });
             }}
-            placeholder="にゃこモビーを検索"
+            placeholder={tt('にゃこモビーを検索')}
             placeholderTextColor="#705B49"
-            accessibilityLabel="にゃこモビーを検索"
+            accessibilityLabel={tt('にゃこモビーを検索')}
             returnKeyType="search"
             onFocus={() => setSearchFocus(true)}
             onBlur={() => setSearchFocus(false)}
@@ -141,7 +142,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
                 style={s.filterTab}
                 onPress={() => setFilter(f.key)}
                 accessibilityRole="button"
-                accessibilityLabel={f.label}
+                accessibilityLabel={tt(f.label)}
                 accessibilityState={{ selected: on }}
               >
                 <Slice name={on ? 'button/chip-on' : 'button/chip'} style={s.filterChip}>
@@ -172,7 +173,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
                 <Tap
                   onPress={() => setSel(on ? null : c.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${own ? c.name : '未所持のにゃこモビー'}, No.${catNo(c.id)}${own ? '' : '、未所持'}`}
+                  accessibilityLabel={tt(`${own ? c.name : '未所持のにゃこモビー'}, No.${catNo(c.id)}${own ? '' : '、未所持'}`)}
                   accessibilityState={{ selected: on }}
                   style={StyleSheet.absoluteFill}
                 >
@@ -193,7 +194,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
                 <Tap
                   onPress={() => toggleFavorite(c.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${isFav ? 'お気に入りを解除' : 'お気に入りに追加'}: ${own ? c.name : `No.${catNo(c.id)}`}`}
+                  accessibilityLabel={tt(`${isFav ? 'お気に入りを解除' : 'お気に入りに追加'}: ${own ? c.name : `No.${catNo(c.id)}`}`)}
                   accessibilityState={{ selected: isFav }}
                   style={s.heartButton}
                 >
@@ -210,12 +211,11 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
           )}
         </ScrollView>
         {showTop && (
-          <Tap style={s.toTop} onPress={() => listRef.current?.scrollTo({ y: 0, animated: true })} accessibilityLabel="トップにもどる">
+          <Tap style={s.toTop} onPress={() => listRef.current?.scrollTo({ y: 0, animated: true })} accessibilityLabel={tt('トップにもどる')}>
             <Pic name="login/arrow-next" height={42} style={{ transform: [{ rotate: '-90deg' }] }} />
           </Tap>
         )}
       </TourAnchor>
-
 
       {cat && (
         <Slice name="panel/sheet-detail" style={[s.sheet, { paddingBottom: pad + 14 }]}>
@@ -246,7 +246,7 @@ export default function ZukanScreen({ openShop, openSettings, openNotice, width 
           {o && (
             <View style={s.names}>
               {Object.entries(state.pets).filter(([, p]) => p.catId === cat.id).map(([uid, p], n) => (
-                <Tap key={uid} onPress={() => setRenaming(uid)} accessibilityLabel={`${p.name || cat.name}のなまえをかえる`}>
+                <Tap key={uid} onPress={() => setRenaming(uid)} accessibilityLabel={tt(`${p.name || cat.name}のなまえをかえる`)}>
                   <Slice name="button/chip" style={s.nameChip}>
                     <T w="x" size={12} numberOfLines={1}>{p.name || `${n + 1}匹目`}　✎</T>
                   </Slice>

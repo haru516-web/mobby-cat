@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, StyleSheet, View, useWindowDimensions } fr
 import { playSfx } from '../../services/audio';
 import { C, CatImage, T, useReduceMotion } from '../../ui/base';
 import { Backdrop, Pic, Slice } from '../../ui/Slice';
+import { tt } from '../../i18n';
 
 // 上から降ってきて画面の下にたまる猫。指定の6匹に、ノーマルから10種を足して各1体。下の段から順に落ちる
 const CATS = [
@@ -160,7 +161,7 @@ export default function OpeningScreen({ onStart }: { onStart: () => void }) {
     <Pressable
       style={s.fill}
       accessibilityRole="button"
-      accessibilityLabel="タップしてはじめる"
+      accessibilityLabel={tt('タップしてはじめる')}
       onPress={() => {
         playSfx('sfx_tap');
         onStart();

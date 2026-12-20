@@ -3,6 +3,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import { BUILDING_ROOMS } from '../../core/rooms';
 import { AUTO_HOME_BGS } from '../../data/homeBg';
 import { MANSION as M, windowBgOf } from '../../data/mansionArt';
+import { tt } from '../../i18n';
 
 // マンション1棟の絵（屋根・3階・土台と、6つの窓）。置いた場所いっぱいに、形を崩さず収める。
 // start は棟の最初の部屋の番号（0 始まり）で、窓には、その部屋にはじめに使う背景を出す
@@ -18,7 +19,7 @@ export default function BuildingArt({ start }: { start: number }) {
   return (
     <View style={s.fill} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {width > 0 && (
-        <View style={{ width, height: TALL * k }} accessible accessibilityLabel={`3階建て、${BUILDING_ROOMS}部屋のマンション`}>
+        <View style={{ width, height: TALL * k }} accessible accessibilityLabel={tt(`3階建て、${BUILDING_ROOMS}部屋のマンション`)}>
           {/* 上の階から順に積む */}
           {Array.from({ length: FLOORS }, (_, n) => FLOORS - 1 - n).map((floor, n) => {
             const top = M.roof.eave + n * M.floor.h;

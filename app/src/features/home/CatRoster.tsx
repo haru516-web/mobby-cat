@@ -14,6 +14,7 @@ import { Gauge, ImgButton } from '../../ui/kit';
 import { RenamePopup } from '../../ui/NameForm';
 import { Popup } from '../../ui/Popup';
 import { Slice } from '../../ui/Slice';
+import { tt } from '../../i18n';
 
 // 名簿：部屋の猫を、名前・親密度・性格つきで一覧にする。ここからお世話アイテムを使う
 // onVisit があるとき（部屋の名簿）は、その部屋へ行ってお世話する。無いとき（どの部屋にもいない子）は、ここでアイテムを使う
@@ -104,7 +105,7 @@ function CareBody({ uid, onClose }: { uid: string; onClose: () => void }) {
     } else if (state.nyaan < it.price) setMessage(`ニヤーンが足りません（${it.name}は${fmtNyaan(it.price)}）`);
     else confirm(`${it.name}を\n手に入れますか？`, `${fmtNyaan(it.price)}で、${it.uses}回使えます。`, '買う', () => {
       if (buyCareItem(it.id)) setMessage(`${it.name}を手に入れました`);
-    }, { picture: <Image source={CARE_ITEM_ART[it.id]} contentFit="contain" style={{ width: 160, height: 160 }} accessibilityLabel={it.name} /> });
+    }, { picture: <Image source={CARE_ITEM_ART[it.id]} contentFit="contain" style={{ width: 160, height: 160 }} accessibilityLabel={tt(it.name)} /> });
   };
 
   return (

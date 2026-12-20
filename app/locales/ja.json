@@ -1,0 +1,13 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "にゃっコレ",
+    "NSMotionUsageDescription": "その日の歩数に合わせて、出会えるにゃこモビーが変わります。",
+    "NSCameraUsageDescription": "にゃこモビーと一緒に写真を撮るためにカメラを使います。",
+    "NSPhotoLibraryUsageDescription": "にゃこモビーと撮った写真を保存するために使います。",
+    "NSPhotoLibraryAddUsageDescription": "にゃこモビーと撮った写真を写真アプリに保存します。",
+    "NSLocationWhenInUseUsageDescription": "その日の天気に合わせて、出会えるにゃこモビーが変わります。天気を調べるため、おおまかな位置（約10km）を天気予報サービスに送ります。保存はしません。"
+  },
+  "android": {
+    "app_name": "にゃっコレ"
+  }
+}

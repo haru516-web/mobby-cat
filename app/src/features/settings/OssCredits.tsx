@@ -2,6 +2,7 @@ import { useState } from 'react';
 import notices from '../../data/ossNotices.json';
 import { C, T } from '../../ui/base';
 import { Card, Tap } from '../../ui/kit';
+import { tt } from '../../i18n';
 
 export function OssCredits() {
   const [selected, setSelected] = useState<string | null>(null);
@@ -14,7 +15,7 @@ export function OssCredits() {
         const packages = notices.packages.filter(p => p.license === license);
         const ids = new Set(packages.flatMap(p => p.documents.map(d => d.id)));
         return <Card key={license} skin="white" style={{ gap: 8 }}>
-          <Tap onPress={() => setSelected(selected === license ? null : license)} accessibilityRole="button" accessibilityLabel={`${license}、${packages.length}件`}>
+          <Tap onPress={() => setSelected(selected === license ? null : license)} accessibilityRole="button" accessibilityLabel={tt(`${license}、${packages.length}件`)}>
             <T w="b" size={12} color={C.accent}>{selected === license ? '閉じる' : 'ひらく'}　{license}（{packages.length}件）</T>
           </Tap>
           {selected === license && <>

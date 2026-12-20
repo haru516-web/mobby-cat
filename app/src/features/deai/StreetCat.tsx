@@ -7,6 +7,7 @@ import { Bobbing, CAT_BY_ID, CatImage, useReduceMotion } from '../../ui/base';
 import { ActSprite, RollSprite, hasRoll } from '../../ui/CatRoll';
 import { Tap } from '../../ui/kit';
 import { Caps, Placement, Seg, SegKind, stateAt } from './streetPlan';
+import { tt } from '../../i18n';
 
 export const capsOf = (id: string): Caps => ({ roll: hasRoll(id), sleep: !!CAT_ACT[id]?.sleep, peekaboo: !!CAT_ACT[id]?.peekaboo, angry: !!CAT_ACT[id]?.angry, hiss: !!CAT_ACT[id]?.hiss });
 
@@ -121,7 +122,7 @@ export function StreetCat({ id, place, segs, size, feetY, active, hidden, onPres
       pointerEvents={hidden ? 'none' : 'auto'}
       style={[s.cat, { left: place.x0 - size / 2, top: feetY - size * 0.96, width: size, height: size, opacity: hidden ? 0 : 1, zIndex: Math.round(feetY), transform: [{ translateX: x }] }]}
     >
-      <Tap onPress={press} accessibilityLabel={`${CAT_BY_ID[id]?.name ?? 'ねこ'}を見る`} style={{ width: size, height: size }}>
+      <Tap onPress={press} accessibilityLabel={tt(`${CAT_BY_ID[id]?.name ?? 'ねこ'}を見る`)} style={{ width: size, height: size }}>
         {body}
       </Tap>
     </Animated.View>

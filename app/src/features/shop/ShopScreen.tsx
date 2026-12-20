@@ -24,6 +24,7 @@ import BuildingArt from '../home/BuildingArt';
 import { AgePopup } from './AgePopup';
 import { OwnedPopup, OwnedSummary } from './OwnedPopup';
 import TicketArt from './TicketArt';
+import { tt } from '../../i18n';
 
 // 売る商品。価格は設計書（docs/game-design.md 4.3）のとおり。実際に請求される金額は、App Store が表示する価格。
 // 売るのは、お迎え券と、マンションの追加の棟。
@@ -84,7 +85,7 @@ function PriceButton({ label, onPress, disabled }: { label: string; onPress: () 
   const [down, setDown] = useState(false);
   const h = 34, w = (h * 330) / 120, k = w / 330;
   return (
-    <Pressable onPress={withSfx(onPress)} disabled={disabled} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} accessibilityLabel={label} style={{ width: w, height: h, opacity: disabled ? 0.5 : 1 }}>
+    <Pressable onPress={withSfx(onPress)} disabled={disabled} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} accessibilityLabel={tt(label)} style={{ width: w, height: h, opacity: disabled ? 0.5 : 1 }}>
       <Pic name={down ? 'button/price-orange-pressed' : 'button/price-orange'} width={w} style={{ position: 'absolute' }} />
       <View style={{ position: 'absolute', left: 110 * k, top: 18 * k, width: 200 * k, height: 84 * k, alignItems: 'center', justifyContent: 'center' }}>
         <T w="x" size={13} color="#fff" numberOfLines={1} adjustsFontSizeToFit>{label}</T>
@@ -227,25 +228,25 @@ export default function ShopScreen({ onClose, initialTab = 'all' }: { onClose?: 
     if (!GOODS_FREE_LOCAL) return confirm(`${good.name}を
 購入しますか？`, `ホームの「ホームに出す子」から、部屋に置けます。
 ${priceOf(itemKey(good.id), good.yen)}です。`, '購入する', () => void purchase(itemKey(good.id)),
-      { picture: <Image source={good.src} contentFit="contain" style={{ width: 200, height: 200 }} accessibilityLabel={good.name} /> });
+      { picture: <Image source={good.src} contentFit="contain" style={{ width: 200, height: 200 }} accessibilityLabel={tt(good.name)} /> });
     confirm(`${good.name}を\n手に入れますか？`, 'ホームの「ホームに出す子」から、部屋に置けます。（開発用：無料）', '手に入れる', () => { g.buyGood(good.id); notice('手に入れました', `${good.name}を手に入れました。ホームに出す子の画面から、部屋に置けます。`); },
-      { picture: <Image source={good.src} contentFit="contain" style={{ width: 200, height: 200 }} accessibilityLabel={good.name} /> });
+      { picture: <Image source={good.src} contentFit="contain" style={{ width: 200, height: 200 }} accessibilityLabel={tt(good.name)} /> });
   };
 
   const askBg = (bg: (typeof PAID_BGS)[number]) => {
     if (!GOODS_FREE_LOCAL) return confirm(`${bg.name}を
 購入しますか？`, `ホームの「ホームに出す子」から、部屋の背景に選べます。
 ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () => void purchase(itemKey(bgKey(bg.id))),
-      { picture: <Image source={bg.src} contentFit="cover" style={{ width: 150, height: 200, borderRadius: 12 }} accessibilityLabel={bg.name} /> });
+      { picture: <Image source={bg.src} contentFit="cover" style={{ width: 150, height: 200, borderRadius: 12 }} accessibilityLabel={tt(bg.name)} /> });
     confirm(`${bg.name}を
 手に入れますか？`, 'ホームの「ホームに出す子」から、部屋の背景に選べます。（開発用：無料）', '手に入れる', () => { g.buyGood(bgKey(bg.id)); notice('手に入れました', `${bg.name}を手に入れました。ホームに出す子の画面から、背景に選べます。`); },
-      { picture: <Image source={bg.src} contentFit="cover" style={{ width: 150, height: 200, borderRadius: 12 }} accessibilityLabel={bg.name} /> });
+      { picture: <Image source={bg.src} contentFit="cover" style={{ width: 150, height: 200, borderRadius: 12 }} accessibilityLabel={tt(bg.name)} /> });
   };
 
   // お世話アイテム：ニヤーンで買う（円の購入ではない）
   const askCare = (it: CareItem) => confirm(`${it.name}を\n手に入れますか？`, `${fmtNyaan(it.price)}で、${it.uses}回使えます。\nマンションの部屋の「名簿」から、猫に使います。`, '買う', () => {
     if (!g.buyCareItem(it.id)) notice('ニヤーンが足りません', `${it.name}は${fmtNyaan(it.price)}です。いまは${fmtNyaan(state.nyaan)}です。`);
-  }, { picture: <Image source={CARE_ITEM_ART[it.id]} contentFit="contain" style={{ width: 200, height: 200 }} accessibilityLabel={it.name} /> });
+  }, { picture: <Image source={CARE_ITEM_ART[it.id]} contentFit="contain" style={{ width: 200, height: 200 }} accessibilityLabel={tt(it.name)} /> });
 
   const sections: { key: ShopTab; title: string; items: (typeof ITEMS)[number][]; goods: (typeof GOODS)[number][]; bgs: typeof PAID_BGS }[] = [
     { key: 'ticket' as ShopTab, title: 'お迎え券', items: ITEMS.filter((it) => !!PRODUCTS[it.key].tickets), goods: [], bgs: [] },
@@ -266,7 +267,7 @@ ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () =>
             <T w="x" size={Math.max(20, 30 * (bw / 390))} color={C.ink}>ショップ</T>
           </View>
           {!tabMode && (
-            <Tap onPress={onClose} accessibilityLabel="閉じる" style={{ position: 'absolute', right: 12, top: 10 }}>
+            <Tap onPress={onClose} accessibilityLabel={tt('閉じる')} style={{ position: 'absolute', right: 12, top: 10 }}>
               <Pic name="button/close-round" height={40} />
             </Tap>
           )}
@@ -276,7 +277,7 @@ ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () =>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 6 }} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
             {TABS.map((t) => (
-              <Tap key={t.id} onPress={() => setTab(t.id)} accessibilityLabel={`カテゴリ：${t.name}`}>
+              <Tap key={t.id} onPress={() => setTab(t.id)} accessibilityLabel={tt(`カテゴリ：${t.name}`)}>
                 <Slice name={tab === t.id ? 'button/chip-on' : 'button/chip'} style={s.chip}>
                   <Icon name={t.icon} size={22} />
                   <T w="x" size={12} color={tab === t.id ? '#fff' : C.ink} style={{ marginLeft: 3 }}>{t.name}</T>
@@ -360,7 +361,7 @@ ${priceOf(itemKey(bgKey(bg.id)), bg.paid!.yen)}です。`, '購入する', () =>
         <Card skin="white" style={{ gap: 6, marginTop: 8 }}>
           <T w="b" size={12}>別の端末の購入を引き継ぐ場合</T>
           <T w="m" size={11} color={C.sub}>お迎え券、マンションの棟、グッズは、前の端末の「設定 → アカウント」で発行した引継ぎコードを入力して、「購入を復元」を押してください。コードで引き継げるのは、課金したアイテム（お迎え券・マンションの棟・グッズ）だけです。所持しているにゃこモビーと遊んだ記録は、引き継がれません。猫も引き継ぐには、設定からAppleでサインインします。</T>
-          <TextInput value={transferCode} onChangeText={setTransferCode} accessibilityLabel="引継ぎコード" placeholder="引継ぎコード" autoCapitalize="none" autoCorrect={false} autoComplete="off" maxLength={160} style={{ color: C.ink, borderWidth: 1, borderColor: C.sub, borderRadius: 8, padding: 12, minHeight: 44 }} />
+          <TextInput value={transferCode} onChangeText={setTransferCode} accessibilityLabel={tt('引継ぎコード')} placeholder={tt('引継ぎコード')} autoCapitalize="none" autoCorrect={false} autoComplete="off" maxLength={160} style={{ color: C.ink, borderWidth: 1, borderColor: C.sub, borderRadius: 8, padding: 12, minHeight: 44 }} />
         </Card>
         {/* 自動更新のサブスクがあるので、購入の画面に利用規約とプライバシーポリシーを置く */}
         <View style={s.legal}>

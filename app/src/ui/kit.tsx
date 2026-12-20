@@ -1,3 +1,4 @@
+import { language, tt } from '../i18n';
 import React, { useEffect, useRef, useState } from 'react';
 import { shownRarity } from '../core/recipes';
 import { Image, Animated, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
@@ -78,7 +79,7 @@ export function InfoPill({ icon, label, value, onPress, style }: { icon: string;
   // 幅の狭い端末（iPhone SE など）ではラベルを省いて値だけ見せる
   const narrow = useWindowDimensions().width < 390;
   return (
-    <Tap onPress={onPress} style={style} accessibilityLabel={`${label} ${value}`}>
+    <Tap onPress={onPress} style={style} accessibilityLabel={tt(`${label} ${value}`)}>
       <Slice name="panel/pill-info" style={k.pill}>
         <Icon name={icon} size={24} />
         {!!label && !narrow && <T w="m" size={11} color={C.sub} style={{ marginLeft: 6, marginRight: 6, flexShrink: 1 }} numberOfLines={1}>{label}</T>}
@@ -134,7 +135,7 @@ export function NyaanPill() {
     return () => { clearTimeout(start); if (step) clearInterval(step); };
   }, [state.nyaan]);
   return (
-    <View ref={(v) => { nyaanTarget.current = v; }} accessible accessibilityLabel={`所持 ${fmtNyaan(state.nyaan)}`}>
+    <View ref={(v) => { nyaanTarget.current = v; }} accessible accessibilityLabel={tt(`所持 ${fmtNyaan(state.nyaan)}`)}>
       <Animated.View style={{ transform: [{ scale: bump }] }}>
         <Slice name="panel/pill-currency" style={k.currency}>
           <Icon name={NYAAN_ICON} size={22} />
@@ -172,12 +173,12 @@ export function Header({ onShop, onBell, onSettings }: { onShop: () => void; onB
       <View style={{ marginLeft: 6 }}><NyaanPill /></View>
       <View style={{ flex: 1 }} />
       <TourAnchor id="header-bell">
-        <Tap onPress={onBell} accessibilityLabel="お知らせ">
+        <Tap onPress={onBell} accessibilityLabel={tt('お知らせ')}>
           <Pic name="button/bell-round" height={44} />
           {state.inbox.length > state.inboxRead && <Pic name="button/bell-badge" height={14} style={k.bellBadge} />}
         </Tap>
       </TourAnchor>
-      <Tap onPress={onSettings} accessibilityLabel="設定" style={{ marginLeft: 6 }}>
+      <Tap onPress={onSettings} accessibilityLabel={tt('設定')} style={{ marginLeft: 6 }}>
         {UI['button/settings-round'] ? (
           <Pic name="button/settings-round" height={44} />
         ) : (
@@ -201,7 +202,7 @@ export function RarityBadge({ cat, height = 22 }: { cat: CatDef; height?: number
     : ['rarity-normal', 'ノーマル', C.ink];
   // 文字まで描いたバッジ（badge/label-*）があれば、それだけを出す
   const labelPic = `badge/label-${world ? 'world' : name === 'rarity-legend' ? 'legend' : name === 'rarity-rare' ? 'rare' : 'normal'}`;
-  if (UI[labelPic]) return <View accessible accessibilityLabel={label}><Pic name={labelPic} height={height} /></View>;
+  if (language() === 'ja' && UI[labelPic]) return <View accessible accessibilityLabel={tt(label)}><Pic name={labelPic} height={height} /></View>;
   return (
     <Slice name={`badge/${name}`} style={[k.badge, { height, minWidth: height * 2.8 }]}>
       <T w="x" size={height * 0.52} color={color} style={world ? { marginLeft: height * 0.6 } : undefined}>{label}</T>
@@ -250,7 +251,7 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
         hapticTap();
         onChange(!value);
       }}
-      accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value }}>
+      accessibilityRole="switch" accessibilityLabel={tt(label)} accessibilityState={{ checked: value }}>
       <Pic name={value ? 'button/toggle-on' : 'button/toggle-off'} height={36} />
     </Pressable>
   );
@@ -283,7 +284,7 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: 
       {TABS.map((t) => {
         const on = t.key === tab;
         return (
-          <Pressable key={t.key} style={k.tab} accessibilityLabel={t.label} accessibilityState={{ selected: on }} onPress={() => {
+          <Pressable key={t.key} style={k.tab} accessibilityLabel={tt(t.label)} accessibilityState={{ selected: on }} onPress={() => {
               if (!on) playSfx('sfx_tap');
               onChange(t.key);
             }}>
@@ -294,7 +295,7 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: TabKey; onChange: 
               <Pic name={`icon/nav-${t.key}`} height={26} style={k.navIcon} />
               {t.key === 'deai' && waiting && <Pic name="button/bell-badge" height={16} style={k.navDot} />}
               {t.key === 'home' && cleanRooms > 0 && (
-                <View style={k.navCount} accessible accessibilityLabel={`掃除が必要な部屋 ${cleanRooms}`}>
+                <View style={k.navCount} accessible accessibilityLabel={tt(`掃除が必要な部屋 ${cleanRooms}`)}>
                   <Pic name="button/bell-badge" height={20} />
                   <T w="x" size={11} color={C.card} style={k.navCountText}>{String(cleanRooms)}</T>
                 </View>

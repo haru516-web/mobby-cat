@@ -2,6 +2,7 @@ import React from 'react';
 import { KeyboardAvoidingView, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Overlay } from './Overlay';
 import { Backdrop, Stretch } from './Slice';
+import { tt } from '../i18n';
 
 // 画面の中央に出るポップ。暗幕のタップか onClose で閉じる。ポップの上にさらにポップを重ねられる。
 // ネイティブの Modal は使わず、アプリの一番外側（OverlayHost）に、開いた順に重ねる（順序のきまりは overlayStore.ts）。
@@ -20,7 +21,7 @@ export function Popup({ visible, onClose, children, maxWidth = 400, heightRatio 
     <Overlay visible={visible} onRequestClose={onClose}>
       {/* 入力欄がキーボードに隠れないように、出ている間はその上の範囲で中央に寄せる */}
       <KeyboardAvoidingView style={s.fill} behavior="padding">
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="閉じる">
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tt('閉じる')}>
           <Stretch name="bg/overlay-dim" style={StyleSheet.absoluteFill} />
         </Pressable>
         {/* 外枠は付けず、背景画像（bg/app-cream）をポップいっぱいに敷いて角だけ丸める */}

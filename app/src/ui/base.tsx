@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleProp, Text, TextProps, TextStyle, View, ViewStyle } from 'react-native';
 import { CATS, CatDef } from '../data/catalog';
+import { language, tt } from '../i18n';
 
 export const C = {
   bg: '#FFF8F0',
@@ -27,8 +28,30 @@ export const catNo = (id: string) => String(CATS.findIndex((c) => c.id === id) +
 type TProps = TextProps & { w?: keyof typeof FONT; size?: number; color?: string; style?: StyleProp<TextStyle> };
 
 // 丸ゴシック（M PLUS Rounded 1c）で描くテキスト。画面の表題だけ w="title"（Mochiy Pop One）
-export function T({ w = 'b', size = 14, color = C.ink, style, ...rest }: TProps) {
-  return <Text {...rest} style={[{ fontFamily: FONT[w], fontSize: size, color }, style]} />;
+// 丸ゴシックにはハングルが無いので、韓国語は端末の書体を太さだけ合わせて使う
+const KO_WEIGHT = { m: '500', b: '700', x: '800', title: '800' } as const;
+
+// 並んだ文字と数は1つの文にまとめてから訳す（<T>残り{n}回</T> は「残り3回」として引く）
+function translated(children: React.ReactNode): React.ReactNode {
+  const out: React.ReactNode[] = [];
+  let text = '';
+  const flush = () => { if (text) out.push(tt(text)); text = ''; };
+  React.Children.toArray(children).forEach((c) => {
+    if (typeof c === 'string' || typeof c === 'number') text += c;
+    else { flush(); out.push(c); }
+  });
+  flush();
+  return out.length === 1 ? out[0] : out;
+}
+
+export function T({ w = 'b', size = 14, color = C.ink, style, children, accessibilityLabel, ...rest }: TProps) {
+  const ja = language() === 'ja';
+  const font: TextStyle = language() === 'ko' ? { fontWeight: KO_WEIGHT[w] } : { fontFamily: FONT[w] };
+  return (
+    <Text {...rest} accessibilityLabel={accessibilityLabel && tt(accessibilityLabel)} style={[{ ...font, fontSize: size, color }, style]}>
+      {ja ? children : translated(children)}
+    </Text>
+  );
 }
 
 // silhouette: その猫の形のまま、単色に塗りつぶして見せる（未所持）

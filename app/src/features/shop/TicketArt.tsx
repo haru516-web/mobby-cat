@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pic } from '../../ui/Slice';
+import { tt } from '../../i18n';
 
 // お迎え券の絵。買う枚数だけ並べる（4枚以上は2段）。置いた場所に収まる大きさにする。
 // 素材は 150×150 なので、ぼやけない程度の大きさで止める
@@ -16,7 +17,7 @@ export default function TicketArt({ count }: { count: number }) {
   return (
     <View style={s.fill} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {size > 0 && (
-        <View style={[s.grid, { width: size * cols }]} accessible accessibilityLabel={`お迎え券${count}枚`}>
+        <View style={[s.grid, { width: size * cols }]} accessible accessibilityLabel={tt(`お迎え券${count}枚`)}>
           {Array.from({ length: count }, (_, i) => (
             <View key={i} style={{ transform: [{ rotate: TILT[i % TILT.length] }] }}>
               <Pic name="icon/ticket-paw" width={size} />

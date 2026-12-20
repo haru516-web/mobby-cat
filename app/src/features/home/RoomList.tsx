@@ -9,6 +9,7 @@ import { ImgButton, Tap } from '../../ui/kit';
 import { RenamePopup } from '../../ui/NameForm';
 import { Popup } from '../../ui/Popup';
 import { Slice } from '../../ui/Slice';
+import { tt } from '../../i18n';
 
 // マンションの「一覧」：どの部屋に誰がいるかを、名前つきで見る。
 // 部屋の「行く」でホームのその部屋へ。猫を押すと名前を変えられる
@@ -25,7 +26,7 @@ export default function RoomList({ visible, onClose, rooms, current, onOpen }: {
         const p = state.pets[uid];
         const name = p.name || CAT_BY_ID[p.catId]?.name || '';
         return (
-          <Tap key={uid} style={s.cat} onPress={() => setRenaming(uid)} accessibilityLabel={`${name}のなまえをかえる`}>
+          <Tap key={uid} style={s.cat} onPress={() => setRenaming(uid)} accessibilityLabel={tt(`${name}のなまえをかえる`)}>
             <CatImage id={p.catId} size={58} />
             <T w="b" size={10} numberOfLines={2} style={s.name}>{name}</T>
           </Tap>

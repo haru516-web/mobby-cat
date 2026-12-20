@@ -7,6 +7,7 @@ import { Rect, measureAnchor } from '../../ui/TourAnchor';
 import { TOUR_STEPS } from './steps';
 import { useGame } from '../../core/game';
 import { careIsOpen, emitTour, onTourEvent, setTourActions, setTourPopup, tourActions, useTourPopup } from './tourStore';
+import { tt } from '../../i18n';
 
 const NAV_ORDER: TabKey[] = NAV_KEYS;
 // 暗幕は他のモーダルと同じ素材（bg/overlay-dim）を、明るく残す場所の上下左右に4枚敷いて作る
@@ -187,14 +188,14 @@ export default function TutorialTour({ offset, topInset, bottomInset, tabH, onNa
       {/* 明るい場所は下の画面をそのまま触れる。まわりと下のナビはタップを止める。場所が無い（測る前の）段は全面で止める */}
       {hole && anchor ? (
         <>
-          {dimRects.map((r, i) => <Pressable key={i} style={[s.dim, r]} accessibilityLabel="説明を読んでね" />)}
-          <Pressable style={[s.navBlock, { height: tabH }]} accessibilityLabel="説明を読んでね" />
+          {dimRects.map((r, i) => <Pressable key={i} style={[s.dim, r]} accessibilityLabel={tt('説明を読んでね')} />)}
+          <Pressable style={[s.navBlock, { height: tabH }]} accessibilityLabel={tt('説明を読んでね')} />
         </>
       ) : (
-        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="説明を読んでね" />
+        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel={tt('説明を読んでね')} />
       )}
 
-      {lockFan && fan && <Pressable style={{ position: 'absolute', left: fan.x - frame.x, top: fan.y - frame.y, width: fan.width, height: fan.height }} accessibilityLabel="説明を読んでね" />}
+      {lockFan && fan && <Pressable style={{ position: 'absolute', left: fan.x - frame.x, top: fan.y - frame.y, width: fan.width, height: fan.height }} accessibilityLabel={tt('説明を読んでね')} />}
       {pointing && hole && (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Animated.View style={[s.ring, { left: hole.x - 4, top: hole.y - 4, width: hole.w + 8, height: hole.h + 8, borderRadius: (hole.w + 8) / 2, transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.15] }) }] }]} />
@@ -213,7 +214,7 @@ export default function TutorialTour({ offset, topInset, bottomInset, tabH, onNa
               </Slice>
               <View style={{ flex: 1 }} />
               {!waiting && (
-                <Tap onPress={() => tourActions()?.skip()} hitSlop={10} accessibilityLabel="チュートリアルをとじる">
+                <Tap onPress={() => tourActions()?.skip()} hitSlop={10} accessibilityLabel={tt('チュートリアルをとじる')}>
                   <T w="b" size={12} color={C.sub} style={{ textDecorationLine: 'underline' }}>スキップ</T>
                 </Tap>
               )}
@@ -250,7 +251,7 @@ export function TourCoach({ kind }: { kind: 'shop' | 'notice' }) {
   if (!p || p.kind !== kind) return null;
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-      <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="説明を読んでね" />
+      <Pressable style={StyleSheet.absoluteFill} accessibilityLabel={tt('説明を読んでね')} />
       <View pointerEvents="box-none" style={s.coach}>
         <Card skin="white" style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -258,7 +259,7 @@ export function TourCoach({ kind }: { kind: 'shop' | 'notice' }) {
               <T w="x" size={11} color="#fff">{p.pos} / {p.total}</T>
             </Slice>
             <View style={{ flex: 1 }} />
-            <Tap onPress={() => tourActions()?.skip()} hitSlop={10} accessibilityLabel="チュートリアルをとじる">
+            <Tap onPress={() => tourActions()?.skip()} hitSlop={10} accessibilityLabel={tt('チュートリアルをとじる')}>
               <T w="b" size={12} color={C.sub} style={{ textDecorationLine: 'underline' }}>スキップ</T>
             </Tap>
           </View>

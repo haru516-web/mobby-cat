@@ -4,6 +4,7 @@ import { useGame } from '../../core/game';
 import { C, T } from '../../ui/base';
 import { Tap } from '../../ui/kit';
 import { Pic, Slice } from '../../ui/Slice';
+import { tt } from '../../i18n';
 
 const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 // 台紙（login/calendar-base）の左右の固定幅（pt）。日付のマスと曜日の帯は、この内側に並べる
@@ -43,18 +44,18 @@ export default function LoginRecordScreen({ onClose, width }: { onClose: () => v
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Pic name="brand/title-login-record" height={36} />
           <View style={{ flex: 1 }} />
-          <Tap onPress={onClose} accessibilityLabel="閉じる">
+          <Tap onPress={onClose} accessibilityLabel={tt('閉じる')}>
             <Pic name="button/close-round" height={40} />
           </Tap>
         </View>
 
         <Slice name="login/calendar-base" style={s.frame}>
           <View style={s.monthRow}>
-            <Tap onPress={() => move(-1)} disabled={!canPrev} style={{ opacity: canPrev ? 1 : 0.3 }} accessibilityLabel="前の月">
+            <Tap onPress={() => move(-1)} disabled={!canPrev} style={{ opacity: canPrev ? 1 : 0.3 }} accessibilityLabel={tt('前の月')}>
               <Pic name="login/arrow-prev" height={34} />
             </Tap>
             <T w="x" size={18} style={{ flex: 1, textAlign: 'center' }}>{view.y}年{view.m}月</T>
-            <Tap onPress={() => move(1)} disabled={!canNext} style={{ opacity: canNext ? 1 : 0.3 }} accessibilityLabel="次の月">
+            <Tap onPress={() => move(1)} disabled={!canNext} style={{ opacity: canNext ? 1 : 0.3 }} accessibilityLabel={tt('次の月')}>
               <Pic name="login/arrow-next" height={34} />
             </Tap>
           </View>

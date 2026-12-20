@@ -4,6 +4,7 @@ import { C, CatImage, T } from '../../ui/base';
 import { Card, Gauge, Header, Icon, ImgButton, Polaroid, Well, useTabPad, Tap } from '../../ui/kit';
 import { Backdrop, Pic, Slice } from '../../ui/Slice';
 import { ScreenProps } from '../../navigation';
+import { tt } from '../../i18n';
 
 // 旅猫・世界ミッションはバックエンド未接続のため、表示はすべてサンプル
 const SAMPLE = {
@@ -145,7 +146,7 @@ export default function WorldScreen({ openShop, openSettings, openNotice, width 
             <View style={s.sheetHead}>
               <Pic name={sheet === 'news' ? 'brand/title-news' : 'brand/title-travel'} height={34} />
               <View style={{ flex: 1 }} />
-              <Tap onPress={() => setSheet(null)} accessibilityLabel="閉じる"><Pic name="button/close-round" height={40} /></Tap>
+              <Tap onPress={() => setSheet(null)} accessibilityLabel={tt('閉じる')}><Pic name="button/close-round" height={40} /></Tap>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
               <Slice name="badge/sample" style={s.sample}><T w="b" size={10} color="#fff">サンプル表示（サーバー未接続）</T></Slice>

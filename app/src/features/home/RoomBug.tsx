@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 import { Tap } from '../../ui/kit';
+import { tt } from '../../i18n';
 
 // 部屋の虫。タップで追い払う。絵は静止画1枚（頭が上、上から見た向き）を、ここの動きで歩かせる：
 // 行き先のほうへ向きを変える → 体を左右に振りながら、ささっと走る → 止まる
@@ -44,7 +45,7 @@ export default function RoomBug({ since, x, y, z, onPress }: { since: number; x:
   const at = Array.from({ length: STEPS * 2 + 1 }, (_, i) => i / 2);
   return (
     <Animated.View style={{ position: 'absolute', left: pos.x, top: pos.y, zIndex: z }}>
-      <Tap sfx={null} onPress={onPress} accessibilityLabel={`${kind.name}を追い払う`} style={{ width: BUG_SIZE, height: BUG_SIZE, alignItems: 'center', justifyContent: 'center' }}>
+      <Tap sfx={null} onPress={onPress} accessibilityLabel={tt(`${kind.name}を追い払う`)} style={{ width: BUG_SIZE, height: BUG_SIZE, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View
           style={{
             transform: [

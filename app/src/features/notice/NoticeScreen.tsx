@@ -5,6 +5,7 @@ import { useGame } from '../../core/game';
 import { C, CAT_BY_ID, CatImage, T } from '../../ui/base';
 import { Card, Well, Tap } from '../../ui/kit';
 import { Pic, Slice } from '../../ui/Slice';
+import { tt } from '../../i18n';
 
 type Tab = 'notice' | 'history' | 'upcoming';
 const TABS: { key: Tab; label: string }[] = [
@@ -33,7 +34,7 @@ export default function NoticeScreen({ onClose, initialTab = 'notice' }: { onClo
       <View style={s.head}>
         <Pic name="button/bell-round" height={40} />
         <T w="x" size={22} style={{ marginLeft: 8, flex: 1 }}>お知らせ</T>
-        <Tap onPress={onClose} accessibilityLabel="閉じる"><Pic name="button/close-round" height={40} /></Tap>
+        <Tap onPress={onClose} accessibilityLabel={tt('閉じる')}><Pic name="button/close-round" height={40} /></Tap>
       </View>
       <View style={s.tabs}>
         {TABS.map((t) => (

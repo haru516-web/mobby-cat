@@ -21,6 +21,7 @@ import { hasStepAccess } from '../../services/signals';
 import { hasLocationAccess } from '../../services/weather';
 import { hapticSuccess } from '../../services/haptics';
 import { UI } from '../../ui/uiAssets';
+import { tt } from '../../i18n';
 
 export default function DeaiScreen({ openShop, openSettings, openNotice, width }: ScreenProps) {
   const g = useGame();
@@ -79,7 +80,7 @@ export default function DeaiScreen({ openShop, openSettings, openNotice, width }
   const permBannerEl = !permOk ? (
     <Tap
       accessibilityRole="button"
-      accessibilityLabel="歩数と位置情報を許可しないと、ほとんど会えません。設定を開く"
+      accessibilityLabel={tt('歩数と位置情報を許可しないと、ほとんど会えません。設定を開く')}
       onPress={() => Linking.openSettings().catch(() => openSettings())}
     >
       <Slice name="panel/card-parchment" style={s.permBanner}>

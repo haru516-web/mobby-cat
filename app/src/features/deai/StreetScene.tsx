@@ -8,6 +8,7 @@ import { Pic, Stretch } from '../../ui/Slice';
 import { GestureLoop, StreetCat, CatTap, capsOf } from './StreetCat';
 import { LAMPS, LANES, LAYERS, STREET_SRC, WALK_BAND, WALK_SPEED, WORLD_MIN_RATIO } from './streetConfig';
 import { buildSchedule, layoutCats, type Placement, type Seg } from './streetPlan';
+import { tt } from '../../i18n';
 
 type Props = {
   cats: string[]; // 通りを歩く猫（候補のうち、まだ迎えていない子）
@@ -195,7 +196,7 @@ export function StreetScene({ cats, day, focusId, onPickCat, onBack, shadowCatId
           {focusId && focus && (
             <>
               <Animated.View style={[StyleSheet.absoluteFill, { opacity: zoom }]}>
-                <Pressable style={StyleSheet.absoluteFill} onPress={onBack} accessibilityLabel="通りにもどる">
+                <Pressable style={StyleSheet.absoluteFill} onPress={onBack} accessibilityLabel={tt('通りにもどる')}>
                   <Stretch name="bg/overlay-dim" style={StyleSheet.absoluteFill} />
                 </Pressable>
               </Animated.View>

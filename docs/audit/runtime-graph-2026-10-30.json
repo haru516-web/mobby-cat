@@ -1,9 +1,9 @@
 {
   "scope": "Metro.buildGraph; dev=false; no bundle serialization, native build or service request",
-  "inputHash": "6915742a04ac1686cde97f4074039d6d66c49b6e14502202ae29d28d4f29bad0",
+  "inputHash": "a7637baaba2b1329e08c998240ad2588cdf6d7cc800044ab89c66d93f7e28932",
   "platforms": {
     "ios": {
-      "moduleCount": 3712,
+      "moduleCount": 3736,
       "packages": [
         {
           "name": "@babel/runtime",
@@ -119,6 +119,11 @@
           "name": "expo-image",
           "version": "58.0.18",
           "path": "app/node_modules/expo-image"
+        },
+        {
+          "name": "expo-localization",
+          "version": "58.0.5",
+          "path": "app/node_modules/expo-localization"
         },
         {
           "name": "expo-location",
@@ -253,7 +258,7 @@
       ]
     },
     "android": {
-      "moduleCount": 3712,
+      "moduleCount": 3736,
       "packages": [
         {
           "name": "@babel/runtime",
@@ -369,6 +374,11 @@
           "name": "expo-image",
           "version": "58.0.18",
           "path": "app/node_modules/expo-image"
+        },
+        {
+          "name": "expo-localization",
+          "version": "58.0.5",
+          "path": "app/node_modules/expo-localization"
         },
         {
           "name": "expo-location",
