@@ -236,25 +236,24 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
   }, [panX, range]);
   useEffect(() => { setViewShift(0); }, [room, bg.id, range]); // eslint-disable-line react-hooks/set-state-in-effect -- 部屋が変わると、まん中の構図に戻る
   const bug = hasBug(state.bugs, room);
-  // 虫がいる間（歩き回る虫も、汚れにまじった虫も）は、猫が怒りがちになる
+  // 虫がいる間（歩き回る虫も、汚れにまじった虫も）は、猫が虫を追いかけて、何度も怒る
   const bugOut = bug || mess.some((it) => it.kind === 'bug');
   const angryKind = (id: string) => (['angry', 'hiss'] as const).find((k) => !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k]);
   const angry = useRef(() => {});
   useEffect(() => {
     angry.current = () => {
-      const can = roomSlots.flatMap((id, i) => {
-        const kind = id ? angryKind(id) : undefined;
-        // グッズの上の子は、そこで出せる動きのときだけ
-        return kind && (!placed[i].acts || placed[i].acts!.includes(kind)) && !roll.active.get(slotKey(id!, i))?.kind.match(/angry|hiss/) ? [{ key: slotKey(id!, i), kind }] : [];
+      // 怒っていない子は、みんな怒らせる（怒る・威嚇する のどちらか）。グッズの上の子は、そこで出せる動きだけ
+      roomSlots.forEach((id, i) => {
+        if (!id || roll.active.get(slotKey(id, i))?.kind.match(/angry|hiss/)) return;
+        const kinds = (['angry', 'hiss'] as const).filter((k) => !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k] && (!placed[i].acts || placed[i].acts!.includes(k)));
+        if (kinds.length) roll.force(slotKey(id, i), [kinds[Math.floor(Math.random() * kinds.length)]]);
       });
-      const one = can[Math.floor(Math.random() * can.length)];
-      if (one) roll.force(one.key, [one.kind]);
     };
   });
   useEffect(() => {
     if (!bugOut) return;
-    const first = setTimeout(() => angry.current(), 600);
-    const t = setInterval(() => angry.current(), 1800);
+    const first = setTimeout(() => angry.current(), 300);
+    const t = setInterval(() => angry.current(), 700);
     return () => { clearTimeout(first); clearInterval(t); };
   }, [bugOut, room]);
   const [bugAt, setBugAt] = useState({ x: width / 2, y: 0 });
@@ -262,7 +261,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
     if (!bug) return;
     const move = () => setBugAt({ x: panAt.current + Math.random() * Math.max(1, width - BUG_SIZE), y: topFrac * roomH + Math.random() * Math.max(1, roomH * (1 - topFrac) - BUG_SIZE) });
     move();
-    const t = setInterval(move, 2600);
+    const t = setInterval(move, 3600); // 猫が追いついて、怒る間がある長さ
     return () => clearInterval(t);
   }, [bug, width, roomH, topFrac]);
   const hint = useHomeHint({
@@ -279,7 +278,11 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
     const room4 = Math.max(0, width - p.size);
     const inView = seen >= 0 && seen <= room4 ? seen : (p.left / Math.max(1, worldW - p.size)) * room4;
     const follow = range > 0 ? range / 2 + viewShift + inView - p.left : 0;
-    const want = bug ? bugAt.x - p.left - p.size / 2 + ((i % 3) - 1) * p.size * 0.5 : unlocked(bondOf(i), 'fall') ? follow : 0;
+    // 虫は、歩き回る虫が先。いなければ、汚れにまじった虫のところへ集まる
+    const still = mess.find((it) => it.kind === 'bug');
+    const spot = still && spots.at[still.id];
+    const target = bug ? bugAt.x : spot ? spot.left + messSize(still.y) / 2 - BUG_SIZE / 2 : null;
+    const want = target !== null ? target - p.left - p.size / 2 + ((i % 3) - 1) * p.size * 0.5 : unlocked(bondOf(i), 'fall') ? follow : 0;
     return Math.max(-p.left, Math.min(worldW - p.size - p.left, want));
   };
   // 汚れは、猫とグッズを避けて置く（空きがないときは、顔より足元やグッズに重ねる）
@@ -448,7 +451,7 @@ export default function HomeScreen({ go, openShop, openSettings, openLoginRecord
           const z = spot ? Math.round(spot.goodFoot) * 10 + (spot.z === 'front' ? 3 : 1) : Math.round(pl.foot) * 10;
           return (
             <View key={slotKey(id, i)} style={{ position: 'absolute', left: pl.left, top: pl.top, zIndex: z }}>
-              <Follower id={id} size={pl.size} to={offsetOf(i)} delay={bug ? i * 120 : i * 220}>
+              <Follower id={id} size={pl.size} to={offsetOf(i)} delay={bugOut ? i * 120 : i * 220} run={bugOut}>
               <RoomCat id={id} petName={state.pets[roomUids[i] ?? '']?.name ?? ''} size={pl.size} delay={i * 260} act={roll.active.get(slotKey(id, i))} covered={coverReady && cover?.key === slotKey(id, i)} onRollDone={() => roll.done(slotKey(id, i))} jump={jump.slot === i ? jump.key : 0} onPet={() => pet(roomUids[i] ?? undefined)} onReact={() => { if (!spot) roll.play(slotKey(id, i), (bugOut && angryKind(id)) || tapReaction(id, (k) => (k === signatureOf(id) || !(lockedActs(i) as readonly string[]).includes(k)) && !!(CAT_ACT[id] as Record<string, unknown> | undefined)?.[k])); }} />
               </Follower>
             </View>
